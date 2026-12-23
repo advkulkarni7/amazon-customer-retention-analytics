@@ -65,4 +65,12 @@ def sql_params(cfg: dict[str, Any]) -> dict[str, str]:
         "abnormal_price_min_product_records": str(int(flags["abnormal_price_min_product_records"])),
         "max_price_decimals": str(int(flags["max_price_decimals"])),
         "min_accounts_per_group": str(cfg["publication"]["min_accounts_per_group"]),
+        "holiday_months": sql_list(analysis["holiday_months"]),
+        "seasonality_years": sql_list(analysis["seasonality_years"]),
+        "gift_card_category": cfg["categories"]["gift_card_analysis_category"].replace("'", "''"),
     }
+
+
+def sql_list(values) -> str:
+    """Numbers as a SQL list, for example (11, 12)."""
+    return "(" + ", ".join(str(int(v)) for v in values) + ")"

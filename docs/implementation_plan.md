@@ -33,8 +33,9 @@ Approved by the project owner on 2026-12-23, with amendments A1–A11 (Section 2
 | A9 | Extend the spending decomposition one level: spend per purchase-day = units per purchase-day × average price per unit. Show it for January–October 2021 vs 2022, nominal and real. *Revised:* report each part's own change (percent and log points) and its dollar contribution, not its share of the total change (the nominal total is only −0.20%, so shares would be huge and meaningless). | Phase 4, Sections 5 and 6 |
 | A10 | Recompute spending concentration and customer-value results with extreme purchases excluded, and with spending winsorized at the 99th and 99.9th percentiles. Original values remain the basis for reconciliation. | Phases 4 and 8, Section 6 |
 | A11 | Add Valentine's Day, Easter, Mother's Day, Father's Day, back-to-school, Halloween and New Year to the retail calendar as date flags, used only to explain monthly patterns. *Revised:* the back-to-school window is August 1 – September 15, so it starts after Prime Day (July 16–17, 2018 and July 15–16, 2019 would otherwise fall inside it). | Phase 7, Section 6 |
+| A12 | *Owner, 2026-12-23 (with the D-032 approval):* in category-level analyses every gift-card candidate with a label is counted under the gift-card category, whatever its delivered label; the delivered label stays in the raw and staging layers. Benchmarks are reproduced on the delivered labels first, then the effect is reported (decision D-035). | Phase 3 onward |
 
-Amendments A8–A11 are descriptive only and add no dashboards.
+Amendments A8–A12 are descriptive only and add no dashboards.
 
 ## 3. Phases, dependencies and exit checks
 

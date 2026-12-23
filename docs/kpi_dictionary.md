@@ -1,0 +1,79 @@
+# KPI dictionary (draft)
+
+**Status: draft (Phase 3, amendment A6).** Finalized in Phase 13, when every metric has been implemented and its table is known. Each entry states the population, the unit of analysis, the period and the denominator, so that no two metrics with the same name can mean different things. Results built from these definitions are provisional while the analysis runs on the Kaggle copy (decision D-031).
+
+**Conventions used throughout**
+
+- **Valid records:** records in `core.fact_purchases` (2018-01-01 to 2022-10-31, not quarantined). Spending is nominal unless marked real.
+- **Purchase-day:** a customer × date with at least one valid record (no order IDs exist). Customer-category and customer-product purchase-days are counted at their own grain.
+- **Category:** the analysis label (`category`; gift-card candidates under `GIFT_CARD`, decision D-035) unless a benchmark comparison states the delivered label.
+- **12 months:** 12 calendar months ending on the reference date (for example 2020-11-01 to 2021-10-31). Fixed horizons (30, 60, 90, 180, 365 days) count exact days after the index date. February 29 is an ordinary day.
+- **Censoring:** a cell without full follow-up is NULL, never zero. Anything first seen in 2018 is "first observed", not new.
+- **Publication:** groups under 30 accounts are suppressed; distinct-account counts are never summed across overlapping groups.
+
+## Activity and spending
+
+| KPI | Definition (numerator ÷ denominator) | Population | Unit | Period | Table |
+|---|---|---|---|---|---|
+| Valid records | Count of valid records | All participants | Record | Window or period | `core.fact_purchases` |
+| Active accounts | Distinct accounts with ≥ 1 valid record | All participants | Account | Period stated | `core.fact_customer_day` |
+| Observed spending (nominal) | Σ unit price × quantity (exact decimals) | Valid records | Dollar | Period stated | `core.fact_purchases` |
+| Observed spending (real) | Σ monthly spending × CPI(Oct 2022) ÷ CPI(month) | Valid records | October 2022 dollar | Period stated | Phase 4 |
+| Purchase-days | Count of customer × date with ≥ 1 valid record | Active accounts | Purchase-day | Period stated | `core.fact_customer_day` |
+| Purchase frequency | Purchase-days ÷ active accounts | Active accounts | Purchase-days per account | Period stated | `core.fact_customer_day` |
+| Spending per active account | Spending ÷ active accounts | Active accounts | Dollar per account | Period stated | `core.fact_customer_day` |
+| Spend per purchase-day | Spending ÷ purchase-days | Purchase-days | Dollar per purchase-day | Period stated | `core.fact_customer_day` |
+| Units per purchase-day | Units ÷ purchase-days | Purchase-days | Units | Period stated | `core.fact_customer_day` |
+| Average price per unit | Spending ÷ units (unit-weighted, so the decomposition is exact; decision D-024) | Valid records | Dollar per unit | Period stated | `core.fact_purchases` |
+| Category diversity | Distinct named categories ÷ active accounts | Active accounts with ≥ 1 categorized record | Categories per account | Period stated | `core.fact_customer_category_day` |
+| Spending decomposition | Spending = active accounts × purchase-days per account × units per purchase-day × average price per unit; LMDI dollar contributions (decision D-024) | Valid records | Dollar | Jan–Oct 2021 vs Jan–Oct 2022 | Phase 4 |
+| Top-decile spending share | Spending of the top 10% of accounts ÷ total spending | Active accounts | Share | Period stated | Phase 4 / 8 |
+| Top-decile persistence | Base-period top-10% accounts still in the next period's top 10% ÷ base-period top-10% accounts | Accounts active in the base period | Share | Consecutive 12-month periods | Phase 4 / 8 |
+| Category spending contribution | Category spending ÷ total spending (uncategorized in the denominator) | Valid records | Share | Period stated | `core.fact_category_month` |
+| Missing-category rate | Records without a category ÷ valid records | Valid records | Share | Year or month | `meta.dq_missingness_by_month` |
+
+## Categories and panel
+
+| KPI | Definition | Population | Unit | Period | Table |
+|---|---|---|---|---|---|
+| Panel category | ≥ 100 shoppers in each of 2018–2021 and ≥ 100 shoppers buying in two or more calendar years of the window | Named categories | Category | 2018–2022 | `core.category_panel` |
+| Panel spending share | Panel category spending ÷ all valid spending | Valid records | Share | Window | `meta.panel_summary` |
+| Eligible category (point in time) | ≥ 100 distinct shoppers in the 12 months ending on the reference date | Named categories | Category | Reference date | `core.category_eligibility` |
+| Repeat share (typology) | Shoppers with ≥ 2 category purchase-days ÷ category shoppers | Category shoppers | Share | Up to 2021-10-31 | `core.category_type_metrics` |
+| Median gap (typology) | Median days between consecutive category purchase-days, over all gaps (interval-weighted) | Repeat shoppers (≥ 30 per category) | Days | Up to 2021-10-31 | `core.category_type_metrics` |
+| Same-product share of repeats | Repeat purchase-days rebuying a product bought earlier in the category ÷ repeat purchase-days with a known product ID | Repeat purchase-days | Share | Up to 2021-10-31 | `core.category_type_metrics` |
+
+## Retention and cycles (Phases 5–6)
+
+| KPI | Definition | Population | Unit | Period | Table |
+|---|---|---|---|---|---|
+| k-day repeat rate | Index purchase-days followed by another within k days ÷ index purchase-days with ≥ k days of follow-up | Customer or customer-category index purchase-days | Share | k = 30, 60, 90, 180, 365 | Phase 5 |
+| Exact-period retention | Cohort members active in month m ÷ cohort members observable in month m | Category-adoption cohorts (2019+), annual first-observed cohorts | Share | Month since cohort start | Phase 5 |
+| Time to second purchase | Kaplan–Meier median days from the first observed category purchase-day to the next; censored at 2022-10-31 | Category adopters | Days | Window | Phase 5 |
+| Recency | Snapshot date − last purchase date | Eligible accounts or relationships | Days | Snapshot | Phase 6 |
+| Inactive at T | Recency ≥ T | Eligible accounts or relationships | Flag | T = 30–270 days | Phase 6 |
+| Non-return (12 months) | No purchase in the same category (or anywhere, at account level) in the 12 months after the snapshot | Eligible relationships or accounts | Flag | Snapshot + 12 months | Phase 6 |
+| Non-return precision / recall | Flagged non-returners ÷ flagged; flagged non-returners ÷ all non-returners | Eligible relationships | Share | Snapshot | Phase 6 / 9 |
+| Baseline prevalence / lift | Non-returners ÷ eligible; precision ÷ prevalence | Eligible relationships | Share / ratio | Snapshot | Phase 6 / 9 |
+| Active elsewhere | Accounts with an inactive category that made any purchase in the last T days (uncategorized included) ÷ accounts with an inactive category | Category-eligible accounts | Share | Snapshot | Phase 6 |
+| Same-product repeat (two versions) | Returners who rebought a product from their history window ÷ returners with complete product IDs; on the first return date, and anywhere in follow-up | Returning inactive relationships | Share | Snapshot + 12 months | Phase 6 |
+
+## Seasonality (Phase 7)
+
+| KPI | Definition | Population | Unit | Period | Table |
+|---|---|---|---|---|---|
+| Raw holiday index | Nov–Dec customer-category purchase-days per calendar day ÷ Jan–Oct purchase-days per calendar day | Category | Ratio | 2018–2021 pooled | Phase 7 |
+| Panel holiday index | The same ratio pooled over panel categories | Panel categories | Ratio | 2018–2021 pooled | Phase 7 |
+| Panel-adjusted holiday index | Raw index ÷ panel index (below 1: the category's share falls in the holidays) | Category | Ratio | 2018–2021 pooled | Phase 7 |
+
+## Customer value, prediction and economics (Phases 8–11)
+
+| KPI | Definition | Population | Unit | Period | Table |
+|---|---|---|---|---|---|
+| RFM segment | Recency, frequency (purchase-days) and real monetary value scored on fixed October 2020 cut-offs (A5) | Accounts eligible at the snapshot | Segment | Snapshot | Phase 8 |
+| Shared-account share | Accounts used by more than one person ÷ accounts answering | Survey participants (or a stated subgroup) | Share | Survey (Nov 2022 – Mar 2023) | `core.dim_customer` |
+| Model AUC | Area under the ROC curve for non-return | Eligible inactive relationships | Score | 2021 retrospective benchmark (A7) | Phase 9 |
+| Top-k% precision | Non-returners among the top k% ranked ÷ k% of the population (expected precision across ties, A4) | Eligible relationships or accounts | Share | Snapshot | Phase 9 |
+| WAPE / bias | Σ\|actual − forecast\| ÷ Σ actual; Σ(forecast − actual) ÷ Σ actual | Forecast categories | Share | Jan–Oct 2022 | Phase 10 |
+| Incremental contribution | N(p_t − p_c)·V·m − N·p_t·r·d − N·c (labelled assumptions; no claimed savings) | Hypothetical campaign | Dollar | Scenario | Phase 11 |
+| Break-even purchase rate | p_t = (p_c·V·m + c) ÷ (V·m − r·d) | Hypothetical campaign | Rate | Scenario | Phase 11 |

@@ -26,6 +26,7 @@ REQUIRED_SECTIONS = (
     "analysis",
     "snapshots",
     "eligibility",
+    "categories",
     "category_types",
     "modeling",
     "publication",
@@ -169,6 +170,16 @@ def validate_config(cfg: dict[str, Any]) -> None:
     _require(
         cfg["category_types"]["assignment_order"] == CATEGORY_TYPE_ORDER,
         f"category_types.assignment_order must be {CATEGORY_TYPE_ORDER} (amendment A1)",
+    )
+    types = cfg["category_types"]
+    for key in ("holiday_seasons", "reference_panel_years"):
+        _require(
+            all(date(year, 12, 31) <= types["data_end"] for year in types[key]),
+            f"category_types.{key} must be complete years on or before data_end (no 2021 outcome data)",
+        )
+    _require(
+        set(cfg["eligibility"]["panel_years"]) <= set(cfg["eligibility"]["panel_multi_year_years"]),
+        "eligibility.panel_years must be part of panel_multi_year_years",
     )
     _require(
         cfg["publication"]["min_accounts_per_group"] >= 30,

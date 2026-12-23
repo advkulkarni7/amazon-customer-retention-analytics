@@ -1,0 +1,93 @@
+# Data dictionary
+
+Tables in `database/amazon_analytics.duckdb` (local only, never committed), layer by layer. For each table: grain, primary key, relationships, permitted aggregations and columns. Built by `python run_pipeline.py`; SQL in `sql/`. Results are provisional while the analysis runs on the Kaggle copy (decision D-031).
+
+**Aggregation rules that apply everywhere.** Spending, units and record counts add across any dimension. Purchase-days add only within their own table's grain (customer, customer × category, customer × product). Distinct account counts (`shoppers`, participants) never add across categories, departments or periods; they are recomputed for each reporting level.
+
+**Category labels (decision D-035).** `source_category` is the label as delivered; `category` is the analysis label, with every gift-card candidate that has a label counted under `GIFT_CARD`. The raw and staging layers keep only the delivered label.
+
+## Staging layer (Phase 2)
+
+### stg.purchases
+- **Grain:** one row per raw record of the analysis source, every record kept. **Key:** `source_row` (position in the source file).
+- **Views:** `stg.purchases_valid` (status `valid`: the analysis version), `stg.purchases_dedup` (valid, first copy of each group of identical rows: sensitivity version), `stg.purchases_quarantine`.
+- **Columns:** `source_row`, `customer_id` (Survey ResponseID), `order_date`, `unit_price` (DECIMAL(18,2)), `quantity` (whole units), `purchase_value` (= unit price × quantity, exact), `shipping_state`, `title`, `product_id` (ASIN/ISBN), `category` (delivered label), `record_status` (valid / before_window / after_window / quarantined), `quarantine_reason`, `repeat_group_size`, `repeat_copy_number`, `is_repeated_row`, `is_gift_card_candidate`, `gift_card_rule`, `is_extreme_quantity`, `abnormal_price_rule`, `product_median_unit_price`, `has_survey_response`, `is_abnormal_price`. Flag definitions: decision D-032.
+
+### stg.survey
+- **Grain:** one row per survey participant. **Key:** `customer_id`.
+- **Columns:** `customer_id`, the seven approved fields (`account_sharing`, `household_size`, `shopping_frequency`, `state`, `age_group`, `income_bracket`, `education`; decision D-022), `is_shared_account`, `has_any_purchase_record`, `has_valid_purchase`. No other survey field leaves the raw layer. Never model features.
+
+## Core layer (Phase 3)
+
+### core.fact_purchases
+- **Grain:** one valid record (inside 2018-01-01 to 2022-10-31). **Key:** `source_row`.
+- **Relationships:** `customer_id` → `core.dim_customer`; `product_id` → `core.dim_product` (NULL when unknown); `order_date` → `core.dim_date`; `category` → `core.dim_category` (NULL when uncategorized).
+- **Aggregations:** spending, units and records add freely.
+- **Columns:** `source_row`, `customer_id`, `order_date`, `product_id`, `source_category`, `category`, `unit_price`, `quantity`, `purchase_value`, `is_repeated_row`, `repeat_copy_number`, `is_gift_card_candidate`, `is_extreme_quantity`, `is_abnormal_price`.
+
+### core.dim_customer
+- **Grain:** one participant (survey participants plus any purchaser without a survey row). **Key:** `customer_id`.
+- **Columns:** `customer_id`, `account_sharing`, `household_size`, `shopping_frequency`, `state`, `age_group`, `income_bracket`, `education`, `is_shared_account`, `in_survey`, `has_valid_purchase`, `first_purchase_date`, `last_purchase_date`, `first_observed_year` ("first observed", not acquisition: nothing before 2018 is visible), `valid_records`, `purchase_days`.
+
+### core.dim_product
+- **Grain:** one product ID with at least one valid record. **Key:** `product_id`.
+- **Columns:** `product_id`, `first_purchase_date`, `last_purchase_date`, `valid_records`, `shoppers`, `analysis_categories`, `source_categories` (counts of distinct labels; no single category is forced onto a product).
+
+### core.dim_date
+- **Grain:** one calendar day of the analysis window. **Key:** `date`. Retail-calendar flags are added in Phase 7.
+- **Columns:** `date`, `year`, `quarter`, `month`, `month_start`, `day_of_month`, `iso_day_of_week` (1 = Monday), `day_name`, `is_weekend`, `is_holiday_period` (November–December), `days_in_month`.
+
+### core.dim_category
+- **Grain:** one named analysis category. **Key:** `category`. **Relationship:** `department_id` → `core.dim_department`.
+- **Columns:** `category`, `department_id`, `department`, `department_rule` (rule that placed it; draft mapping), `category_type` (seasonal / replenishable / durable / other; decision D-006, amendment A1), `type_basis`, `is_panel` (panel on analysis labels), `is_featured`, `featured_role`, `is_gift_card_category`, `first_purchase_date`, `last_purchase_date`, `valid_records`, `spending`, `shoppers` (distinct accounts over the window; do not add across categories).
+
+### core.dim_department
+- **Grain:** one department (draft mapping for owner review). **Key:** `department_id`.
+- **Columns:** `department_id`, `department`.
+
+### core.fact_customer_day
+- **Grain:** customer × purchase date (the purchase-day: there are no order IDs). **Key:** (`customer_id`, `order_date`).
+- **Aggregations:** rows count purchase-days; spending, units and records add freely.
+- **Columns:** `customer_id`, `order_date`, `records`, `units`, `spending`, `named_categories`, `has_uncategorized`, `gift_card_spending`.
+
+### core.fact_customer_category_day
+- **Grain:** customer × named analysis category × purchase date. **Key:** (`customer_id`, `category`, `order_date`). Uncategorized records are excluded.
+- **Aggregations:** rows count customer-category purchase-days; they add within a category, not into customer purchase-days.
+- **Columns:** `customer_id`, `category`, `order_date`, `records`, `units`, `spending`.
+
+### core.fact_customer_product_day
+- **Grain:** customer × product ID × purchase date. **Key:** (`customer_id`, `product_id`, `order_date`). Records without a product ID are excluded.
+- **Columns:** `customer_id`, `product_id`, `order_date`, `records`, `units`, `spending`.
+
+### core.fact_customer_month
+- **Grain:** customer × month, every month of the window, zero months filled. **Key:** (`customer_id`, `month_start`). Every participant's export covers the whole window, so an empty month is a true zero.
+- **Columns:** `customer_id`, `month_start`, `purchase_days`, `records`, `units`, `spending`, `named_categories`, `is_active`.
+
+### core.fact_category_month
+- **Grain:** named analysis category × month, zero months filled. **Key:** (`category`, `month_start`).
+- **Aggregations:** `shoppers` never adds across months; `purchase_days` counts customer-category purchase-days.
+- **Columns:** `category`, `month_start`, `purchase_days`, `shoppers`, `records`, `units`, `spending`.
+
+### core.category_panel
+- **Grain:** label version × category. **Key:** (`label_version`, `category`). `label_version` is `source` (labels as delivered, used for the benchmarks) or `analysis`.
+- **Columns:** `label_version`, `category`, `years_meeting_minimum`, `multi_year_shoppers`, `is_panel`.
+
+### core.category_eligibility
+- **Grain:** reference date × eligible category. **Key:** (`snapshot_date`, `category`). Same rule as the table macro `core.eligible_categories(ref_date, window_months, min_shoppers)`: at least 100 distinct shoppers in the trailing 12 calendar months, reading only purchases on or before the reference date.
+- **Columns:** `snapshot_date`, `window_months`, `category`, `shoppers`.
+
+### core.category_type_metrics
+- **Grain:** one analysis category with at least 100 shoppers by 2021-10-31. **Key:** `category`. Every measure uses purchases up to 2021-10-31 only.
+- **Columns:** `category`, `shoppers`, `repeat_shoppers`, `repeat_share`, `median_gap_customer`, `median_gap_interval`, `repeat_days_with_product`, `same_product_share`, `holiday_purchase_days`, `other_purchase_days`, `holiday_index_raw`, `holiday_index_panel_adjusted`, `reference_panel_holiday_index`, `in_reference_panel`.
+
+### core.category_types
+- **Grain:** one named analysis category. **Key:** `category`. Proposal until frozen; once `category_types.frozen` is true it is loaded from `data/reference/category_typology_frozen.csv`.
+- **Columns:** `category`, `category_type`, `type_basis`.
+
+### core.category_departments
+- **Grain:** one named analysis category. **Key:** `category`. Draft mapping from `data/reference/department_rules.yaml`.
+- **Columns:** `category`, `department`, `department_rule`.
+
+## Meta layer
+
+Run log (`meta.pipeline_runs`, with `analysis_source` and `source_status`), source register (`meta.source_files`), raw profiles (Phase 1), data quality tables (Phase 2: `meta.dataset_summary`, `meta.dq_*`, `meta.column_missingness`, `meta.dq_checks`) and Phase 3 summaries (`meta.panel_summary`, `meta.gift_card_relabel`, `meta.core_checks`). All are aggregates keyed by `run_id`; definitions are in `sql/00_create_schemas.sql`.

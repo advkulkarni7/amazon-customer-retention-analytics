@@ -124,3 +124,42 @@ def test_missing_category_rates_match_benchmarks():
 @phase2
 def test_first_observed_participants_match_benchmarks():
     assert PHASE2["first_observed"] == BENCHMARKS["dataset"]["first_observed_participants_by_year"]
+
+
+# ---------------------------------------------------------------------------
+# Phase 3 exit check: category panel benchmarks on the labels as delivered.
+# ---------------------------------------------------------------------------
+
+def _latest_panel():
+    if not DATABASE.is_file():
+        return None
+    con = duckdb.connect(str(DATABASE), read_only=True)
+    try:
+        tables = {r[0] for r in con.execute(
+            "SELECT table_name FROM information_schema.tables WHERE table_schema = 'meta'"
+        ).fetchall()}
+        if "panel_summary" not in tables:
+            return None
+        row = con.execute(
+            """
+            SELECT p.panel_categories, p.panel_records, p.panel_spending, p.total_spending
+            FROM meta.panel_summary AS p JOIN meta.pipeline_runs AS r USING (run_id)
+            WHERE r.mode = 'real' AND r.status = 'succeeded' AND p.label_version = 'source'
+            ORDER BY r.started_at DESC LIMIT 1
+            """
+        ).fetchone()
+    finally:
+        con.close()
+    return row
+
+
+PANEL = _latest_panel()
+
+
+@pytest.mark.skipif(PANEL is None, reason="Phase 3 has not run on real data")
+def test_category_panel_matches_benchmarks():
+    expected = BENCHMARKS["category_panel"]
+    categories, records, spending, total = PANEL
+    assert categories == expected["core_categories"]
+    assert records == expected["core_purchase_records"]
+    assert round(100 * float(spending) / float(total), 2) == expected["core_spending_share_pct"]

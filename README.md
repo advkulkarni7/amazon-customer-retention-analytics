@@ -1,6 +1,6 @@
 # Amazon Customer Retention, Churn and Seasonality Analytics
 
-**Status: in development (Phase 2 of 13).** No findings are published yet; results are added only after the pipeline reproduces them and the source check below is complete.
+**Status: in development (Phase 3 of 13).** No findings are published yet; results are added only after the pipeline reproduces them and the source check below is complete.
 
 How can an e-commerce retailer tell customers who are genuinely disengaging from customers who are following normal purchasing cycles, seasonal behavior or one-time purchasing patterns? This project tests a hypothetical 90-day inactivity policy against five years of crowdsourced U.S. Amazon purchase histories, using SQL (DuckDB), Python, Tableau Public and Excel.
 

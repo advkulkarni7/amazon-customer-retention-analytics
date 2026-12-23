@@ -255,3 +255,43 @@ CREATE TABLE IF NOT EXISTS meta.dq_checks (
     passed      BOOLEAN NOT NULL,
     detail      VARCHAR
 );
+
+-- ---------------------------------------------------------------------------
+-- Phase 3 summary tables: aggregates only, one set of rows per run.
+-- ---------------------------------------------------------------------------
+
+-- Category panel totals per label version (source labels and analysis labels, D-035).
+CREATE TABLE IF NOT EXISTS meta.panel_summary (
+    run_id             VARCHAR NOT NULL,
+    label_version      VARCHAR NOT NULL,
+    named_categories   BIGINT,
+    panel_categories   BIGINT,
+    panel_records      BIGINT,
+    panel_spending     DECIMAL(38, 2),
+    total_records      BIGINT,           -- all valid records, uncategorized included
+    total_spending     DECIMAL(38, 2),
+    PRIMARY KEY (run_id, label_version)
+);
+
+-- Gift-card candidates moved to the gift-card category, by their delivered label (D-035).
+CREATE TABLE IF NOT EXISTS meta.gift_card_relabel (
+    run_id                        VARCHAR NOT NULL,
+    source_category               VARCHAR NOT NULL,
+    source_is_gift_card_category  BOOLEAN,   -- consolidation of gift-card labels vs a mislabelled gift card
+    records                       BIGINT,
+    spending                      DECIMAL(38, 2),
+    shoppers                      BIGINT,
+    source_category_records       BIGINT,    -- all records with this delivered label
+    panel_on_source_labels        BOOLEAN,
+    panel_on_analysis_labels      BOOLEAN,
+    holiday_index_source_labels   DOUBLE,    -- raw holiday index, seasons in config
+    holiday_index_analysis_labels DOUBLE
+);
+
+-- Automated Phase 3 checks: every check must pass for the stage to succeed.
+CREATE TABLE IF NOT EXISTS meta.core_checks (
+    run_id      VARCHAR NOT NULL,
+    check_name  VARCHAR NOT NULL,
+    passed      BOOLEAN NOT NULL,
+    detail      VARCHAR
+);
