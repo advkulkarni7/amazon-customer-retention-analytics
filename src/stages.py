@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from src.config import source_label
 from src.context import StageContext, StageError
 from src.core_model import category_framework, core_model
+from src.exploratory import exploratory_analysis
 from src.quality import clean_purchases, data_quality_report
 from src.sources import acquire_reference, audit_raw, register_sources, source_files
 
@@ -61,7 +62,7 @@ STAGES: tuple[Stage, ...] = (
     Stage("data_quality_report", 2, "Data quality checks, investigations, utilization matrix", data_quality_report),
     Stage("core_model", 3, "Dimensions, purchase-day facts and monthly grids", core_model),
     Stage("category_framework", 3, "Category panel, point-in-time eligibility, departments, typology", category_framework),
-    Stage("exploratory_analysis", 4, "Trends, decomposition, CPI adjustment, concentration"),
+    Stage("exploratory_analysis", 4, "Trends, decomposition, CPI adjustment, concentration", exploratory_analysis),
     Stage("retention_cycles", 5, "Cohorts, repeat rates, Kaplan-Meier curves, purchase cycles"),
     Stage("snapshots_inactivity", 6, "Snapshot features and outcomes, thresholds, overdue rules"),
     Stage("seasonality", 7, "Seasonal indices, holiday cohorts, retail calendar"),

@@ -295,3 +295,12 @@ CREATE TABLE IF NOT EXISTS meta.core_checks (
     passed      BOOLEAN NOT NULL,
     detail      VARCHAR
 );
+
+-- Automated checks of the analysis phases (Phase 4 onward): every check must pass.
+CREATE TABLE IF NOT EXISTS meta.analysis_checks (
+    run_id      VARCHAR NOT NULL,
+    phase       INTEGER NOT NULL,
+    check_name  VARCHAR NOT NULL,
+    passed      BOOLEAN NOT NULL,
+    detail      VARCHAR
+);

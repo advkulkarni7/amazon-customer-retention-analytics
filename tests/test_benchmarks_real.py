@@ -163,3 +163,35 @@ def test_category_panel_matches_benchmarks():
     assert categories == expected["core_categories"]
     assert records == expected["core_purchase_records"]
     assert round(100 * float(spending) / float(total), 2) == expected["core_spending_share_pct"]
+
+
+# ---------------------------------------------------------------------------
+# Phase 4 exit check: January-October 2022 vs 2021, nominal and real.
+# ---------------------------------------------------------------------------
+
+def _latest_decomposition():
+    if not DATABASE.is_file():
+        return None
+    con = duckdb.connect(str(DATABASE), read_only=True)
+    try:
+        tables = {r[0] for r in con.execute(
+            "SELECT table_name FROM information_schema.tables WHERE table_schema = 'mart'"
+        ).fetchall()}
+        if "spending_decomposition" not in tables:
+            return None
+        return dict(con.execute(
+            "SELECT basis, change_pct FROM mart.spending_decomposition WHERE is_headline AND factor = 'spending' "
+            "AND variant = 'all valid records'"
+        ).fetchall())
+    finally:
+        con.close()
+
+
+DECOMPOSITION = _latest_decomposition()
+
+
+@pytest.mark.skipif(DECOMPOSITION is None, reason="Phase 4 has not run on real data")
+def test_spending_change_matches_benchmarks():
+    other = BENCHMARKS["other"]
+    assert round(DECOMPOSITION["nominal"], 2) == other["spending_change_jan_oct_2022_vs_2021_nominal_pct"]["value"]
+    assert round(DECOMPOSITION["real"], 2) == other["spending_change_jan_oct_2022_vs_2021_real_pct"]["value"]

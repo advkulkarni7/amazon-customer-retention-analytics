@@ -120,6 +120,16 @@ category_types:                   # D-006 / A1; cut-offs set and frozen in Phase
   always_other: [GIFT_CARD]                         # stored value, not merchandise (proposed, D-035)
   frozen: true                                      # frozen 2026-12-23 after sign-off (D-037); the frozen file is used
 
+exploratory:                      # Phase 4
+  comparison_last_month: 10       # January-October comparisons (the window ends in October 2022)
+  decomposition_headline: [2021, 2022]
+  concentration_top_shares: [0.01, 0.10, 0.20]   # concentration windows: 12 months ending on each primary snapshot
+  persistence_top_share: 0.10
+  pandemic_periods:               # comparable 12-month periods; U.S. national emergency declared 2020-03-13
+    - {label: "Mar 2019 - Feb 2020 (before)", start: 2019-03-01, end: 2020-02-29}
+    - {label: "Mar 2020 - Feb 2021 (pandemic year 1)", start: 2020-03-01, end: 2021-02-28}
+    - {label: "Mar 2021 - Feb 2022 (pandemic year 2)", start: 2021-03-01, end: 2022-02-28}
+
 modeling:
   train_snapshot: 2019-10-31
   validation_snapshot: 2020-10-31

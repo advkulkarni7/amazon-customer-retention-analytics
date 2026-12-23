@@ -9,7 +9,7 @@ Read this at the start of every session. Update it at the end of every phase. Sc
 - **All results are provisional (D-031):** they are based on the Kaggle copy until the Harvard comparison passes. No numbers go into public materials (README findings, dashboards, resume bullets) until then.
 - **Phase 2 (Data quality and cleaning):** exit check passed provisionally on the Kaggle copy 2026-12-23 (run `04fd15ca8459`); flag definitions approved (D-032).
 - **Phase 3 (Core tables and categories):** closed 2026-12-23 (run `28e193dad01c`). Keys, references and panel benchmarks pass; typology approved with the owner's changes and frozen (D-037, D-039); featured categories approved (D-038). Department mapping is a working draft, reviewed by the owner during Phase 4.
-- **Phase 4 (Exploratory analysis):** started 2026-12-23.
+- **Phase 4 (Exploratory analysis):** exit check passed provisionally on the Kaggle copy 2026-12-23 (run `8a6a97b5fa64`). **Stopped for the owner's go-ahead before Phase 5.** The owner is reviewing the working department mapping during this phase (`reports/department_summary.md`).
 - **Git:** local repository on branch `main`; commits at the end of every phase (D-028); no remote.
 
 ## Phase status
@@ -20,7 +20,7 @@ Read this at the start of every session. Update it at the end of every phase. Sc
 | 1 Get the data | Complete, provisional (D-031) | 2026-12-23 | 2026-12-23 | Passed on the Kaggle copy; Harvard comparison open |
 | 2 Data quality and cleaning | Complete, provisional (D-031) | 2026-12-23 | 2026-12-23 | Passed on the Kaggle copy |
 | 3 Core tables and categories | Complete, provisional (D-031) | 2026-12-23 | 2026-12-23 | Passed on the Kaggle copy; typology frozen |
-| 4 Exploratory analysis | In progress | 2026-12-23 | | |
+| 4 Exploratory analysis | Complete, provisional (D-031); awaiting go-ahead | 2026-12-23 | 2026-12-23 | Passed on the Kaggle copy |
 | 5 Retention and purchase cycles | Not started | | | |
 | 6 Snapshots and inactivity | Not started | | | |
 | 7 Seasonality | Not started | | | |
@@ -74,6 +74,7 @@ Read this at the start of every session. Update it at the end of every phase. Sc
 | D-037 | 2026-12-23 | **Typology measures and cut-offs (approved and frozen 2026-12-23).** All measures use purchases up to 2021-10-31. Holiday index: customer-category purchase-days, holiday seasons 2018–2020 (complete years before data_end), divided by the same index over a reference panel built from 2018–2020, so no November 2021 or later purchase is used. (The same purchase-day index on 2018–2021 reproduces the Phase 7 benchmarks exactly: panel index 1.383; 38 and 14 categories ≥ 2.0; calendar 4.70.) **Gap: median over all gaps** between consecutive purchase-days. Why: every gap counts once, so it describes the typical interval in the category's purchase stream, which is what a replenishment policy acts on; it leans toward heavy buyers, who contribute many short gaps. **Sensitivity:** the per-shopper median (each repeat shopper's median gap, then the median across shoppers) moves 158 categories (100 in the panel): 129 other → infrequent, 28 replenishable → other, 1 replenishable → infrequent; no holiday-seasonal category moves. Featured categories that would change: SKIN_MOISTURIZER and TOILET_PAPER (replenishable → other). Cut-offs: holiday-seasonal ≥ 1.5; replenishable = repeat share ≥ 0.40, median gap ≤ 90 days, same-product share ≥ 0.25; infrequent = median gap > 180 days or repeat share ≤ 0.20. `GIFT_CARD` fixed as other (stored value, not merchandise). Categories with fewer than 100 shoppers by 2021-10-31 are other. Result: 128 holiday-seasonal, 83 replenishable, 440 infrequent, 1,212 other (853 for too little history). **Frozen** with `python -m src.freeze_typology` into `data/reference/category_typology_frozen.csv` before any outcome table exists; real runs load that file and fail if a recomputation would differ (0 differences on run `28e193dad01c`). | Amendment A1; owner approval 2026-12-23; reports/category_framework.md |
 | D-038 | 2026-12-23 | **Departments and featured categories.** Featured categories (15, all in the panel; approved): replenishment PET_FOOD, COFFEE, NUTRITIONAL_SUPPLEMENT, SKIN_MOISTURIZER, TOILET_PAPER; durable goods (infrequent type) VACUUM_CLEANER, COFFEE_MAKER, MATTRESS; gifting TOY_FIGURE, BOARD_GAME, GIFT_WRAP; seasonality CALENDAR, HANGING_ORNAMENT, SLIPPER; frequent varied purchases (other type) ABIS_BOOK. Departments: **working draft**, ordered rules in `data/reference/department_rules.yaml` (owner overrides, exact names, name patterns) place 1,863 categories in 22 departments plus "Other / unmapped" (438 small categories, 1.4% of labelled spending, no panel category). The owner reviews it during Phase 4 from `reports/department_summary.md` (each department's category count, spending share and five largest categories, plus 20 panel categories flagged as judgment calls). | Spec Section 8; owner approval 2026-12-23 |
 | D-039 | 2026-12-23 | **Category type names.** "Seasonal" is renamed **holiday-seasonal**, because the rule only detects November–December peaks, and "durable" is renamed **infrequent**, because the rule (long gap or low repeat share) also captures long-cycle consumables such as water filters. Order and rules unchanged (A1): holiday-seasonal → replenishable → infrequent → other. Labels, configuration keys, code, tests and documents updated; the specification text is unchanged. | Owner instruction 2026-12-23 |
+| D-040 | 2026-12-23 | **Phase 4 definitions.** Real dollars: monthly spending × CPI(October 2022) ÷ CPI(month), CPI-U all items NSA, recomputed from the FRED series (general CPI, not Amazon prices). Year-over-year changes compare complete, comparable periods only (January–October for 2022; no calendar-year change for 2022). Decomposition for every consecutive January–October pair, nominal and real, all records and gift cards excluded (D-024). Concentration and persistence: accounts with a valid purchase in the 12 months ending on each October 31 (2019–2022); top k% = the first ⌈k × accounts⌉ by spending, ties broken by account ID; Gini over all such accounts. Outlier sensitivity (A10, D-025): caps at the 99th and 99.9th percentiles of record-level purchase value in October 2022 dollars over all valid records (observed values, `QUANTILE_DISC`), and flagged records removed; every variant ranks the same accounts. Persistence: base-window top 10% still in the next window's top 10%. Pandemic comparison: three comparable 12-month periods starting in March 2019, 2020 and 2021, descriptive only. Department figures use the working draft mapping. | Spec Section 9; amendments A9 and A10 |
 
 ## Validation results
 
@@ -200,6 +201,32 @@ Typology face-validity notes (type names as revised in D-039):
 - Sanity checks (in the report): PET_FOOD and COFFEE are replenishable, CALENDAR is holiday-seasonal, HEADPHONES is other (frequent repeat buying, but rarely the same product).
 - Other (1,212) holds frequent but varied purchases (books, clothing, phone accessories: high repeat share, low same-product share), 853 categories with too little history and `GIFT_CARD`.
 
+### Phase 4 (2026-12-23): passed provisionally on the Kaggle copy (D-031)
+
+Exit check: "Decomposition multiplies back exactly in nominal and real terms, and the factor dollar contributions sum exactly to the total dollar change; −0.20% nominal and −7.94% real reproduced; the inflation adjustment factor shrinks steadily toward 2022."
+
+| Check | Result |
+|---|---|
+| Decomposition multiplies back; LMDI contributions sum to the total change | Pass for every pair, basis and variant (largest relative error 1.6e-15) |
+| January–October 2022 vs 2021 | Nominal −0.1995% (benchmark −0.20%), real −7.9403% (−7.94%): reproduced (`test_benchmarks_real.py`) |
+| Inflation adjustment factor | Annual averages 1.187 (2018) > 1.166 > 1.152 > 1.100 > 1.022 (2022); October 2022 = 1 |
+| Other checks | Monthly trends reconcile to valid spending; concentration shares consistent; winsorized totals never exceed the original; coverage groups add to total spending (`meta.analysis_checks`, 7 checks) |
+
+Built: stage `exploratory_analysis` (`src/exploratory.py`, sql/14–15); `core.cpi_monthly`; 13 mart tables (data dictionary); `reports/exploratory_analysis.md`; review CSVs in `data/processed/phase4/` (local only). Tests: 117 passed, 1 skipped (10 new fixture tests in `tests/test_exploratory.py` and the real-data spending-change benchmark).
+
+Results (provisional, Kaggle copy; details in the report):
+
+- **Decomposition, January–October 2021 → 2022, nominal (−$17,714, −0.20%):** active accounts +0.71% (+$62,770), purchase-days per account −1.41% (−$125,839), units per purchase-day −2.02% (−$181,419), average price per unit +2.59% (+$226,773). **Real (−$780,060, −7.94%):** the same volume factors, and real price per unit −5.37% (−$520,143). Excluding gift cards: −0.18% nominal, −7.93% real.
+- **Known discrepancy resolved:** January–October 2019 is $4,878,112 nominal and $5,690,365 in October 2022 dollars (the earlier $5.89M figure was wrong).
+- **Growth path:** January–October spending rose 15.8% (2019), 48.7% (2020) and 22.4% (2021) in nominal terms, mainly through purchase-days per account (20.3 in 2018 to 34.5 in 2021); spend per purchase-day stayed between $49 and $54.
+- **Concentration:** the top 10% of accounts hold 37.5–39.7% of 12-month spending (Gini 0.54–0.58). Capping record values at the 99th percentile ($205.04 in October 2022 dollars) lowers the top-10% share by about one point (37.6% to 36.6% for the 12 months to October 2022); removing flagged records changes almost nothing.
+- **Persistence:** 60.1–63.8% of each year's top 10% stay in the next year's top 10%; almost all remain active, which is inflated by the active-account eligibility (D-004).
+- **Coverage:** panel categories hold 62.6–66.0% of yearly spending (analysis labels); uncategorized spending falls from 10.4% (2018) to 1.5% (January–October 2022), which mechanically raises category counts per account over time.
+- **Pandemic periods (descriptive):** from March 2019–February 2020 to March 2020–February 2021, purchase-days per account rose from 29.0 to 39.3 while real spend per purchase-day moved from $58.48 to $60.94; grocery's share of spending rose from 4.0% to 6.0%.
+- **Departments, January–October 2021 → 2022:** largest rise clothing (+$102,118), largest fall computers (−$94,082); uncategorized spending fell by $299,148 as labels became more complete.
+
+Hypotheses that did not hold: none were tested in this descriptive phase. One reading was corrected before publication: category diversity per account cannot be read as broader shopping without allowing for the falling share of uncategorized records.
+
 ## Known limitations
 
 - Participants volunteered their histories and had to hold an active account since at least 2018 that they could log into during Nov 2022 – Mar 2023. Results describe this sample, not Amazon customers in general.
@@ -208,7 +235,9 @@ Typology face-validity notes (type names as revised in D-039):
 - There are no order identifiers, so a repeated row can be a genuine repeat order on the same day or an export duplicate; both versions are kept (D-032).
 - Category labels for the same product differ between shoppers, sometimes implausibly (gift cards labelled as books or jewelry). Category analysis uses the label on each purchase record as delivered.
 - The stored CPI series has one missing value (outside 2018–2022, the range the analysis uses).
-- All Phase 1 and Phase 2 results are provisional until the Harvard comparison passes (D-031).
+- All results are provisional until the Harvard comparison passes (D-031).
+- Real dollars use the general CPI-U, which does not measure the prices of the products bought on Amazon (Phase 4).
+- Category diversity and category coverage rise over time partly because fewer records lack a category in later years (Phases 2 and 4).
 
 ## Risks and open items
 

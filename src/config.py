@@ -28,6 +28,7 @@ REQUIRED_SECTIONS = (
     "eligibility",
     "categories",
     "category_types",
+    "exploratory",
     "modeling",
     "publication",
     "survey",
@@ -178,6 +179,15 @@ def validate_config(cfg: dict[str, Any]) -> None:
             all(date(year, 12, 31) <= types["data_end"] for year in types[key]),
             f"category_types.{key} must be complete years on or before data_end (no 2021 outcome data)",
         )
+    exploratory = cfg["exploratory"]
+    shares = exploratory["concentration_top_shares"]
+    _require(shares == sorted(set(shares)) and all(0 < x < 1 for x in shares),
+             "exploratory.concentration_top_shares must be ascending values between 0 and 1")
+    for period in exploratory["pandemic_periods"]:
+        _require(analysis["start_date"] <= period["start"] < period["end"] <= analysis["end_date"],
+                 f"pandemic period {period['label']} must lie inside the analysis window")
+    _require(1 <= exploratory["comparison_last_month"] <= analysis["end_date"].month,
+             "exploratory.comparison_last_month must not pass the last month of the window")
     _require(
         set(cfg["eligibility"]["panel_years"]) <= set(cfg["eligibility"]["panel_multi_year_years"]),
         "eligibility.panel_years must be part of panel_multi_year_years",

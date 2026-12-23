@@ -2,7 +2,7 @@
 
 > **Provisional: based on the Kaggle copy of doi:10.7910/DVN/YGLYDY. The comparison with the Harvard Dataverse original is pending (decision D-031).**
 >
-> Run `ad8ac63f7c3a`, generated 2026-12-23 by `python run_pipeline.py` (stages `core_model` and `category_framework`). Aggregates only.
+> Run `8a6a97b5fa64`, generated 2026-12-23 by `python run_pipeline.py` (stages `core_model` and `category_framework`). Aggregates only.
 
 ## 1. Category panel on both label versions
 
@@ -41,7 +41,7 @@ Panel categories that lose the most records (smaller labels are counted in the t
 | OFFICE_PRODUCTS | 10 | 0.3% | yes | 1.050 | 1.054 |
 | HEADPHONES | 7 | 0.1% | yes | 1.505 | 1.502 |
 | GIFT_WRAP | 7 | 0.4% | yes | 3.744 | 3.703 |
-| KITCHEN | 5 | 0.1% | yes | 1.415 | 1.415 |
+| TOY_FIGURE | 5 | 0.0% | yes | 3.221 | 3.222 |
 
 Raw holiday index: November–December purchase-days per day ÷ January–October purchase-days per day, 2018–2021 pooled.
 
@@ -183,3 +183,26 @@ Every category with its department and the rule that placed it: [department_mapp
 | category_framework: frozen typology matches a recomputation | pass | 0 categories would change; re-freeze deliberately if the data changed |
 | category_framework: panel assessed for every category on both label versions | pass | source 1,870 of 1,870, analysis 1,863 of 1,863 |
 | category_framework: types come from the A1 list | pass | 0 unknown types |
+| core_model: category months reconcile to labelled spending | pass | 38955319.75 |
+| core_model: core.fact_customer_day reconciles to the staging layer | pass | records, spending, units 1,737,058 / 41258953.83 / 1,890,924 |
+| core_model: core.fact_customer_month reconciles to the staging layer | pass | records, spending, units 1,737,058 / 41258953.83 / 1,890,924 |
+| core_model: core.fact_purchases reconciles to the staging layer | pass | records, spending, units 1,737,058 / 41258953.83 / 1,890,924 |
+| core_model: customer-category days reconcile to labelled records | pass | 1,648,341 records |
+| core_model: customer-month grid is complete | pass | 290,870 rows = 5,015 customers x 58 months |
+| core_model: only gift-card candidates change category (D-035) | pass | 0 other records relabelled, 0 labelled candidates left out |
+| core_model: references core.fact_customer_category_day.customer_id -> core.dim_customer | pass | 0 orphan rows |
+| core_model: references core.fact_customer_day.customer_id -> core.dim_customer | pass | 0 orphan rows |
+| core_model: references core.fact_customer_month.customer_id -> core.dim_customer | pass | 0 orphan rows |
+| core_model: references core.fact_customer_product_day.product_id -> core.dim_product | pass | 0 orphan rows |
+| core_model: references core.fact_purchases.customer_id -> core.dim_customer | pass | 0 orphan rows |
+| core_model: references core.fact_purchases.order_date -> core.dim_date | pass | 0 orphan rows |
+| core_model: references core.fact_purchases.product_id -> core.dim_product | pass | 0 orphan rows |
+| core_model: unique key core.dim_customer (customer_id) | pass | 0 duplicate and 0 null keys |
+| core_model: unique key core.dim_date (date) | pass | 0 duplicate and 0 null keys |
+| core_model: unique key core.dim_product (product_id) | pass | 0 duplicate and 0 null keys |
+| core_model: unique key core.fact_category_month (category, month_start) | pass | 0 duplicate and 0 null keys |
+| core_model: unique key core.fact_customer_category_day (customer_id, category, order_date) | pass | 0 duplicate and 0 null keys |
+| core_model: unique key core.fact_customer_day (customer_id, order_date) | pass | 0 duplicate and 0 null keys |
+| core_model: unique key core.fact_customer_month (customer_id, month_start) | pass | 0 duplicate and 0 null keys |
+| core_model: unique key core.fact_customer_product_day (customer_id, product_id, order_date) | pass | 0 duplicate and 0 null keys |
+| core_model: unique key core.fact_purchases (source_row) | pass | 0 duplicate and 0 null keys |

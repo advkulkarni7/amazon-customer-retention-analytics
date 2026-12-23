@@ -92,6 +92,26 @@ Tables in `database/amazon_analytics.duckdb` (local only, never committed), laye
 - **Grain:** one named analysis category. **Key:** `category`. Working draft from `data/reference/department_rules.yaml` (owner review during Phase 4).
 - **Columns:** `category`, `department`, `department_rule`.
 
+### core.cpi_monthly
+- **Grain:** one month of the analysis window. **Key:** `month_start`. CPI-U, all items, not seasonally adjusted (FRED CPIAUCNS).
+- **Columns:** `month_start`, `cpi`, `real_factor` (= CPI(October 2022) ÷ CPI(month); multiply nominal dollars by it to get October 2022 dollars).
+
+## Mart layer (Phase 4 onward)
+
+Aggregated analysis tables; small-group suppression is applied when they are exported (Phase 12). Spending is nominal unless the column says real.
+
+| Table | Grain | Notes |
+|---|---|---|
+| `mart.monthly_trends` | Month | Active accounts, purchase-days, records, units, nominal and real spending, per-account and per-purchase-day ratios, category diversity, gift-card and uncategorized spending |
+| `mart.period_trends` | Period type × year | Calendar years and comparable January–October periods; changes only between complete, comparable periods |
+| `mart.spending_decomposition` | Comparison × basis × variant × factor | Four-factor decomposition with own change, log points and LMDI dollar contribution (D-024); variants: all valid records, gift cards excluded |
+| `mart.spending_concentration` / `_shares` / `concentration_curve` | 12-month window × variant (× top share or decile) | Original and A10 outlier variants; Gini; decile curve |
+| `mart.winsorization_caps` | Percentile | Record-level caps in October 2022 dollars over all valid records |
+| `mart.top_spender_persistence` | Base window | Top-10% accounts still in the next window's top 10% |
+| `mart.category_coverage` | Label version × period × group | Panel / other named / uncategorized records and spending |
+| `mart.department_contribution` / `mart.category_contribution` | Year × department or category | January–October spending, shares and changes (analysis labels; shoppers never add across groups) |
+| `mart.pandemic_comparison` / `mart.pandemic_department_share` | Comparable 12-month period (× department) | Descriptive only |
+
 ## Meta layer
 
 Run log (`meta.pipeline_runs`, with `analysis_source` and `source_status`), source register (`meta.source_files`), raw profiles (Phase 1), data quality tables (Phase 2: `meta.dataset_summary`, `meta.dq_*`, `meta.column_missingness`, `meta.dq_checks`) and Phase 3 summaries (`meta.panel_summary`, `meta.gift_card_relabel`, `meta.core_checks`). All are aggregates keyed by `run_id`; definitions are in `sql/00_create_schemas.sql`.
