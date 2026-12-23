@@ -1,0 +1,104 @@
+# Reproducibility benchmarks from docs/requirements.md, Section 25.
+# Preliminary figures calculated by the specification's author from the Kaggle
+# mirror. They are compared with pipeline outputs AFTER a run and must never be
+# read by pipeline code (src/, sql/, run_pipeline.py). Tolerances: decision D-020.
+# Values marked "about" in the specification are flagged approximate: true.
+
+tolerances:
+  counts: exact
+  percentages: stated_precision
+  auc: 0.010
+  auc_paired_gain: 0.005          # D-015 / amendment A3
+  precision_points: 1.0
+  wape_points: 0.5
+
+dataset:
+  raw_purchase_records: 1850717
+  raw_participants: 5027
+  analytical_purchase_records: 1737058
+  analytical_participants: 5015
+  analytical_months: 58
+  analytical_spending: 41258953.83
+  named_categories: 1870
+  missing_categories: 88717
+  customer_purchase_days: 776421
+  missing_category_rate_2018_pct: 10.43
+  missing_category_rate_2022_jan_oct_pct: 1.37
+  first_observed_participants_by_year:
+    2018: 4281
+    2019: 388
+    2020: 213
+    2021: 109
+    2022: 24
+
+category_panel:
+  core_categories: 302
+  core_purchase_records: 1179823
+  core_spending_share_pct: 63.39
+
+snapshot_2021_10_31:
+  eligible_relationships: 199340
+  eligible_accounts: 4803
+  inactive_90_relationships: 137402
+  accounts_with_inactive_category: 4717
+  accounts_with_inactive_category_pct: 98.21
+  accounts_active_elsewhere: 4238
+  accounts_active_elsewhere_pct: 89.85
+  overall_active_rate_pct: 90.03
+  inactive_returning_within_year: 39527
+  inactive_holiday_returns: 12260
+  exact_product_repeat_returners: 5890
+  returners_with_complete_product_ids: 39519
+  exact_product_repeat_pct: 14.90
+  inactive_with_3plus_purchase_days_12m_pct: 7.15
+  inactive_with_3plus_purchase_days_22m_pct: 16.65
+
+account_composition:
+  shared_share_latest_top_decile_pct: 61.95
+  top_decile_2021_accounts: 483
+  top_decile_2021_shared_accounts: 296
+  top_decile_2021_shared_pct: 61.28
+  top_decile_2021_shared_subsequent_spend_pct: 64.90
+
+seasonality:
+  overall_panel_holiday_index: 1.383
+  categories_raw_holiday_index_ge_2: 38
+  categories_panel_adjusted_index_ge_2: 14
+  calendar_panel_adjusted_holiday_index: 4.70
+  calendar_next_holiday_returners: 84
+  calendar_next_holiday_returners_skipped_jan_oct: 76
+
+# Trained and evaluated on relationships inactive for 90+ days. The 2021
+# evaluation is a retrospective benchmark, not a blind holdout (D-019).
+annual_return_models_2021:
+  auc_recency: 0.559
+  auc_category_repeat_rate: 0.657
+  auc_behavioral: 0.650
+  auc_behavioral_category: 0.717
+  auc_extended_history: 0.727
+  paired_auc_gain_extended_vs_behavioral_category: 0.010
+  within_category_supported_categories: 325
+  within_category_mean_auc_behavioral_category: {value: 0.646, approximate: true}
+  within_category_mean_auc_extended_history: {value: 0.662, approximate: true}
+
+# Top 10% of the 137,402 inactive relationships. Rule-based rankings are scored
+# by expected precision across ties at the cut-off (D-016).
+top_decile_non_return_precision_pct:
+  population_average: 71.23
+  recency: 76.43
+  category_repeat_rate: 88.84
+  behavioral_category: 91.53
+  extended_history: 92.13
+
+# Pet food, coffee, nutritional supplements, skin moisturizer; one category per
+# account; 500 accounts. Differences of a few points may be noise.
+four_category_500_accounts_non_return_precision_pct:
+  recency: 61.8
+  behavioral: 67.4
+  extended_history: 68.2
+
+other:
+  holiday_model_top_decile_lift_uncalibrated: {value: 2.93, approximate: true}
+  blended_forecast_wape_2022_jan_oct_pct: {value: 15.55, approximate: true}
+  spending_change_jan_oct_2022_vs_2021_nominal_pct: {value: -0.20, approximate: true}
+  spending_change_jan_oct_2022_vs_2021_real_pct: {value: -7.94, approximate: true}

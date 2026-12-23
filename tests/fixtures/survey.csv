@@ -1,0 +1,6 @@
+Survey ResponseID,Q-demos-age,Q-demos-state,Q-demos-income,Q-demos-education,Q-amazon-use-howmany,Q-amazon-use-hh-size,Q-amazon-use-how-oft,Q-not-approved-example
+SYN-C001,25 - 34 years,Massachusetts,"$50,000 - $74,999",Bachelor's degree,1 (just me!),2,5 - 10 times per month,synthetic excluded value
+SYN-C002,35 - 44 years,New York,"$100,000 - $149,999",Graduate or professional degree,2,3,Less than 5 times per month,synthetic excluded value
+SYN-C003,18 - 24 years,Texas,"$25,000 - $49,999",Some college,3,4,More than 10 times per month,synthetic excluded value
+SYN-C004,45 - 54 years,California,"$150,000 or more",Bachelor's degree,1 (just me!),1,Less than 5 times per month,synthetic excluded value
+SYN-C005,55 - 64 years,Oregon,Prefer not to say,High school diploma or GED,1 (just me!),1,Less than 5 times per month,synthetic excluded value

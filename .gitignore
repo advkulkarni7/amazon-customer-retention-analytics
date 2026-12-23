@@ -1,0 +1,42 @@
+# ---------------------------------------------------------------------------
+# Privacy: never commit raw customer information, survey responses,
+# customer-level predictions, detailed purchase histories or database files.
+# Only aggregated, suppression-checked files in data/public_exports/ and
+# public reference files in data/reference/ may be committed.
+# ---------------------------------------------------------------------------
+
+# Raw source files (purchases, survey, fields, Kaggle extras)
+data/raw/*
+!data/raw/.gitkeep
+
+# Intermediate and customer-level outputs (model artifacts, scored lists)
+data/processed/*
+!data/processed/.gitkeep
+
+# Local analytical database
+database/*
+!database/.gitkeep
+*.duckdb
+*.duckdb.wal
+
+# Downloaded archives anywhere in the repository
+*.zip
+
+# Credentials
+kaggle.json
+.env
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Notebooks: checkpoints (clear outputs before committing a notebook)
+.ipynb_checkpoints/
+
+# Excel lock files and OS clutter
+~$*
+Thumbs.db
+.DS_Store
+desktop.ini

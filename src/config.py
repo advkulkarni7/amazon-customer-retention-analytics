@@ -1,0 +1,157 @@
+"""Load and validate config.yaml.
+
+Every analytical parameter (windows, snapshots, thresholds, seeds) comes from
+config.yaml. Benchmark values are kept out of configuration on purpose (specification
+Section 28): they are compared with pipeline outputs only after a run.
+"""
+
+from __future__ import annotations
+
+import hashlib
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from src.calendar_windows import following_window, is_month_end
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config.yaml"
+
+REQUIRED_SECTIONS = (
+    "project",
+    "paths",
+    "sources",
+    "analysis",
+    "snapshots",
+    "eligibility",
+    "category_types",
+    "modeling",
+    "publication",
+    "survey",
+    "sensitivity",
+    "retail_calendar",
+    "flags",
+)
+
+# Amendment A1: category types are mutually exclusive, assigned in this order.
+CATEGORY_TYPE_ORDER = ["seasonal", "replenishable", "durable", "other"]
+
+# Amendment A8: the only survey fields that may be loaded beyond the key.
+APPROVED_SURVEY_FIELDS = {
+    "account_sharing",
+    "household_size",
+    "shopping_frequency",
+    "state",
+    "age_group",
+    "income_bracket",
+    "education",
+}
+
+
+class ConfigError(ValueError):
+    """config.yaml is missing a section or is internally inconsistent."""
+
+
+def load_config(path: str | Path | None = None) -> dict[str, Any]:
+    """Read and validate the configuration file."""
+    config_path = Path(path) if path else DEFAULT_CONFIG_PATH
+    with config_path.open(encoding="utf-8") as handle:
+        cfg = yaml.safe_load(handle)
+    validate_config(cfg)
+    return cfg
+
+
+def config_sha256(path: str | Path | None = None) -> str:
+    """Fingerprint of the configuration file, recorded with every pipeline run."""
+    config_path = Path(path) if path else DEFAULT_CONFIG_PATH
+    return hashlib.sha256(config_path.read_bytes()).hexdigest()
+
+
+def resolve_path(cfg: dict[str, Any], key: str) -> Path:
+    """Absolute path for an entry in the `paths` section."""
+    path = Path(cfg["paths"][key])
+    return path if path.is_absolute() else PROJECT_ROOT / path
+
+
+def _require(condition: bool, message: str) -> None:
+    if not condition:
+        raise ConfigError(message)
+
+
+def validate_config(cfg: dict[str, Any]) -> None:
+    """Check that the configuration is complete and internally consistent."""
+    _require(isinstance(cfg, dict), "config.yaml must contain a mapping")
+    missing = [section for section in REQUIRED_SECTIONS if section not in cfg]
+    _require(not missing, f"config.yaml is missing sections: {', '.join(missing)}")
+
+    analysis = cfg["analysis"]
+    for key in ("data_start", "start_date", "end_date", "collection_end"):
+        _require(isinstance(analysis.get(key), date), f"analysis.{key} must be a date")
+    _require(
+        analysis["data_start"] <= analysis["start_date"] < analysis["end_date"] < analysis["collection_end"],
+        "expected data_start <= start_date < end_date < collection_end",
+    )
+
+    snapshots = cfg["snapshots"]
+    evaluated = snapshots["primary"] + snapshots["september_sensitivity"]
+    for snapshot in evaluated:
+        _require(isinstance(snapshot, date), f"snapshot {snapshot!r} must be a date")
+        _require(is_month_end(snapshot), f"snapshot {snapshot} must be a month-end")
+        _require(
+            analysis["start_date"] < snapshot <= analysis["end_date"],
+            f"snapshot {snapshot} is outside the analysis window",
+        )
+    _require(
+        set(snapshots["scoring_only"]) <= set(snapshots["primary"]),
+        "scoring-only snapshots must also be primary snapshots",
+    )
+    # Every snapshot whose outcomes are evaluated needs a complete outcome window.
+    for snapshot in evaluated:
+        if snapshot in snapshots["scoring_only"]:
+            continue
+        _, outcome_end = following_window(snapshot, snapshots["outcome_window_months"])
+        _require(
+            outcome_end <= analysis["end_date"],
+            f"snapshot {snapshot} has an outcome window ending {outcome_end}, after the analysis window",
+        )
+    for key in ("inactivity_thresholds_days", "repeat_horizons_days"):
+        values = snapshots[key]
+        _require(values == sorted(set(values)) and values[0] > 0, f"snapshots.{key} must be positive and ascending")
+
+    modeling = cfg["modeling"]
+    roles = ("train_snapshot", "validation_snapshot", "evaluation_snapshot")
+    for role in roles:
+        _require(modeling[role] in snapshots["primary"], f"modeling.{role} must be a primary snapshot")
+        _require(modeling[role] not in snapshots["scoring_only"], f"modeling.{role} cannot be scoring-only")
+    _require(
+        modeling["train_snapshot"] < modeling["validation_snapshot"] < modeling["evaluation_snapshot"],
+        "expected train < validation < evaluation snapshots",
+    )
+
+    _require(
+        cfg["category_types"]["assignment_order"] == CATEGORY_TYPE_ORDER,
+        f"category_types.assignment_order must be {CATEGORY_TYPE_ORDER} (amendment A1)",
+    )
+    _require(
+        cfg["publication"]["min_accounts_per_group"] >= 30,
+        "publication.min_accounts_per_group must be at least 30",
+    )
+
+    survey = cfg["survey"]
+    _require(
+        set(survey["allowed_fields"]) == APPROVED_SURVEY_FIELDS,
+        f"survey.allowed_fields must be exactly {sorted(APPROVED_SURVEY_FIELDS)} (amendment A8)",
+    )
+    _require(
+        set(survey["column_names"]) <= APPROVED_SURVEY_FIELDS,
+        "survey.column_names may only map approved survey fields (amendment A8)",
+    )
+    _require(survey["use_as_model_features"] is False, "survey fields must never be model features (amendment A8)")
+
+    percentiles = cfg["sensitivity"]["winsorize_percentiles"]
+    _require(
+        percentiles == sorted(set(percentiles)) and all(0.9 < p < 1 for p in percentiles),
+        "sensitivity.winsorize_percentiles must be ascending values between 0.9 and 1",
+    )

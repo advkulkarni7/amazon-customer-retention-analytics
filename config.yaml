@@ -1,0 +1,112 @@
+# Project configuration. Every analytical parameter lives here; SQL and Python
+# read it through src/config.py. Benchmark values are NOT stored here: they
+# live only in tests/benchmarks.yaml and are never read by the pipeline.
+
+project:
+  name: amazon-customer-retention-analytics
+  title: Amazon Customer Retention, Churn and Seasonality Analytics
+
+paths:
+  raw_dir: data/raw
+  processed_dir: data/processed
+  reference_dir: data/reference
+  public_exports_dir: data/public_exports
+  database: database/amazon_analytics.duckdb
+  sql_dir: sql
+  fixtures_dir: tests/fixtures
+
+sources:
+  harvard_doi: doi:10.7910/DVN/YGLYDY        # canonical (D-001)
+  harvard_url: https://doi.org/10.7910/DVN/YGLYDY
+  kaggle_url: https://www.kaggle.com/datasets/adarshmajhi/harvard-open-e-commerce-1-0
+  cpi_series: CPIAUCNS                         # CPI-U, all items, not seasonally adjusted
+  cpi_url: https://fred.stlouisfed.org/graph/fredgraph.csv?id=CPIAUCNS
+  # Logical name -> expected file name in data/raw/. Harvard names may differ
+  # (e.g. survey.pub.csv); Phase 1 records the actual names in the source register.
+  files:
+    purchases: {file: amazon-purchases.csv, required: true}
+    survey: {file: survey.csv, required: true}
+    fields: {file: fields.csv, required: false}
+    state_density: {file: us_state_density_tiers.csv, required: false}  # Kaggle-only supplement
+
+analysis:
+  data_start: 2018-01-01          # first date participants were asked to export
+  start_date: 2018-01-01          # analysis window, inclusive
+  end_date: 2022-10-31            # analysis window, inclusive (D-002)
+  collection_end: 2023-03-20      # records after this date are suspect (D-003)
+  holiday_months: [11, 12]
+  seasonality_years: [2018, 2019, 2020, 2021]
+  real_dollar_base_month: 2022-10-01   # constant October 2022 dollars
+
+snapshots:
+  primary: [2019-10-31, 2020-10-31, 2021-10-31, 2022-10-31]
+  september_sensitivity: [2019-09-30, 2020-09-30, 2021-09-30]   # 12-month models only (D-005)
+  scoring_only: [2022-10-31]
+  feature_window_months: 12
+  extended_window_months: 22       # 12-month window plus the 10 months immediately before it
+  outcome_window_months: 12
+  repeat_horizons_days: [30, 60, 90, 180, 365]
+  inactivity_thresholds_days: [30, 60, 90, 120, 180, 270]
+  winback_min_inactive_days: 90
+
+eligibility:
+  snapshot_category_min_shoppers: 100
+  panel_years: [2018, 2019, 2020, 2021]
+  panel_min_shoppers_per_year: 100
+  panel_min_multi_year_shoppers: 100
+  forecast_panel_years: [2018, 2019]
+  forecast_min_shoppers: 100
+  personal_rhythm_min_purchase_days: 3              # D-014 / A2
+  personal_rhythm_sensitivity_min_purchase_days: 4
+  category_rhythm_min_repeat_shoppers: 30
+  within_category_auc_min_per_class: 30             # D-010
+
+category_types:                   # D-006 / A1; cut-offs set and frozen in Phase 3
+  assignment_order: [seasonal, replenishable, durable, other]
+  data_end: 2021-10-31
+  seasonal_min_panel_adjusted_holiday_index: 1.5
+  replenishable_max_median_gap_days: 90
+  replenishable_min_repeat_share: null              # set in Phase 3
+  replenishable_min_same_product_share: null        # set in Phase 3, repeats before Nov 2021 only
+  durable_min_median_gap_days: 180
+  durable_max_repeat_share: null                    # set in Phase 3
+  frozen: false
+
+modeling:
+  train_snapshot: 2019-10-31
+  validation_snapshot: 2020-10-31
+  evaluation_snapshot: 2021-10-31  # retrospective benchmark, not a blind holdout (D-019)
+  logistic_penalty: l2
+  logistic_C: 1.0
+  bootstrap_resamples: 2000
+  random_seed: 20221031
+  targeting_volumes: [0.05, 0.10, 0.20]
+
+publication:
+  min_accounts_per_group: 30
+
+survey:                           # D-022 / A8: the only survey fields loaded beyond the key
+  allowed_fields:
+    - account_sharing
+    - household_size
+    - shopping_frequency
+    - state
+    - age_group
+    - income_bracket
+    - education
+  column_names: {}                # logical name -> actual column; confirmed in Phase 1
+  use_as_model_features: false    # descriptive and model-audit use only
+  breakdown_window_months: 12     # latest 12 months: Nov 2021 - Oct 2022
+
+sensitivity:                      # D-025 / A10
+  winsorize_percentiles: [0.99, 0.999]   # record-level purchase value, real Oct-2022 dollars
+  extreme_exclusion: phase2_flags        # extreme quantities and abnormal prices
+
+retail_calendar:                  # D-026 / A11; explanatory flags only, never model features
+  fixed_dates: {new_years_day: "01-01", valentines_day: "02-14", halloween: "10-31", christmas: "12-25"}
+  rule_based: [easter, mothers_day, fathers_day, thanksgiving, black_friday, cyber_monday]
+  back_to_school_window: {start: "08-01", end: "09-15"}   # convention; starts after Prime Day (A11 revised)
+  promotional_events_verified: false                      # Prime Day dates verified in Phase 7
+
+flags:
+  gift_card_title_pattern: "gift card|gift code|digital code|amazon reload"

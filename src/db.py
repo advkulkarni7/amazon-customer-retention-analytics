@@ -1,0 +1,53 @@
+"""DuckDB connection handling and SQL-file execution.
+
+SQL files use ${name} placeholders for configuration values, for example
+DATE '${analysis_end}'. An unknown placeholder raises an error instead of
+running silently. Write $$ for a literal dollar sign.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Mapping
+from pathlib import Path
+from string import Template
+from typing import Any
+
+import duckdb
+
+
+def connect(database: str | Path) -> duckdb.DuckDBPyConnection:
+    """Open (or create) a DuckDB database file."""
+    path = Path(database)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return duckdb.connect(str(path))
+
+
+def render_sql(text: str, params: Mapping[str, Any]) -> str:
+    """Substitute ${name} placeholders with configuration values."""
+    return Template(text).substitute({key: str(value) for key, value in params.items()})
+
+
+def run_sql_file(con: duckdb.DuckDBPyConnection, path: str | Path, params: Mapping[str, Any]) -> None:
+    """Render one SQL file and execute all of its statements."""
+    con.execute(render_sql(Path(path).read_text(encoding="utf-8"), params))
+
+
+def run_sql_files(
+    con: duckdb.DuckDBPyConnection, paths: Iterable[str | Path], params: Mapping[str, Any]
+) -> None:
+    """Execute SQL files in the order given."""
+    for path in paths:
+        run_sql_file(con, path, params)
+
+
+def sql_params(cfg: dict[str, Any]) -> dict[str, str]:
+    """Configuration values available to SQL files as ${name} placeholders."""
+    analysis = cfg["analysis"]
+    return {
+        "data_start": analysis["data_start"].isoformat(),
+        "analysis_start": analysis["start_date"].isoformat(),
+        "analysis_end": analysis["end_date"].isoformat(),
+        "collection_end": analysis["collection_end"].isoformat(),
+        "gift_card_title_pattern": cfg["flags"]["gift_card_title_pattern"],
+        "min_accounts_per_group": str(cfg["publication"]["min_accounts_per_group"]),
+    }
