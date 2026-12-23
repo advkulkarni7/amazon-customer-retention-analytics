@@ -21,13 +21,30 @@ sources:
   kaggle_url: https://www.kaggle.com/datasets/adarshmajhi/harvard-open-e-commerce-1-0
   cpi_series: CPIAUCNS                         # CPI-U, all items, not seasonally adjusted
   cpi_url: https://fred.stlouisfed.org/graph/fredgraph.csv?id=CPIAUCNS
-  # Logical name -> expected file name in data/raw/. Harvard names may differ
-  # (e.g. survey.pub.csv); Phase 1 records the actual names in the source register.
+  cpi_file: data/reference/cpi/CPIAUCNS.csv    # public; downloaded once by the pipeline, committed
+  # Which copy feeds the analysis. Harvard is canonical (D-001). Until the
+  # Harvard-vs-Kaggle comparison passes, the Kaggle copy is used provisionally
+  # (D-031) and every result is labelled as based on it. Rule enforced on load:
+  # harvard -> canonical, kaggle -> provisional.
+  analysis_source: kaggle
+  analysis_source_status: provisional
+  # Source files are placed unchanged and never modified (D-027). Harvard files
+  # sit directly in the input folder (data/raw/); the Kaggle copy sits in its
+  # kaggle_subdir. The analysis source's purchases and survey files are required;
+  # every other file is optional. Logical name -> expected file name.
+  kaggle_subdir: kaggle
+  acquisition:                                 # recorded in the source register (D-027)
+    harvard: manual browser download by the owner
+    kaggle: automated download from Kaggle's public endpoint, archive extracted unchanged
   files:
-    purchases: {file: amazon-purchases.csv, required: true}
-    survey: {file: survey.csv, required: true}
-    fields: {file: fields.csv, required: false}
-    state_density: {file: us_state_density_tiers.csv, required: false}  # Kaggle-only supplement
+    harvard:
+      purchases: {file: amazon-purchases.csv}
+      survey: {file: survey.csv}
+      fields: {file: fields.csv}
+    kaggle:
+      purchases: {file: amazon-purchases.csv}
+      survey: {file: survey.csv}
+      state_density: {file: us_state_density_tiers.csv}  # Kaggle-only supplement
 
 analysis:
   data_start: 2018-01-01          # first date participants were asked to export
@@ -94,7 +111,14 @@ survey:                           # D-022 / A8: the only survey fields loaded be
     - age_group
     - income_bracket
     - education
-  column_names: {}                # logical name -> actual column; confirmed in Phase 1
+  column_names:                   # logical name -> actual column (Kaggle copy, Phase 1; recheck on Harvard)
+    account_sharing: Q-amazon-use-howmany
+    household_size: Q-amazon-use-hh-size
+    shopping_frequency: Q-amazon-use-how-oft
+    state: Q-demos-state
+    age_group: Q-demos-age
+    income_bracket: Q-demos-income
+    education: Q-demos-education
   use_as_model_features: false    # descriptive and model-audit use only
   breakdown_window_months: 12     # latest 12 months: Nov 2021 - Oct 2022
 

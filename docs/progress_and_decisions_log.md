@@ -5,7 +5,9 @@ Read this at the start of every session. Update it at the end of every phase. Sc
 ## Current status
 
 - **Phase 0 (Setup):** exit check passed 2026-12-23.
-- **Phase 1 (Get the data):** started 2026-12-23 on the owner's go-ahead.
+- **Phase 1 (Get the data):** closed **provisionally** 2026-12-23 on the Kaggle copy (D-031). Harvard Dataverse was still down when work resumed, so the owner approved the Kaggle copy as a provisional source. **Open items:** Harvard-vs-Kaggle comparison, Harvard register entries, dataset version label, license, `fields.csv` check of the survey mapping (see Risks and open items).
+- **All results are provisional (D-031):** they are based on the Kaggle copy until the Harvard comparison passes. No numbers go into public materials (README findings, dashboards, resume bullets) until then.
+- **Phase 2 (Data quality and cleaning):** started 2026-12-23.
 - **Git:** local repository on branch `main`; commits at the end of every phase (D-028); no remote.
 
 ## Phase status
@@ -13,8 +15,8 @@ Read this at the start of every session. Update it at the end of every phase. Sc
 | Phase | Status | Started | Completed | Exit check |
 |---|---|---|---|---|
 | 0 Setup | Complete | 2026-12-23 | 2026-12-23 | Passed |
-| 1 Get the data | In progress | 2026-12-23 | | |
-| 2 Data quality and cleaning | Not started | | | |
+| 1 Get the data | Complete, provisional (D-031) | 2026-12-23 | 2026-12-23 | Passed on the Kaggle copy; Harvard comparison open |
+| 2 Data quality and cleaning | In progress | 2026-12-23 | | |
 | 3 Core tables and categories | Not started | | | |
 | 4 Exploratory analysis | Not started | | | |
 | 5 Retention and purchase cycles | Not started | | | |
@@ -31,7 +33,7 @@ Read this at the start of every session. Update it at the end of every phase. Sc
 
 | ID | Date | Decision | Rationale or source |
 |---|---|---|---|
-| D-001 | 2026-12-23 | Harvard Dataverse is the canonical source; the Kaggle copy is used for `us_state_density_tiers.csv` and for source comparison. | Spec Section 3 |
+| D-001 | 2026-12-23 | Harvard Dataverse is the canonical source; the Kaggle copy is used for `us_state_density_tiers.csv` and for source comparison. **Temporarily overridden by D-031** while Harvard Dataverse is down. | Spec Section 3 |
 | D-002 | 2026-12-23 | Analysis window is 2018-01-01 to 2022-10-31 (58 months). Every participant is fully observed through 2022-10-31. | arXiv 2404.13172: data collected Nov 2022 – 2023-03-20; participants exported history from 2018-01-01 to the day they took part |
 | D-003 | 2026-12-23 | Records dated after 2023-03-20 are treated as suspect until explained; Phase 1 compares Harvard and Kaggle row by row. | Collection stopped 2023-03-20 when Amazon removed the Order History Reports page (arXiv 2404.13172) |
 | D-004 | 2026-12-23 | Customer-level return rates are presented as specific to this sample; category-level analysis carries the main findings. | Eligibility required an account usable during Nov 2022 – Mar 2023 (R2) |
@@ -57,8 +59,11 @@ Read this at the start of every session. Update it at the end of every phase. Sc
 | D-024 | 2026-12-23 | Four-factor spending decomposition: active accounts × purchase-days per account × units per purchase-day × average price per unit, with average price = total spending ÷ total units so the identity is exact (**confirmed by the owner**). For Jan–Oct 2021 → 2022, nominal and real, each factor is reported with its own change (percent and log points) and its dollar contribution from the additive log-mean (LMDI) form, which sums exactly to the total dollar change. Shares of the total change are not reported, because the nominal total is only about −0.20%. | Amendment A9 as revised by the owner 2026-12-23 |
 | D-025 | 2026-12-23 | Outlier sensitivity for concentration and customer value: (1) exclude records flagged in Phase 2 as extreme quantities or abnormal prices; (2) winsorize record-level purchase value at the 99th and 99.9th percentiles, computed in real October 2022 dollars over all valid analysis-window records. Original values remain primary and are used for reconciliation. **Caps on individual purchases in October 2022 dollars confirmed by the owner 2026-12-23.** | Amendment A10 |
 | D-026 | 2026-12-23 | Retail calendar adds explanatory flags for New Year's Day, Valentine's Day, Easter, Mother's Day, Father's Day, back-to-school and Halloween. Rule-based dates are computed and tested. Back-to-school is a labeled window convention, **August 1 – September 15**, starting after Prime Day so July promotional spikes (Prime Day 2018: July 16–17; 2019: July 15–16) are not credited to it. These flags explain monthly patterns only; they are never model features or the basis for attributing demand. | Amendment A11 as revised by the owner 2026-12-23 |
-| D-027 | 2026-12-23 | Source files are downloaded manually by the owner, unchanged: Harvard files in original format into `data/raw/`, the Kaggle copy into `data/raw/kaggle/`. The pipeline does not download them; it fingerprints them and records the manual download in the source register and README. | Owner instruction 2026-12-23; Harvard Dataverse API unavailable to automated requests |
+| D-027 | 2026-12-23 | Source files are placed unchanged and never modified; the pipeline fingerprints them and records how each was obtained in the source register and README. Harvard files: manual browser download by the owner, original format, into `data/raw/` (Dataverse was down on 2026-12-23). Kaggle copy: the owner's manual download did not reach the project, so on the owner's request it was downloaded from Kaggle's public endpoint (no sign-in) and extracted unchanged into `data/raw/kaggle/`; archive and download record kept in `data/raw/kaggle_archive/`. | Owner instructions 2026-12-23 |
+| D-029 | 2026-12-23 | Survey field mapping (Kaggle copy; recheck against the Harvard file and `fields.csv`): account sharing = `Q-amazon-use-howmany`, household size = `Q-amazon-use-hh-size`, shopping frequency = `Q-amazon-use-how-oft`, state = `Q-demos-state`, age group = `Q-demos-age`, income bracket = `Q-demos-income`, education = `Q-demos-education`. The other 15 survey columns are excluded. | Amendment A8; survey header and value labels ("1 (just me!)" for account users) |
+| D-030 | 2026-12-23 | D-003 resolved for the Kaggle copy: the 29 records after 2023-03-20 (9 participants) are plausible late or later exports, all outside the analysis window, so no extra exclusion is needed. To be rechecked on the Harvard copy. | Phase 1 date investigation (docs/data_sources.md) |
 | D-028 | 2026-12-23 | Git: commit locally at the end of every phase. No remote is created and nothing is pushed until the owner asks. | Owner instruction 2026-12-23 |
+| D-031 | 2026-12-23 | **Temporary override of D-001: the Kaggle copy is the provisional analysis source** until the Harvard comparison passes (`sources.analysis_source: kaggle`, `analysis_source_status: provisional`; the configuration refuses any other pairing). Phase 1 closes as provisional. (1) Every result is labelled as based on the Kaggle copy: the label is printed at every run, stored in `meta.pipeline_runs` (`analysis_source`, `source_status`) and carried by every report and export. (2) No numbers go into public materials (README findings, dashboards, resume bullets) until the comparison passes. (3) When Harvard is back, the owner downloads its files; if they differ from the Kaggle copy, the affected phases are rerun. (4) Fallback if the outage lasts: survey question wording comes from the dataset paper and the study website in place of `fields.csv`, with the substitution noted; the license comes from the dataset paper if it states one, otherwise it stays pending; the version label is recorded once Harvard is back. (5) If Harvard is still down at Phase 13, publication is not held back: the README and docs/data_sources.md state that the analysis uses the Kaggle mirror of doi:10.7910/DVN/YGLYDY, which matches the published totals (1,850,717 records, 5,027 participants), and that the comparison with the Harvard original is pending. That statement then replaces rule (2); publishing itself still needs the owner's approval. | Owner instructions 2026-12-23. Spec Section 25 states the benchmarks were calculated from the Kaggle mirror, and the Kaggle copy reproduces the raw totals exactly |
 
 ## Validation results
 
@@ -81,6 +86,37 @@ Built in Phase 0:
 - `config.yaml` with every analytical parameter, validated on load (window order, month-end snapshots, complete outcome windows for evaluated snapshots, chronological model snapshots, category-type order A1, publication threshold ≥ 30).
 - `run_pipeline.py` entry point with a stage registry (`src/stages.py`), SQL runner with `${name}` placeholders (`src/db.py`), date-window helpers (`src/calendar_windows.py`) and the schema bootstrap (`sql/00_create_schemas.sql`: raw, stg, core, snap, outcome, model, mart, meta).
 - Synthetic fixtures (`tests/fixtures/`) covering 20 edge cases; benchmark file (`tests/benchmarks.yaml`) with every Section 25 value and the D-020 tolerances, guarded by a test that pipeline code never reads it.
+- Committed locally as `1c58c6e` (Phase 0 plus amendments A1–A11).
+
+### Phase 1 (2026-12-23): passed provisionally on the Kaggle copy (D-031)
+
+Exit check: "1,850,717 records and 5,027 participants reproduced or the difference explained; source comparison written up." Met on the Kaggle copy: both totals reproduced exactly, and every record outside the analysis window explained (docs/data_sources.md). The source comparison is written up for the Kaggle copy only; the Harvard half stays open until Harvard Dataverse returns.
+
+Built and verified on synthetic data (2026-12-23):
+
+| Item | Result |
+|---|---|
+| Stages | `acquire_reference` (CPI download, never overwrites), `register_sources` (SHA-256, MD5, size, timestamp, columns, parsed row count), `audit_raw` (raw text tables with verified `source_row`, purchase profile, date profile, Harvard-vs-Kaggle multiset comparison) |
+| SQL | `01_load_raw_file.sql`, `02_profile_raw_purchases.sql`, `03_profile_raw_dates.sql`, `04_compare_copies.sql`; register and profile tables added to `00_create_schemas.sql` |
+| Tests | 54 passed, 2 skipped (real-data benchmark checks skip until the real database exists). New tests cover hashing, BOM detection, quoted commas, text-only raw columns, file-order verification, out-of-window counts, exact decimal purchase value, the deliberate fixture differences between the two copies, download failures and crashed-run logging |
+| CPI | Downloaded 2026-12-23 from FRED (25,131 bytes, SHA-256 `f6db6288…`); October 2020 / 2021 / 2022 values 260.388 / 276.589 / 298.012 match published figures |
+| Robustness fixes | A network timeout on the first CPI attempt crashed the run with a traceback and left the run log at "running". Downloads now retry and fail as a clean stage error; any unexpected error now marks the run as failed before the traceback is shown |
+
+Real data, Kaggle copy (run `594279657c63`, 2026-12-23; details in docs/data_sources.md):
+
+| Check | Result |
+|---|---|
+| Raw records / participants | 1,850,717 / 5,027: exact match with the benchmarks (`test_benchmarks_real.py` passes for Kaggle) |
+| Raw categories / purchase value / units | 1,871 / $44,053,633.12 / 2,014,758: exact match with the first specification |
+| Parsing | 0 unparseable dates, prices or quantities; `source_row` verified against the file |
+| Window | 0 records before 2018-01-01; 113,659 after 2022-10-31 (= 1,850,717 − 1,737,058); 12 participants with no in-window record (= 5,027 − 5,015) |
+| After collection end | 29 records from 9 participants, all outside the window; plausible late exports (D-030) |
+| Survey | 5,027 unique IDs; 0 unmatched in either direction; seven approved fields mapped (D-029); account-sharing base rate 29.5% |
+| Tests | 55 passed, 1 skipped (Harvard benchmark check) |
+
+Closing the phase provisionally (D-031): the analysis source became a configuration setting (`sources.analysis_source`), required inputs now follow it (a missing Harvard copy no longer stops a Kaggle run), and every run records its source and status. Real run `7bb3e89be38c` on the Kaggle copy succeeded with the same register and profile results. Tests: 60 passed, 1 skipped (Harvard benchmark check).
+
+Open (D-031): Harvard files (browser download), Harvard register entries and benchmark check, Harvard-vs-Kaggle comparison, dataset version label, license, `fields.csv` check of the survey mapping.
 
 ## Known limitations
 
@@ -92,12 +128,18 @@ Built in Phase 0:
 
 | Item | Owner | Status |
 |---|---|---|
-| Harvard Dataverse API redirected automated requests to its status page on 2026-12-23 (retried in Phase 1: same result) | Owner | Resolved by manual download (D-027); dataset version and checksums cannot be read from the API |
+| Harvard Dataverse down (status page on 2026-12-23, still down when work resumed; reduced capacity over the winter break once restored) | Owner | Open: the Kaggle copy is the provisional source meanwhile (D-031) |
+| **Harvard-vs-Kaggle comparison** (row-by-row, purchases and survey) and Harvard register entries and benchmark check | Owner downloads; analysis rerun | Open (D-031). If the copies differ, rerun the affected phases |
+| **Dataset version label** | Owner | Open (D-031): recorded once Harvard is back (an earlier message contained a placeholder) |
+| **License** | Analysis | Open (D-031): from the dataset page once Harvard is back, or from the dataset paper if it states one; otherwise pending |
+| **`fields.csv` check of the survey mapping** (D-029) | Analysis | Open (D-031): needs `fields.csv`; if the outage lasts, use the survey questions documented in the dataset paper and study website and note the substitution |
+| Harvard file names may differ from the Kaggle copy (e.g. `survey.pub.csv`) | Analysis | Open: confirm when the files are downloaded |
+| All results provisional; no numbers in public materials until the comparison passes | Analysis | Standing rule (D-031); Phase 13 exception if Harvard is still down then |
 | No Kaggle API key on this machine | Owner | Resolved by manual download (D-027) |
 | Tableau Public not installed | Owner | Open: needed in Phase 12 |
 | GitHub repository not created; GitHub Actions untested until the first push | Owner | Open: pushing needs the owner's approval |
-| Survey column names are unverified; synthetic fixtures use provisional names | Analysis | Open: confirm in Phase 1 |
-| Harvard file names may differ from the Kaggle copy (e.g. `survey.pub.csv`) | Analysis | Open: confirm in Phase 1 |
+| Kaggle files not in `data/raw/kaggle/` | Analysis | Resolved: downloaded from Kaggle's public endpoint (D-027) |
+| Survey column names unverified | Analysis | Resolved for Kaggle (D-029); recheck on Harvard |
 
 ## Sources checked
 

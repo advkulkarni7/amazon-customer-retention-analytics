@@ -30,7 +30,7 @@ def test_fixture_run_succeeds_and_is_logged(tmp_path):
     assert main(["--fixtures", "--database", str(database)]) == 0
     schemas, runs = _run_log(database)
     assert EXPECTED_SCHEMAS <= schemas
-    assert runs == [("fixtures", "succeeded", "check_inputs", True)]
+    assert runs == [("fixtures", "succeeded", "check_inputs,acquire_reference,register_sources,audit_raw", True)]
 
 
 def test_real_mode_without_inputs_fails_clearly(tmp_path, capsys):
@@ -43,6 +43,22 @@ def test_real_mode_without_inputs_fails_clearly(tmp_path, capsys):
     assert runs == [("real", "failed", "", True)]
 
 
+def test_unexpected_error_is_recorded_as_a_failed_run(tmp_path, monkeypatch):
+    import pytest
+
+    import src.stages as stages
+
+    def explode(ctx):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(stages, "STAGES", (stages.Stage("explode", 0, "always fails", explode),))
+    database = tmp_path / "crash.duckdb"
+    with pytest.raises(RuntimeError):
+        main(["--fixtures", "--database", str(database)])
+    _, runs = _run_log(database)
+    assert runs == [("fixtures", "failed", "", True)]
+
+
 def test_unknown_stage_is_rejected(capsys):
     assert main(["--stages", "no_such_stage", "--dry-run"]) == 2
     assert "unknown stage" in capsys.readouterr().err
@@ -53,3 +69,29 @@ def test_stages_are_unique_and_in_phase_order():
     phases = [stage.phase for stage in STAGES]
     assert len(names) == len(set(names))
     assert phases == sorted(phases)
+
+
+def test_runs_record_the_analysis_source(tmp_path, capsys):
+    # Decision D-031: every run is labelled with the copy that fed it.
+    database = tmp_path / "fixture.duckdb"
+    assert main(["--fixtures", "--database", str(database), "--stages", "check_inputs"]) == 0
+    assert "Provisional: based on the Kaggle copy" in capsys.readouterr().out
+    con = duckdb.connect(str(database), read_only=True)
+    try:
+        assert con.execute("SELECT analysis_source, source_status FROM meta.pipeline_runs").fetchall() == [
+            ("kaggle", "provisional")
+        ]
+    finally:
+        con.close()
+
+
+def test_missing_harvard_copy_does_not_block_a_kaggle_run(tmp_path, capsys):
+    import shutil
+    from pathlib import Path
+
+    raw = tmp_path / "raw"
+    shutil.copytree(Path(__file__).parent / "fixtures" / "kaggle", raw / "kaggle")
+    database = tmp_path / "real.duckdb"
+    assert main(["--raw-dir", str(raw), "--database", str(database), "--stages", "check_inputs"]) == 0
+    output = capsys.readouterr().out
+    assert "not present: harvard/amazon-purchases.csv (canonical copy; Harvard comparison pending, D-031)" in output

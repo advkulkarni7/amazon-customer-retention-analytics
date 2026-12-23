@@ -11,6 +11,7 @@ from src.config import (
     CATEGORY_TYPE_ORDER,
     ConfigError,
     load_config,
+    source_label,
     validate_config,
 )
 
@@ -119,5 +120,34 @@ def test_retail_calendar_flags_follow_amendment_a11(cfg):
 def test_validation_rejects_missing_section(cfg):
     broken = copy.deepcopy(cfg)
     del broken["modeling"]
+    with pytest.raises(ConfigError):
+        validate_config(broken)
+
+
+def test_kaggle_copy_is_the_provisional_analysis_source(cfg):
+    # Decision D-031: Kaggle feeds the analysis until the Harvard comparison passes.
+    assert cfg["sources"]["analysis_source"] == "kaggle"
+    assert cfg["sources"]["analysis_source_status"] == "provisional"
+    label = source_label(cfg)
+    assert label.startswith("Provisional") and "Kaggle copy" in label and "pending" in label
+
+
+def test_validation_ties_source_status_to_the_source(cfg):
+    for source, wrong_status in (("kaggle", "canonical"), ("harvard", "provisional")):
+        broken = copy.deepcopy(cfg)
+        broken["sources"]["analysis_source"] = source
+        broken["sources"]["analysis_source_status"] = wrong_status
+        with pytest.raises(ConfigError):
+            validate_config(broken)
+    switched = copy.deepcopy(cfg)
+    switched["sources"]["analysis_source"] = "harvard"
+    switched["sources"]["analysis_source_status"] = "canonical"
+    validate_config(switched)
+    assert source_label(switched) == "Based on the Harvard Dataverse copy (canonical)."
+
+
+def test_validation_rejects_unknown_analysis_source(cfg):
+    broken = copy.deepcopy(cfg)
+    broken["sources"]["analysis_source"] = "mirror"
     with pytest.raises(ConfigError):
         validate_config(broken)

@@ -50,6 +50,26 @@ APPROVED_SURVEY_FIELDS = {
 }
 
 
+# Files the analysis cannot run without, taken from the configured analysis source.
+ANALYSIS_FILES = ("purchases", "survey")
+
+# Decision D-031: the canonical Harvard copy is "canonical"; any other copy is
+# "provisional" until the Harvard comparison passes.
+SOURCE_STATUS = {"harvard": "canonical", "kaggle": "provisional"}
+SOURCE_NAMES = {"harvard": "Harvard Dataverse copy", "kaggle": "Kaggle copy"}
+
+
+def source_label(cfg: dict[str, Any]) -> str:
+    """Human-readable label attached to every result, report and export."""
+    source = cfg["sources"]["analysis_source"]
+    if cfg["sources"]["analysis_source_status"] == "canonical":
+        return f"Based on the {SOURCE_NAMES[source]} (canonical)."
+    return (
+        f"Provisional: based on the {SOURCE_NAMES[source]} of doi:10.7910/DVN/YGLYDY. "
+        "The comparison with the Harvard Dataverse original is pending (decision D-031)."
+    )
+
+
 class ConfigError(ValueError):
     """config.yaml is missing a section or is internally inconsistent."""
 
@@ -69,10 +89,15 @@ def config_sha256(path: str | Path | None = None) -> str:
     return hashlib.sha256(config_path.read_bytes()).hexdigest()
 
 
+def project_path(path: str | Path) -> Path:
+    """Absolute path for a path written relative to the project root."""
+    path = Path(path)
+    return path if path.is_absolute() else PROJECT_ROOT / path
+
+
 def resolve_path(cfg: dict[str, Any], key: str) -> Path:
     """Absolute path for an entry in the `paths` section."""
-    path = Path(cfg["paths"][key])
-    return path if path.is_absolute() else PROJECT_ROOT / path
+    return project_path(cfg["paths"][key])
 
 
 def _require(condition: bool, message: str) -> None:
@@ -85,6 +110,17 @@ def validate_config(cfg: dict[str, Any]) -> None:
     _require(isinstance(cfg, dict), "config.yaml must contain a mapping")
     missing = [section for section in REQUIRED_SECTIONS if section not in cfg]
     _require(not missing, f"config.yaml is missing sections: {', '.join(missing)}")
+
+    sources = cfg["sources"]
+    source = sources.get("analysis_source")
+    _require(source in SOURCE_STATUS, f"sources.analysis_source must be one of {sorted(SOURCE_STATUS)}")
+    _require(
+        sources.get("analysis_source_status") == SOURCE_STATUS[source],
+        f"sources.analysis_source_status must be '{SOURCE_STATUS[source]}' when the analysis source is "
+        f"'{source}' (decision D-031)",
+    )
+    missing_files = [name for name in ANALYSIS_FILES if name not in sources["files"].get(source, {})]
+    _require(not missing_files, f"sources.files.{source} must define {', '.join(missing_files)}")
 
     analysis = cfg["analysis"]
     for key in ("data_start", "start_date", "end_date", "collection_end"):

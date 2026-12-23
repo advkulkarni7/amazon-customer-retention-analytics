@@ -9,23 +9,12 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from pathlib import Path
-from typing import Any
 
-import duckdb
+from src.config import source_label
+from src.context import StageContext, StageError
+from src.sources import acquire_reference, audit_raw, register_sources, source_files
 
-
-class StageError(RuntimeError):
-    """A stage could not complete; the pipeline stops with a failure."""
-
-
-@dataclass
-class StageContext:
-    cfg: dict[str, Any]
-    con: duckdb.DuckDBPyConnection
-    raw_dir: Path
-    mode: str  # "real" or "fixtures"
-    log: Callable[[str], None] = print
+__all__ = ["STAGES", "Stage", "StageContext", "StageError", "get_stages"]
 
 
 @dataclass(frozen=True)
@@ -41,27 +30,31 @@ class Stage:
 
 
 def check_inputs(ctx: StageContext) -> None:
-    """Confirm the configured source files are present in the input folder."""
+    """Confirm the configured source files are present in the input folders."""
+    ctx.log(f"  analysis source: {ctx.cfg['sources']['analysis_source']}. {source_label(ctx.cfg)}")
     missing_required: list[str] = []
-    for spec in ctx.cfg["sources"]["files"].values():
-        path = ctx.raw_dir / spec["file"]
-        if path.is_file():
-            ctx.log(f"  found {spec['file']} ({path.stat().st_size:,} bytes)")
-        elif spec["required"]:
-            missing_required.append(spec["file"])
+    for f in source_files(ctx.cfg, ctx.raw_dir):
+        label = f"{f.source}/{f.path.name}"
+        if f.path.is_file():
+            ctx.log(f"  found {label} ({f.path.stat().st_size:,} bytes)")
+        elif f.required:
+            missing_required.append(label)
+        elif f.source == "harvard":
+            ctx.log(f"  not present: {label} (canonical copy; Harvard comparison pending, D-031)")
         else:
-            ctx.log(f"  optional input not present: {spec['file']}")
+            ctx.log(f"  optional input not present: {label}")
     if missing_required:
         raise StageError(
             f"missing required input files in {ctx.raw_dir}: {', '.join(missing_required)}. "
-            "Run Phase 1 data acquisition first, or use --fixtures for synthetic test data."
+            "Place the manually downloaded files there (see README), or use --fixtures for synthetic test data."
         )
 
 
 STAGES: tuple[Stage, ...] = (
     Stage("check_inputs", 0, "Confirm the configured source files are present", check_inputs),
-    Stage("acquire_sources", 1, "Download sources; record versions, hashes and schemas"),
-    Stage("audit_raw", 1, "Load raw tables; compare Harvard with the Kaggle copy"),
+    Stage("acquire_reference", 1, "Download the CPI-U series once if not stored", acquire_reference),
+    Stage("register_sources", 1, "Record file hashes, sizes, row counts and columns", register_sources),
+    Stage("audit_raw", 1, "Load raw tables, profile dates, compare Harvard with Kaggle", audit_raw),
     Stage("clean_purchases", 2, "Typed staging, flags, analysis window, de-duplicated version"),
     Stage("data_quality_report", 2, "Data quality checks, investigations, utilization matrix"),
     Stage("core_model", 3, "Dimensions, purchase-day facts and monthly grids"),

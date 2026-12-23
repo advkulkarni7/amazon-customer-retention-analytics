@@ -2,7 +2,9 @@
 
 Every record in this folder is **synthetic**. Customer IDs start with `SYN-`, product IDs with `SYNP`, and titles with "Synthetic". These files exist only so automated tests and GitHub Actions can run without the real dataset. They are never used for analysis.
 
-`amazon-purchases.csv` follows the documented source layout. `survey.csv` uses **provisional** column names; they will be aligned with the real survey file in Phase 1. It holds the seven approved survey fields (decision D-022) plus `Q-not-approved-example`, a stand-in for the excluded fields, so later tests can confirm that excluded fields never reach the analytical tables.
+`amazon-purchases.csv` follows the documented source layout. `survey.csv` uses the real survey column names for the approved fields (checked against the Kaggle copy in Phase 1). It holds the seven approved survey fields (decision D-022) plus `Q-not-approved-example`, a stand-in for the excluded fields, so later tests can confirm that excluded fields never reach the analytical tables.
+
+`kaggle/` holds a synthetic comparison copy for testing the Harvard-vs-Kaggle comparison: `survey.csv` is byte-identical to the main fixture, and `amazon-purchases.csv` differs by exactly one row on each side (the 2020-01-15 SYN-C006 row is missing; a 2021-04-02 row is added).
 
 ## Edge cases covered
 

@@ -17,7 +17,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from src.config import config_sha256, load_config, resolve_path
+from src.config import config_sha256, load_config, resolve_path, source_label
 from src.db import connect, run_sql_file, sql_params
 from src.stages import Stage, StageContext, StageError, get_stages
 
@@ -70,16 +70,25 @@ def main(argv: list[str] | None = None) -> int:
 
     run_id = uuid.uuid4().hex[:12]
     print(f"Run {run_id} | mode: {mode} | inputs: {raw_dir} | database: {database}")
+    print(source_label(cfg))
 
     status, ran, pending, failed_stage = "succeeded", [], [], None
     con = connect(database)
     try:
         run_sql_file(con, resolve_path(cfg, "sql_dir") / BOOTSTRAP_SQL, sql_params(cfg))
         con.execute(
-            "INSERT INTO meta.pipeline_runs VALUES (?, ?, NULL, ?, 'running', NULL, ?)",
-            [run_id, utc_now(), mode, config_sha256(args.config)],
+            "INSERT INTO meta.pipeline_runs (run_id, started_at, mode, status, config_sha256, analysis_source, "
+            "source_status) VALUES (?, ?, ?, 'running', ?, ?, ?)",
+            [
+                run_id,
+                utc_now(),
+                mode,
+                config_sha256(args.config),
+                cfg["sources"]["analysis_source"],
+                cfg["sources"]["analysis_source_status"],
+            ],
         )
-        ctx = StageContext(cfg=cfg, con=con, raw_dir=raw_dir, mode=mode)
+        ctx = StageContext(cfg=cfg, con=con, raw_dir=raw_dir, mode=mode, run_id=run_id)
         for stage in stages:
             if not stage.implemented:
                 pending.append(stage.name)
@@ -93,6 +102,15 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"[fail] {stage.name}: {exc}", file=sys.stderr, flush=True)
                 status, failed_stage = "failed", stage.name
                 break
+            except Exception:
+                # Unexpected error: record the failed run, then show the full traceback.
+                sys.stdout.flush()
+                print(f"[fail] {stage.name}: unexpected error", file=sys.stderr, flush=True)
+                con.execute(
+                    "UPDATE meta.pipeline_runs SET finished_at = ?, status = 'failed', stages_run = ? WHERE run_id = ?",
+                    [utc_now(), ",".join(ran), run_id],
+                )
+                raise
             ran.append(stage.name)
         con.execute(
             "UPDATE meta.pipeline_runs SET finished_at = ?, status = ?, stages_run = ? WHERE run_id = ?",

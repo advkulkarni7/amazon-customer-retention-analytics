@@ -182,7 +182,7 @@ Amendments A8–A11 add about 3–4 hours (Phases 4, 7 and 8).
 
 ## 11. External dependencies
 
-- Harvard Dataverse's API was not answering automated requests on 2026-12-23. If that continues, the owner downloads the files in a browser into `data/raw/` and the pipeline records their hashes. Downloads must use the original file format, not Dataverse's converted `.tab` files.
+- Harvard Dataverse was down on 2026-12-23 (service outage; reduced capacity over the winter break once restored). Meanwhile the Kaggle copy is the provisional analysis source and Phase 1 is closed provisionally (decision D-031). When Harvard returns, the owner downloads the files in a browser into `data/raw/`, the pipeline records their hashes and compares them row by row with the Kaggle copy, and any phase affected by a difference is rerun. Downloads must use the original file format, not Dataverse's converted `.tab` files.
 - The Kaggle copy needs a Kaggle API key or a manual download; it is required for `us_state_density_tiers.csv` and the source comparison.
 - Tableau Public (free desktop app) must be installed by the owner, who builds the dashboards from the delivered exports and guide.
 - Creating the GitHub repository and pushing count as publishing and wait for the owner's approval; GitHub Actions cannot run until then.
