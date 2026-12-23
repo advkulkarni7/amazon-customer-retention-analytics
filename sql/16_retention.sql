@@ -377,3 +377,29 @@ FROM adoptions AS a
 CROSS JOIN horizons AS h
 GROUP BY a.department, h.horizon_days
 ORDER BY a.department, h.horizon_days;
+
+-- Department breadth: how many categories each department holds and the average
+-- category-level repeat rate of its categories (categories with enough adoptions),
+-- to set beside the department-level rates above.
+CREATE OR REPLACE TABLE mart.department_category_repeat AS
+WITH category_rates AS (
+    SELECT
+        a.category,
+        COUNT(*)                                                  AS adoptions,
+        COUNT(*) FILTER (WHERE a.gap_days <= 90) / COUNT(*)       AS repeat_90,
+        COUNT(*) FILTER (WHERE a.gap_days <= 365) / COUNT(*)      AS repeat_365
+    FROM core.fact_category_adoption AS a
+    WHERE a.label_version = 'analysis' AND a.is_adoption
+      AND a.first_date <= DATE '${complete_follow_up_end}'
+    GROUP BY a.category
+)
+SELECT
+    c.department,
+    COUNT(*)                                                                         AS categories,
+    COUNT(*) FILTER (WHERE r.adoptions >= ${min_accounts_per_group})                 AS categories_with_enough_adoptions,
+    AVG(r.repeat_90) FILTER (WHERE r.adoptions >= ${min_accounts_per_group})         AS mean_category_repeat_90,
+    AVG(r.repeat_365) FILTER (WHERE r.adoptions >= ${min_accounts_per_group})        AS mean_category_repeat_365
+FROM core.dim_category AS c
+LEFT JOIN category_rates AS r USING (category)
+GROUP BY c.department
+ORDER BY c.department;

@@ -320,7 +320,10 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
         "SELECT group_name, MAX(adopters), LIST(repeat_rate ORDER BY horizon_days) FROM mart.category_repeat_rates "
         "WHERE scope = 'category type' GROUP BY 1 ORDER BY 1"
     ).fetchall()
-    add("\nBy category type (frozen typology; panel categories, adoptions 2019-01 to 2021-10):\n")
+    add("\nBy category type (frozen typology; panel categories, adoptions 2019-01 to 2021-10). **Read with care:** "
+        "replenishable and infrequent were defined partly by repeat behaviour (repeat share and gap up to 2021-10-31), "
+        "so most of the gap between them is by construction. The holiday-seasonal rule uses only the holiday index, "
+        "so the comparison of holiday-seasonal with the other types is the one that does not depend on the definition.\n")
     add(_table(["Type", "Adoptions"] + [f"Within {h} days" for h in horizons],
                [[t, _num(n)] + [_pct(x, 1) for x in r] for t, n, r in types]))
     add("")
@@ -351,6 +354,19 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
     add(_table(["Category", "Type", "Adoptions", "Within 90 days", "Within 365 days", "KM median (days)",
                 "Median gap, all gaps", "Median gap, per shopper"], rows, "llrrrrrr"))
     add("")
+    pet = con.execute(
+        "SELECT c.interval_median, c.customer_weighted_median, k.km_median_days FROM mart.purchase_cycles AS c "
+        "JOIN mart.time_to_second_purchase AS k ON k.label_version = c.label_version AND k.group_name = c.category "
+        "WHERE c.scope = 'category' AND c.label_version = 'analysis' AND c.category = 'PET_FOOD'"
+    ).fetchone()
+    if pet and pet[2] is not None:
+        add(f"**Why the typical gap misleads.** Pet food's median gap between purchase-days is {pet[0]:.0f} days, yet "
+            f"half of new pet food buyers take more than {pet[2]:.0f} days to buy pet food again (Kaplan–Meier median). "
+            "Both are correct: the pooled gap is dominated by heavy, regular buyers, who contribute many short gaps, "
+            f"while a typical shopper's own median gap is {pet[1]:.0f} days and many new buyers never return within a "
+            "year. A rule that treats a relationship as overdue once it passes the category's pooled gap therefore "
+            "flags new and occasional buyers far too early; Phase 6 tests this (category-interval rule, "
+            "reports/snapshots_inactivity.md).\n")
 
     add("## 4. Kaplan–Meier check against counted rates\n")
     km = con.execute(
@@ -448,13 +464,36 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
 
     add("## 9. Department retention\n")
     deps = con.execute(
-        "SELECT department, MAX(adopters), LIST(repeat_rate ORDER BY horizon_days) FROM mart.department_repeat_rates "
-        f"GROUP BY 1 HAVING MAX(adopters) >= {minimum} ORDER BY LIST(repeat_rate ORDER BY horizon_days)[-1] DESC"
+        f"""SELECT d.department, MAX(d.adopters), LIST(d.repeat_rate ORDER BY d.horizon_days), b.categories,
+                   b.categories_with_enough_adoptions, b.mean_category_repeat_90, b.mean_category_repeat_365
+            FROM mart.department_repeat_rates AS d JOIN mart.department_category_repeat AS b USING (department)
+            GROUP BY d.department, b.categories, b.categories_with_enough_adoptions, b.mean_category_repeat_90,
+                     b.mean_category_repeat_365
+            HAVING MAX(d.adopters) >= {minimum}
+            ORDER BY LIST(d.repeat_rate ORDER BY d.horizon_days)[-1] DESC"""
     ).fetchall()
+    import numpy as _np
+    dept_365 = _np.array([r[2][-1] for r in deps], dtype=float)
+    breadth = _np.array([r[3] for r in deps], dtype=float)
+    cat_365 = _np.array([r[6] if r[6] is not None else _np.nan for r in deps], dtype=float)
+    rank = lambda x: _np.argsort(_np.argsort(x)).astype(float)  # noqa: E731
+    rho_breadth = float(_np.corrcoef(rank(dept_365), rank(breadth))[0, 1])
+    ok = ~_np.isnan(cat_365)
+    rho_category = float(_np.corrcoef(rank(dept_365[ok]), rank(cat_365[ok]))[0, 1])
+    ratio = float(_np.nanmedian(dept_365[ok] / cat_365[ok]))
+    verdict = ("so the department ranking mostly reflects breadth" if rho_breadth > rho_category
+               else "although here the ranking follows the category-level rates more closely than breadth")
     add("First observed purchase-day in a department (any of its categories) from January 2019 to October 2021, and "
-        "the next one in the same department.\n")
-    add(_table(["Department", "Adoptions"] + [f"Within {h} days" for h in horizons],
-               [[d, _num(n)] + [_pct(x, 1) for x in r] for d, n, r in deps]))
+        "the next one in the same department. **A department repeats more easily the more categories it holds**, "
+        f"because a purchase in any of them counts as a return, {verdict}: across departments, the rank correlation "
+        f"between the 365-day department rate and the number of categories is {rho_breadth:.2f}, against "
+        f"{rho_category:.2f} with the average category-level rate, and a department's rate is typically "
+        f"{ratio:.1f} times its average category rate. The average category-level rate covers categories with at "
+        f"least {minimum} adoptions in the same period.\n")
+    add(_table(["Department", "Categories", "Adoptions"] + [f"Within {h} days" for h in horizons]
+               + ["Average category rate, 90 days", "Average category rate, 365 days"],
+               [[d, _num(nc), _num(n)] + [_pct(x, 1) for x in r] + [_pct(c90, 1), _pct(c365, 1)]
+                for d, n, r, nc, _, c90, c365 in deps]))
     add("")
 
     add("## 10. Automated checks\n")

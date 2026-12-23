@@ -2,7 +2,7 @@
 
 > **Provisional: based on the Kaggle copy of doi:10.7910/DVN/YGLYDY. The comparison with the Harvard Dataverse original is pending (decision D-031).**
 >
-> Run `9ca429a4020e`, generated 2026-12-23 by `python run_pipeline.py` (stage `retention_cycles`). Aggregates only; cells for groups of fewer than 30 accounts are suppressed (–).
+> Run `af50fd662fb5`, generated 2026-12-23 by `python run_pipeline.py` (stage `retention_cycles`). Aggregates only; cells for groups of fewer than 30 accounts are suppressed (–).
 
 ## 1. Definitions
 
@@ -30,7 +30,7 @@ By adoption year (analysis labels). A blank cell means the horizon runs past the
 | 2021 | 77,252 | 7.8% | 11.2% | 13.9% | 20.0% | 30.4% |
 | 2022 | 51,705 | 7.6% | 10.9% | 13.5% | 20.0% | blank |
 
-By category type (frozen typology; panel categories, adoptions 2019-01 to 2021-10):
+By category type (frozen typology; panel categories, adoptions 2019-01 to 2021-10). **Read with care:** replenishable and infrequent were defined partly by repeat behaviour (repeat share and gap up to 2021-10-31), so most of the gap between them is by construction. The holiday-seasonal rule uses only the holiday index, so the comparison of holiday-seasonal with the other types is the one that does not depend on the definition.
 
 | Type | Adoptions | Within 30 days | Within 60 days | Within 90 days | Within 180 days | Within 365 days |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -60,6 +60,8 @@ Repeat rates for adoptions from January 2019 to October 2021; Kaplan–Meier med
 | HANGING_ORNAMENT | holiday-seasonal | 485 | 13.4% | 26.8% | not reached | 230 | 282.0 |
 | SLIPPER | holiday-seasonal | 753 | 12.1% | 25.8% | 1,028 | 200 | 258.0 |
 | ABIS_BOOK | other | 1,469 | 28.7% | 60.0% | 255 | 32 | 81.0 |
+
+**Why the typical gap misleads.** Pet food's median gap between purchase-days is 22 days, yet half of new pet food buyers take more than 156 days to buy pet food again (Kaplan–Meier median). Both are correct: the pooled gap is dominated by heavy, regular buyers, who contribute many short gaps, while a typical shopper's own median gap is 45 days and many new buyers never return within a year. A rule that treats a relationship as overdue once it passes the category's pooled gap therefore flags new and occasional buyers far too early; Phase 6 tests this (category-interval rule, reports/snapshots_inactivity.md).
 
 ## 4. Kaplan–Meier check against counted rates
 
@@ -140,33 +142,33 @@ Purchase-days by the gap since the previous one: reactivation = at least 90 days
 
 ## 9. Department retention
 
-First observed purchase-day in a department (any of its categories) from January 2019 to October 2021, and the next one in the same department.
+First observed purchase-day in a department (any of its categories) from January 2019 to October 2021, and the next one in the same department. **A department repeats more easily the more categories it holds**, because a purchase in any of them counts as a return, so the department ranking mostly reflects breadth: across departments, the rank correlation between the 365-day department rate and the number of categories is 0.51, against 0.35 with the average category-level rate, and a department's rate is typically 3.1 times its average category rate. The average category-level rate covers categories with at least 30 adoptions in the same period.
 
-| Department | Adoptions | Within 30 days | Within 60 days | Within 90 days | Within 180 days | Within 365 days |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Electronics | 1,477 | 23.3% | 34.2% | 43.7% | 59.6% | 77.6% |
-| Home & Kitchen | 1,492 | 23.7% | 35.3% | 44.2% | 59.5% | 76.3% |
-| Clothing, Shoes & Jewelry | 1,569 | 24.5% | 34.5% | 41.4% | 56.3% | 73.9% |
-| Health & Wellness | 1,870 | 20.5% | 31.4% | 39.6% | 56.2% | 73.3% |
-| Beauty & Personal Care | 1,738 | 21.1% | 31.4% | 39.8% | 56.3% | 73.0% |
-| Grocery & Gourmet Food | 1,910 | 22.0% | 31.3% | 38.7% | 52.5% | 69.0% |
-| Tools & Home Improvement | 2,017 | 18.1% | 25.5% | 32.7% | 48.9% | 68.5% |
-| Pet Supplies | 1,442 | 21.5% | 31.8% | 39.2% | 52.3% | 66.9% |
-| Household Supplies | 1,983 | 14.4% | 23.9% | 30.9% | 45.7% | 65.1% |
-| Books, Music & Movies | 1,388 | 16.2% | 24.4% | 30.3% | 45.7% | 62.0% |
-| Office & School Supplies | 1,808 | 13.8% | 19.7% | 25.4% | 40.4% | 60.8% |
-| Computers & Accessories | 1,915 | 15.3% | 22.6% | 27.2% | 40.8% | 57.2% |
-| Sports & Outdoors | 1,904 | 13.2% | 19.2% | 24.7% | 37.3% | 56.9% |
-| Arts, Crafts & Sewing | 1,953 | 14.4% | 21.2% | 26.3% | 37.6% | 55.5% |
-| Toys & Games | 1,604 | 13.7% | 19.8% | 25.4% | 37.0% | 55.4% |
-| Patio, Lawn & Garden | 1,750 | 12.9% | 19.7% | 24.3% | 36.5% | 53.7% |
-| Gift Cards & Digital | 1,580 | 15.9% | 22.4% | 26.8% | 38.7% | 52.9% |
-| Party, Gifting & Seasonal | 1,618 | 11.9% | 17.2% | 21.1% | 31.5% | 48.3% |
-| Automotive | 1,577 | 11.9% | 17.2% | 21.9% | 31.3% | 46.8% |
-| Video Games | 1,135 | 11.8% | 16.5% | 20.6% | 29.9% | 41.9% |
-| Other / unmapped | 1,817 | 7.6% | 11.7% | 15.9% | 26.1% | 41.9% |
-| Baby | 937 | 10.8% | 17.0% | 20.8% | 28.4% | 38.2% |
-| Musical Instruments | 840 | 11.2% | 15.7% | 18.5% | 24.5% | 33.6% |
+| Department | Categories | Adoptions | Within 30 days | Within 60 days | Within 90 days | Within 180 days | Within 365 days | Average category rate, 90 days | Average category rate, 365 days |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Electronics | 100 | 1,477 | 23.3% | 34.2% | 43.7% | 59.6% | 77.6% | 7.9% | 16.7% |
+| Home & Kitchen | 264 | 1,492 | 23.7% | 35.3% | 44.2% | 59.5% | 76.3% | 6.7% | 13.9% |
+| Clothing, Shoes & Jewelry | 96 | 1,569 | 24.5% | 34.5% | 41.4% | 56.3% | 73.9% | 10.4% | 20.2% |
+| Health & Wellness | 57 | 1,870 | 20.5% | 31.4% | 39.6% | 56.2% | 73.3% | 11.7% | 24.4% |
+| Beauty & Personal Care | 92 | 1,738 | 21.1% | 31.4% | 39.8% | 56.3% | 73.0% | 9.5% | 23.2% |
+| Grocery & Gourmet Food | 83 | 1,910 | 22.0% | 31.3% | 38.7% | 52.5% | 69.0% | 25.7% | 41.5% |
+| Tools & Home Improvement | 154 | 2,017 | 18.1% | 25.5% | 32.7% | 48.9% | 68.5% | 8.0% | 15.5% |
+| Pet Supplies | 35 | 1,442 | 21.5% | 31.8% | 39.2% | 52.3% | 66.9% | 14.8% | 27.9% |
+| Household Supplies | 29 | 1,983 | 14.4% | 23.9% | 30.9% | 45.7% | 65.1% | 10.7% | 26.1% |
+| Books, Music & Movies | 11 | 1,388 | 16.2% | 24.4% | 30.3% | 45.7% | 62.0% | 11.4% | 25.6% |
+| Office & School Supplies | 46 | 1,808 | 13.8% | 19.7% | 25.4% | 40.4% | 60.8% | 7.7% | 17.7% |
+| Computers & Accessories | 53 | 1,915 | 15.3% | 22.6% | 27.2% | 40.8% | 57.2% | 8.0% | 15.0% |
+| Sports & Outdoors | 121 | 1,904 | 13.2% | 19.2% | 24.7% | 37.3% | 56.9% | 6.6% | 11.9% |
+| Arts, Crafts & Sewing | 44 | 1,953 | 14.4% | 21.2% | 26.3% | 37.6% | 55.5% | 10.1% | 18.8% |
+| Toys & Games | 44 | 1,604 | 13.7% | 19.8% | 25.4% | 37.0% | 55.4% | 9.3% | 19.7% |
+| Patio, Lawn & Garden | 49 | 1,750 | 12.9% | 19.7% | 24.3% | 36.5% | 53.7% | 8.5% | 15.4% |
+| Gift Cards & Digital | 8 | 1,580 | 15.9% | 22.4% | 26.8% | 38.7% | 52.9% | 13.2% | 22.8% |
+| Party, Gifting & Seasonal | 28 | 1,618 | 11.9% | 17.2% | 21.1% | 31.5% | 48.3% | 6.4% | 14.9% |
+| Automotive | 66 | 1,577 | 11.9% | 17.2% | 21.9% | 31.3% | 46.8% | 7.3% | 14.6% |
+| Video Games | 10 | 1,135 | 11.8% | 16.5% | 20.6% | 29.9% | 41.9% | 8.0% | 16.7% |
+| Other / unmapped | 438 | 1,817 | 7.6% | 11.7% | 15.9% | 26.1% | 41.9% | 5.2% | 8.1% |
+| Baby | 23 | 937 | 10.8% | 17.0% | 20.8% | 28.4% | 38.2% | 12.6% | 22.2% |
+| Musical Instruments | 12 | 840 | 11.2% | 15.7% | 18.5% | 24.5% | 33.6% | 9.0% | 16.5% |
 
 ## 10. Automated checks
 

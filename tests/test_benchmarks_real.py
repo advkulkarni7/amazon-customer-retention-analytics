@@ -239,3 +239,83 @@ def test_retention_cross_checks():
         assert round(100 * rates[("category", category, 365)][1], 2) == values["repeat_365_pct"]
         if "median_gap_days" in values:
             assert RETENTION["gaps"][category] == values["median_gap_days"]
+
+
+# ---------------------------------------------------------------------------
+# Phase 6: October 2021 snapshot benchmarks (Section 25) and the owner's
+# cross-checks, on delivered labels.
+# ---------------------------------------------------------------------------
+
+def _latest_snapshots():
+    if not DATABASE.is_file():
+        return None
+    con = duckdb.connect(str(DATABASE), read_only=True)
+    try:
+        tables = {r[0] for r in con.execute(
+            "SELECT table_name FROM information_schema.tables WHERE table_schema = 'mart'"
+        ).fetchall()}
+        if "active_elsewhere" not in tables:
+            return None
+        q = lambda sql: con.execute(sql).fetchall()  # noqa: E731
+        return {
+            "active": q("SELECT * FROM mart.active_elsewhere WHERE label_version = 'source' AND snapshot_date = DATE '2021-10-31'"),
+            "active_cols": [d[0] for d in con.execute("SELECT * FROM mart.active_elsewhere LIMIT 0").description],
+            "thresholds": q("SELECT level, snapshot_date, threshold_days, eligible, flagged, flagged_returned, "
+                            "flagged_nonreturned, precision FROM mart.inactivity_thresholds "
+                            "WHERE label_version IN ('source', 'all purchases')"),
+            "same_product": q("SELECT returners_complete_ids, exact_any FROM mart.same_product_returns "
+                              "WHERE label_version = 'source' AND snapshot_date = DATE '2021-10-31'"),
+            "coverage": q("SELECT share_rhythm_eligible_12m, share_rhythm_eligible_22m FROM mart.extended_history_features "
+                          "WHERE label_version = 'source' AND snapshot_date = DATE '2021-10-31'"),
+            "extended": q("SELECT snapshot_date, history_group, return_rate_365d FROM mart.extended_history "
+                          "WHERE label_version = 'source'"),
+        }
+    finally:
+        con.close()
+
+
+SNAPSHOTS = _latest_snapshots()
+phase6 = pytest.mark.skipif(SNAPSHOTS is None, reason="Phase 6 has not run on real data")
+
+
+@phase6
+def test_october_2021_snapshot_matches_benchmarks():
+    b = BENCHMARKS["snapshot_2021_10_31"]
+    a = dict(zip(SNAPSHOTS["active_cols"], SNAPSHOTS["active"][0]))
+    assert a["eligible_relationships"] == b["eligible_relationships"]
+    assert a["eligible_accounts"] == b["eligible_accounts"]
+    assert a["inactive_relationships"] == b["inactive_90_relationships"]
+    assert a["accounts_with_inactive_category"] == b["accounts_with_inactive_category"]
+    assert round(100 * a["accounts_with_inactive_category"] / a["eligible_accounts"], 2) == b["accounts_with_inactive_category_pct"]
+    assert a["accounts_inactive_category_active_elsewhere"] == b["accounts_active_elsewhere"]
+    assert round(100 * a["accounts_inactive_category_active_elsewhere"] / a["accounts_with_inactive_category"], 2) == b["accounts_active_elsewhere_pct"]
+    assert round(100 * a["accounts_active_recently"] / a["eligible_accounts"], 2) == b["overall_active_rate_pct"]
+    assert a["inactive_returned"] == b["inactive_returning_within_year"]
+    assert a["inactive_holiday_returns"] == b["inactive_holiday_returns"]
+    complete, exact = SNAPSHOTS["same_product"][0]
+    assert (exact, complete) == (b["exact_product_repeat_returners"], b["returners_with_complete_product_ids"])
+    assert round(100 * exact / complete, 2) == b["exact_product_repeat_pct"]
+    r12, r22 = SNAPSHOTS["coverage"][0]
+    assert round(100 * r12, 2) == b["inactive_with_3plus_purchase_days_12m_pct"]
+    assert round(100 * r22, 2) == b["inactive_with_3plus_purchase_days_22m_pct"]
+
+
+@phase6
+def test_inactivity_cross_checks():
+    x = BENCHMARKS["inactivity_cross_checks"]
+    rows = {(lv, str(d), t): (e, f, r, n, p) for lv, d, t, e, f, r, n, p in SNAPSHOTS["thresholds"]}
+    for day, v in x["customer_level"].items():
+        e, f, r, _, _ = rows[("account", day, 90)]
+        assert (e, f, r) == (v["eligible"], v["inactive_90"], v["returned"])
+    for t, v in x["thresholds_2021_10_31"].items():
+        _, f, r, _, _ = rows[("relationship", "2021-10-31", t)]
+        assert (f, r) == (v["flagged"], v["returned"])
+    _, _, _, n, p = rows[("relationship", "2021-10-31", 90)]
+    assert n == x["fixed_90_day_rule_correct_nonreturns_2021_10_31"]
+    assert round(100 * p, 2) == x["fixed_90_day_rule_precision_2021_10_31_pct"]
+    a = dict(zip(SNAPSHOTS["active_cols"], SNAPSHOTS["active"][0]))
+    assert a["inactive_active_elsewhere"] == x["inactive_relationships_active_elsewhere_2021_10_31"]
+    ext = {(str(d), g): r for d, g, r in SNAPSHOTS["extended"]}
+    for day, v in x["one_purchase_day_return_pct_365_days"].items():
+        assert round(100 * ext[(day, "earlier category history")], 2) == v["with_earlier_history"]
+        assert round(100 * ext[(day, "no earlier category history")], 2) == v["without_earlier_history"]

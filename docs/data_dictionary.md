@@ -100,6 +100,21 @@ Tables in `database/amazon_analytics.duckdb` (local only, never committed), laye
 - **Grain:** label version × category × customer (customer-level; local only, never exported). **Key:** (`label_version`, `category`, `customer_id`). `label_version` is `source` (delivered labels) or `analysis`.
 - **Columns:** `label_version`, `category`, `customer_id`, `first_date` (first observed purchase-day in the category), `second_date` (next purchase-day; NULL if none), `gap_days`, `follow_up_days` (days from `first_date` to the end of the window), `is_adoption` (`first_date` on or after 2019-01-01; 2018 is look-back), `purchase_days`.
 
+## Snapshot layers (Phase 6)
+
+History tables (schema `snap`) read only purchases on or before the snapshot date; outcome tables (schema `outcome`) read only purchases after it (checked on every run and by tests). Both label versions are stored (`label_version` = `source` or `analysis`). Customer-level; local only.
+
+| Table | Grain | Key columns and notes |
+|---|---|---|
+| `snap.snapshot_windows` | Snapshot | History, extended (22-month; NULL when it would start before the data), rhythm and outcome window bounds; `outcome_365_end` for the exact-365-day flag; `is_scoring_only` |
+| `snap.eligible_categories` | Snapshot × label version × category | Categories with at least 100 shoppers in the 12-month history window |
+| `snap.category_rhythm` | Snapshot × label version × category | Median and 75th-percentile gap from gaps ending on or before the snapshot; basis category, department or overall (at least 30 repeat shoppers) |
+| `snap.customer_snapshot` | Snapshot × customer | Accounts with a purchase in the history window: purchase-days, spending, last purchase, recency, 22-month purchase-days |
+| `snap.category_snapshot` | Snapshot × label version × customer × category | Eligible relationships: 12-month purchase-days and spending, recency, earlier (10-month) history, previous purchase years, personal rhythm (3+ and 4+ purchase-days), category rhythm, account recency |
+| `outcome.customer_outcome` | Snapshot × customer | Return in the 12 calendar months after the snapshot (and in 365 days), first return date, next-12-month purchase-days and spending; evaluated snapshots only |
+| `outcome.category_outcome` | Snapshot × label version × customer × category | Return in the category (12 calendar months; 365 days), first return date, holiday-season return |
+| `outcome.category_product_return` | Snapshot × label version × customer × category | Returning relationships: complete product IDs, same product on the first return date or anywhere in the year, return kind |
+
 ## Mart layer (Phase 4 onward)
 
 Aggregated analysis tables; small-group suppression is applied when they are exported (Phase 12). Spending is nominal unless the column says real.
@@ -122,6 +137,14 @@ Aggregated analysis tables; small-group suppression is applied when they are exp
 | `mart.reactivation` | Level × year × purchase kind | First observed / repeat / reactivation (gap ≥ 90 days) |
 | `mart.department_repeat_rates` | Department × horizon | Department adoption cohorts, 2019-01 to 2021-10 |
 | `mart.time_to_second_purchase` / `mart.kaplan_meier_horizons` / `mart.kaplan_meier_curve` | Label version × group (× horizon or event time) | Kaplan–Meier estimates, censored at the end of the window; checked against counted rates |
+| `mart.department_category_repeat` | Department | Number of categories and the average category-level repeat rate, beside department-level rates |
+| `mart.inactivity_thresholds` | Level × label version × snapshot × threshold | Relationship and account level: eligible, flagged, returned, precision, recall, prevalence, lift |
+| `mart.active_elsewhere` | Snapshot × label version | Eligible and inactive relationships and accounts, activity elsewhere, returns and holiday returns (NULL for scoring-only snapshots) |
+| `mart.calibrated_thresholds` | Label version × category | Rule 7 thresholds chosen on the 2019 and 2020 snapshots (Youden's J; category, department, overall or fixed-rule fallback) |
+| `mart.overdue_rules` / `mart.overdue_rules_matched_volume` | Snapshot × label version × rule | Rules 1–7 at their own volume, and ranking rules at the 90-day rule's volume (expected precision across ties) |
+| `mart.extended_history` / `mart.extended_history_features` | Snapshot × label version (× group) | One-purchase-day relationships with and without earlier history; history coverage and features |
+| `mart.missingness_sensitivity` | Snapshot × label version | Earlier-window missing-category rate, exposure, and the history comparison on accounts without uncategorized earlier purchases |
+| `mart.same_product_returns` | Snapshot × label version | Same-product repeat among returning inactive relationships, by return kind |
 
 ## Meta layer
 

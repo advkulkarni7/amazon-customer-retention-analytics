@@ -10,7 +10,8 @@ Read this at the start of every session. Update it at the end of every phase. Sc
 - **Phase 2 (Data quality and cleaning):** exit check passed provisionally on the Kaggle copy 2026-12-23 (run `04fd15ca8459`); flag definitions approved (D-032).
 - **Phase 3 (Core tables and categories):** closed 2026-12-23 (run `28e193dad01c`). Keys, references and panel benchmarks pass; typology approved with the owner's changes and frozen (D-037, D-039); featured categories approved (D-038). Department mapping is a working draft, reviewed by the owner during Phase 4.
 - **Phase 4 (Exploratory analysis):** exit check passed provisionally on the Kaggle copy 2026-12-23 (run `8a6a97b5fa64`). Phase 4 approved 2026-12-23 with two changes (D-041; same-accounts pandemic comparison); departments approved (D-038).
-- **Phase 5 (Retention and purchase cycles):** exit check passed provisionally on the Kaggle copy 2026-12-23 (run `20f4e4bc7dea`); the owner's cross-checks are reproduced exactly. **Stopped for the owner's go-ahead before Phase 6.**
+- **Phase 5 (Retention and purchase cycles):** exit check passed provisionally on the Kaggle copy 2026-12-23 (run `20f4e4bc7dea`); the owner's cross-checks are reproduced exactly. Approved with three report notes (department breadth, types defined by repeat behaviour, the pet food gap paradox), added.
+- **Phase 6 (Snapshots and inactivity):** exit check passed provisionally on the Kaggle copy 2026-12-23 (run `af50fd662fb5`). All Section 25 snapshot benchmarks and the owner's cross-checks are reproduced except one, the category-interval ranking (94,406), whose original definition is not known (D-045, open item). **Stopped for the owner's go-ahead before Phase 7.**
 - **Git:** local repository on branch `main`; commits at the end of every phase (D-028); no remote.
 
 ## Phase status
@@ -22,8 +23,8 @@ Read this at the start of every session. Update it at the end of every phase. Sc
 | 2 Data quality and cleaning | Complete, provisional (D-031) | 2026-12-23 | 2026-12-23 | Passed on the Kaggle copy |
 | 3 Core tables and categories | Complete, provisional (D-031) | 2026-12-23 | 2026-12-23 | Passed on the Kaggle copy; typology frozen |
 | 4 Exploratory analysis | Complete, provisional (D-031) | 2026-12-23 | 2026-12-23 | Passed on the Kaggle copy |
-| 5 Retention and purchase cycles | Complete, provisional (D-031); awaiting go-ahead | 2026-12-23 | 2026-12-23 | Passed on the Kaggle copy |
-| 6 Snapshots and inactivity | Not started | | | |
+| 5 Retention and purchase cycles | Complete, provisional (D-031) | 2026-12-23 | 2026-12-23 | Passed on the Kaggle copy |
+| 6 Snapshots and inactivity | Complete, provisional (D-031); awaiting go-ahead | 2026-12-23 | 2026-12-23 | Passed on the Kaggle copy |
 | 7 Seasonality | Not started | | | |
 | 8 Survey, RFM and customer value | Not started | | | |
 | 9 Prediction and targeting | Not started | | | |
@@ -79,6 +80,8 @@ Read this at the start of every session. Update it at the end of every phase. Sc
 | D-041 | 2026-12-23 | **"Average spend per unit", not "average price per unit".** The fourth decomposition factor (spending ÷ units) mixes price changes with changes in what is bought (product mix). The −5.37% real change from January–October 2021 to 2022 does not show that prices fell: customers may have shifted toward cheaper items. Renamed in code, outputs, the KPI dictionary and the plan; D-024's identity is unchanged. | Owner instruction 2026-12-23 (Phase 4 approval) |
 | D-042 | 2026-12-23 | **Phase 9 note: replenishable categories that depend on the gap measure.** 29 of the 83 replenishable categories are replenishable only under the median over all gaps: with the per-shopper median, 28 become other and 1 becomes infrequent (the owner's note said 28; the extra one is the move to infrequent). 54 categories are replenishable under both measures. **In Phase 9, the replenishable targeting comparison is also run on these 54 categories**, alongside the frozen 83. | Owner instruction 2026-12-23; Phase 3 sensitivity (reports/category_framework.md) |
 | D-043 | 2026-12-23 | **Phase 5 definitions.** Category-adoption cohorts (primary): index = a customer's first observed purchase-day in a category, from 2019-01-01 (2018 is look-back; not an acquisition); event = the next purchase-day in the category; repeat within k days = next purchase-day at most k days after the index (exact days, inclusive). Right-censoring only at 2022-10-31 (every participant observed to then); a horizon that runs past it is NULL, never zero. The cross-check population is adoptions from January 2019 to October 2021 (365 days of follow-up for all). Exact-period retention: share of members buying in the category in the calendar month m months after adoption, among members observable in that month; cumulative repeat: second purchase by the end of month m. Annual first-observed customer cohorts are supplementary (2018 left-censored; cohorts under 30 suppressed). Kaplan–Meier on all adoptions from 2019, censored at the window end, for the panel and the featured categories (implemented in numpy, cross-checked against lifelines). Purchase cycles: interval-weighted (every gap) and customer-weighted (each repeat shopper's median or mean) over the whole window. Reactivation: purchase-day after at least 90 days without one (account level, or in the same panel category). Department retention: first observed purchase-day in a department and the next one in it. Both label versions are computed; analysis labels are primary (D-035). | Spec Section 10; owner's cross-check definitions (2026-12-23) |
+| D-044 | 2026-12-23 | **Outcome windows across leap years.** Outcomes use the 12 calendar months after the snapshot (D-021), so the October 2019 outcome window (November 2019 – October 2020) has 366 days. The original analysis measured at least the one-purchase-day comparison over exactly 365 days, which drops returns on October 31, 2020: 43.86% / 23.74% (original) against 43.94% / 23.78% (12 calendar months). The pipeline keeps both flags (`returned_12m`, `returned_365d`); they are identical for the 2020 and 2021 snapshots. Customer-level October 2019 figures are the same either way (589 returning). | Phase 6 cross-check investigation |
+| D-045 | 2026-12-23 | **Phase 6 definitions.** Eligibility: account with a purchase in the 12-month history window; relationship with a purchase in the category in that window, in a category with ≥ 100 shoppers in it. Inactive at T: recency ≥ T. Active elsewhere: any purchase, uncategorized included, in the last 90 days (recency ≤ 89). Holiday return: a category purchase in November–December right after the snapshot. Same product: products bought after the snapshot against products bought in the 12-month history window; complete identifiers = no missing product ID in either window. Overdue rules: (1) fixed 90 days; (2) fixed 30–270; (3) recency ≥ category median gap; (4) recency ≥ category 75th-percentile gap; (5) ranking by recency ÷ category median gap; (6) recency ÷ own median gap (≥ 3 purchase-days in the 22-month window, 12-month for September 2019; 4 as sensitivity), else category; (7) category thresholds chosen on the 2019 and 2020 snapshots by Youden's J (sensitivity + specificity − 1 for non-return; ties toward 90 days), needing ≥ 30 returners and ≥ 30 non-returners, else department, else overall, else the fixed rule. Category gaps use every gap ending on or before the snapshot, with ≥ 30 repeat shoppers, else department, else overall. Ranking rules are compared at the 90-day rule's volume with expected precision across ties (A4). **Not reproduced:** the owner's category-interval ranking at the 90-day volume (94,406 correct non-returns, 68.71%). Seventeen definitions of the interval score (pooled, per-shopper, mean and 75th-percentile gaps; 12-month, 22-month, all-history and whole-window gaps, the last including the outcome year; ratio or difference; with or without fallbacks) give 92,502–96,681 (67.3%–70.4%); the specification's rule 5 gives 94,025.9 (68.43%) and rule 4's 75th-percentile score 94,358.3 (68.67%). Every variant ranks below the 90-day rule (97,875; 71.23%, reproduced), so the conclusion holds; the original definition is needed to match the figure. | Spec Sections 11–14; owner's cross-checks (2026-12-23) |
 
 ## Validation results
 
@@ -267,6 +270,43 @@ Results (provisional, Kaggle copy; details in the report):
 
 Hypotheses that did not hold: none were tested; this phase is descriptive. The cross-checks agreed exactly.
 
+### Phase 6 (2026-12-23): passed provisionally on the Kaggle copy (D-031)
+
+Exit check: "October 2021 benchmarks reproduced (199,340 / 4,803 / 137,402 / 4,717 / 4,238 / 39,527 / 12,260 / 5,890 of 39,519 / 7.15% and 16.65%); leakage and leap-year tests pass."
+
+| Check | Result |
+|---|---|
+| October 2021 benchmarks (delivered labels) | All reproduced exactly: 199,340 relationships; 4,803 accounts; 137,402 inactive; 4,717 accounts with an inactive category (98.21%); 4,238 of them active elsewhere (89.85%; overall active rate 90.03%); 39,527 returning; 12,260 holiday returns; 5,890 of 39,519 same-product repeats (14.90%); 7.15% and 16.65% with 3+ purchase-days on 12 and 22 months (`test_benchmarks_real.py`) |
+| Leakage | History tables contain no purchase after the snapshot and outcome tables only purchases inside the outcome window (runtime checks); adding future purchases leaves every history row unchanged (test) |
+| Leap years | The October 2019 outcome window has 366 days; a return on its 366th day counts in the 12-month outcome and not in the 365-day flag (test); 365-day returns are always a subset (runtime check) |
+| Other checks | Scoring-only snapshot has no outcomes; every evaluated relationship has one; snapshot eligibility equals the Phase 3 function; flagged counts fall with the threshold; the 90-day ranking equals the 90-day rule at its volume; every eligible category has a rule 7 threshold (9 checks) |
+
+**Owner's cross-checks (delivered labels):**
+
+| Cross-check | Original | Pipeline |
+|---|---|---|
+| Customer level, Oct 2019 / 2020 / 2021 (eligible / inactive 90+ / returning) | 4,459 / 686 / 589; 4,682 / 514 / 454; 4,826 / 497 / 423 | Identical |
+| Thresholds, Oct 2021 (flagged / returned) | 30: 175,623 / 55,443; 60: 155,984 / 46,798; 120: 121,420 / 33,769; 180: 89,303 / 23,276; 270: 45,986 / 11,167 | Identical |
+| Inactive relationships active elsewhere | 133,707 of 137,402 | Identical |
+| 90-day rule correct non-returns | 97,875 (71.23%) | Identical |
+| One-purchase-day relationships, with / without earlier history | 2021: 38.96% / 20.23%; 2020: 42.46% / 22.75%; 2019: 43.86% / 23.74% | 2020 and 2021 identical; 2019 identical on the 365-day flag, 43.94% / 23.78% on 12 calendar months (D-044) |
+| Category-interval ranking at the 90-day volume | 94,406 (68.71%) | **Not reproduced**: 94,025.9 (68.43%) with the specification's rule 5; 92,502–96,681 over 17 definitions, all below the 90-day rule (D-045) |
+
+All reproduced figures are now in `tests/benchmarks.yaml` (`inactivity_cross_checks`) and checked after every real run; the unreproduced one is not.
+
+Built: stage `snapshots_inactivity` (`src/snapshots.py`, sql/17–18); 8 snap and outcome tables (customer-level, local only) and 9 mart tables (data dictionary); `reports/snapshots_inactivity.md`; review CSVs in `data/processed/phase6/` (local only). Tests: 140 passed, 1 skipped (9 new fixture tests in `tests/test_snapshots.py`, including the 90-day boundary, leakage and the 366th-day return, and 2 real-data tests).
+
+Results (provisional, Kaggle copy, analysis labels, October 2021 unless stated):
+
+- **Thresholds:** non-return precision rises from 68.3% at 30 days to 75.6% at 270 days while recall falls from 91.2% to 26.4%; prevalence is 66.0%, so lift stays between 1.04 and 1.15. At the account level, prevalence is only 2.1% (selection bias, D-004).
+- **Activity elsewhere:** inactive relationships whose account bought something in the last 90 days returned to the category at 29.3%, against 14.5% for accounts quiet everywhere.
+- **Overdue rules (failed approaches kept):** at the 90-day volume, plain recency (71.14%) beats every category- or customer-adjusted ranking: 75th-percentile gap 68.53%, median gap 68.29%, own rhythm 68.12%, calibrated thresholds 70.66%. Recency beats rules 4–6 in every snapshot; calibrated thresholds tie it in September 2019 and edge ahead in September 2020 (69.21% vs 69.18%), snapshots whose outcomes overlap the 2019–2020 calibration data, and fall behind out of sample in 2021. Calibrated thresholds (out of sample for 2021) flag 115,946 at 71.70% precision and 63.4% recall, below a fixed 120-day rule of similar volume (72.10%, 66.5%). The pooled category gap explains the category-rule failure (pet food: 22-day gap, 156-day Kaplan–Meier median for new buyers).
+- **Extended history:** one-purchase-day relationships with earlier category history return about twice as often as those without (October 2021: 39.10% vs 20.24%); the gap persists on accounts without uncategorized earlier purchases (35.52% vs 16.53%), so missing categories do not explain it. Earlier windows lack categories more often (10.8% of records for the 2019 snapshot vs 5.7% for 2021).
+- **Same product:** among inactive relationships that returned, 12.2% bought a product from their history on the first return date and 14.8% at some point in the year; 85% bought only different products (a lower bound on product loyalty).
+- **September vs October:** results are close (90-day precision 71.28% vs 71.14% for 2021).
+
+Hypotheses that did not hold: category-specific, customer-specific and calibrated thresholds were expected to beat a single fixed threshold. Out of sample (October 2021) none did at matched volume, and calibrated thresholds did not beat a fixed rule of similar volume.
+
 ## Known limitations
 
 - Participants volunteered their histories and had to hold an active account since at least 2018 that they could log into during Nov 2022 – Mar 2023. Results describe this sample, not Amazon customers in general.
@@ -296,6 +336,7 @@ Hypotheses that did not hold: none were tested; this phase is descriptive. The c
 | Department mapping (D-038) | Owner | Resolved: approved 2026-12-23, flagged categories kept as placed |
 | Later benchmarks (Phases 6, 7, 9) were computed on delivered labels | Analysis | Approved (D-035): reproduce on delivered labels first, then report analysis labels |
 | Phase 9: replenishable targeting also on the 54 categories replenishable under both gap measures | Analysis | Open: Phase 9 (D-042) |
+| Category-interval ranking cross-check (94,406, 68.71%) not reproduced; original definition unknown | Owner | Open: the conclusion holds under every tested definition (D-045) |
 | No Kaggle API key on this machine | Owner | Resolved by manual download (D-027) |
 | Tableau Public not installed | Owner | Open: needed in Phase 12 |
 | GitHub repository not created; GitHub Actions untested until the first push | Owner | Open: pushing needs the owner's approval |

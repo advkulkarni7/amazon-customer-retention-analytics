@@ -2,7 +2,7 @@
 
 > **Provisional: based on the Kaggle copy of doi:10.7910/DVN/YGLYDY. The comparison with the Harvard Dataverse original is pending (decision D-031).**
 >
-> Run `20f4e4bc7dea`, generated 2026-12-23 by `python run_pipeline.py` (stage `exploratory_analysis`). Aggregates only. Descriptive results: no causal claims. Customer-level figures describe this sample of volunteers who held active accounts in 2022–2023, not Amazon customers in general.
+> Run `af50fd662fb5`, generated 2026-12-23 by `python run_pipeline.py` (stage `exploratory_analysis`). Aggregates only. Descriptive results: no causal claims. Customer-level figures describe this sample of volunteers who held active accounts in 2022–2023, not Amazon customers in general.
 
 ## 1. Purchasing trends
 
@@ -196,7 +196,7 @@ Share of spending by department (largest eight):
 
 | Check | Result | Detail |
 | --- | --- | --- |
-| decomposition multiplies back and contributions sum to the change (nominal and real) | pass | largest relative error 2.19e-15 |
+| decomposition multiplies back and contributions sum to the change (nominal and real) | pass | largest relative error 1.31e-15 |
 | monthly trends reconcile to valid spending | pass | 41258953.83 |
 | inflation adjustment factor shrinks every year toward the base year | pass | 1.187 > 1.166 > 1.152 > 1.100 > 1.022 |
 | base month factor is 1 | pass | 1.0 |

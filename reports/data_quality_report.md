@@ -2,7 +2,7 @@
 
 > **Provisional: based on the Kaggle copy of doi:10.7910/DVN/YGLYDY. The comparison with the Harvard Dataverse original is pending (decision D-031).**
 >
-> Run `20f4e4bc7dea`, generated 2026-12-23 by `python run_pipeline.py` (stage `data_quality_report`). Aggregates only: no customer identifiers, product titles or record-level values. Specification: Section 6; plan: Phase 2.
+> Run `af50fd662fb5`, generated 2026-12-23 by `python run_pipeline.py` (stage `data_quality_report`). Aggregates only: no customer identifiers, product titles or record-level values. Specification: Section 6; plan: Phase 2.
 
 ## 1. From raw records to the analytical dataset
 

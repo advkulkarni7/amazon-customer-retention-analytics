@@ -115,3 +115,28 @@ retention_cross_checks:
     PET_FOOD: {repeat_90_pct: 40.83, repeat_365_pct: 65.88, median_gap_days: 22}
     COFFEE: {repeat_90_pct: 33.49, repeat_365_pct: 54.80}
     CALENDAR: {repeat_90_pct: 6.08, repeat_365_pct: 20.95, median_gap_days: 346}
+
+# Phase 6 cross-checks supplied by the owner on 2026-12-23 from the original
+# analysis (delivered labels), added once reproduced. The original measured the
+# one-purchase-day comparison with an exact 365-day outcome window; the pipeline
+# keeps that flag alongside its 12-calendar-month outcome (D-044). Not added
+# because it could not be reproduced: the category-interval ranking at the 90-day
+# rule's volume (94,406 correct non-returns, 68.71%); see the decisions log.
+inactivity_cross_checks:
+  customer_level:
+    "2019-10-31": {eligible: 4459, inactive_90: 686, returned: 589}
+    "2020-10-31": {eligible: 4682, inactive_90: 514, returned: 454}
+    "2021-10-31": {eligible: 4826, inactive_90: 497, returned: 423}
+  thresholds_2021_10_31:
+    30: {flagged: 175623, returned: 55443}
+    60: {flagged: 155984, returned: 46798}
+    120: {flagged: 121420, returned: 33769}
+    180: {flagged: 89303, returned: 23276}
+    270: {flagged: 45986, returned: 11167}
+  inactive_relationships_active_elsewhere_2021_10_31: 133707
+  fixed_90_day_rule_correct_nonreturns_2021_10_31: 97875
+  fixed_90_day_rule_precision_2021_10_31_pct: 71.23
+  one_purchase_day_return_pct_365_days:
+    "2019-10-31": {with_earlier_history: 43.86, without_earlier_history: 23.74}
+    "2020-10-31": {with_earlier_history: 42.46, without_earlier_history: 22.75}
+    "2021-10-31": {with_earlier_history: 38.96, without_earlier_history: 20.23}

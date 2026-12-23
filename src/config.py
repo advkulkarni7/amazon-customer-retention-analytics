@@ -30,6 +30,7 @@ REQUIRED_SECTIONS = (
     "category_types",
     "exploratory",
     "retention",
+    "inactivity",
     "modeling",
     "publication",
     "survey",
@@ -189,6 +190,13 @@ def validate_config(cfg: dict[str, Any]) -> None:
                  f"pandemic period {period['label']} must lie inside the analysis window")
     _require(1 <= exploratory["comparison_last_month"] <= analysis["end_date"].month,
              "exploratory.comparison_last_month must not pass the last month of the window")
+    inactivity = cfg["inactivity"]
+    _require(inactivity["primary_threshold_days"] in snapshots["inactivity_thresholds_days"],
+             "inactivity.primary_threshold_days must be one of snapshots.inactivity_thresholds_days")
+    for snapshot in inactivity["calibration_snapshots"]:
+        _require(snapshot in snapshots["primary"] and snapshot < modeling["evaluation_snapshot"],
+                 "inactivity.calibration_snapshots must be primary snapshots before the evaluation snapshot")
+    _require(inactivity["calibration_objective"] == "youden", "inactivity.calibration_objective must be youden")
     retention = cfg["retention"]
     from datetime import timedelta
     _require(analysis["data_start"] < retention["adoption_start"] < analysis["end_date"],
