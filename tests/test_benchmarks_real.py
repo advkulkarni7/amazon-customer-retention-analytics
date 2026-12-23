@@ -58,3 +58,69 @@ def test_raw_counts_match_benchmarks(source):
     expected = BENCHMARKS["dataset"]
     assert PROFILES[source]["records"] == expected["raw_purchase_records"]
     assert PROFILES[source]["participants"] == expected["raw_participants"]
+
+
+# ---------------------------------------------------------------------------
+# Phase 2 exit check: dataset benchmarks (analysis source of the latest run;
+# provisional while it is the Kaggle copy, decision D-031).
+# ---------------------------------------------------------------------------
+
+def _latest_phase2():
+    if not DATABASE.is_file():
+        return None
+    con = duckdb.connect(str(DATABASE), read_only=True)
+    try:
+        tables = {r[0] for r in con.execute(
+            "SELECT table_name FROM information_schema.tables WHERE table_schema = 'meta'"
+        ).fetchall()}
+        if "dataset_summary" not in tables:
+            return None
+        run = con.execute(
+            """
+            SELECT r.run_id FROM meta.pipeline_runs AS r JOIN meta.dataset_summary AS d USING (run_id)
+            WHERE r.mode = 'real' AND r.status = 'succeeded' ORDER BY r.started_at DESC LIMIT 1
+            """
+        ).fetchone()
+        if run is None:
+            return None
+        cursor = con.execute("SELECT * FROM meta.dataset_summary WHERE run_id = ?", [run[0]])
+        summary = dict(zip([d[0] for d in cursor.description], cursor.fetchone()))
+        summary["missing_rate_by_year"] = dict(con.execute(
+            "SELECT YEAR(order_month), 100.0 * SUM(missing_category) / SUM(records) "
+            "FROM meta.dq_missingness_by_month WHERE run_id = ? GROUP BY 1", [run[0]]
+        ).fetchall())
+        summary["first_observed"] = dict(con.execute(
+            "SELECT first_observed_year, participants FROM meta.dq_first_observed WHERE run_id = ?", [run[0]]
+        ).fetchall())
+    finally:
+        con.close()
+    return summary
+
+
+PHASE2 = _latest_phase2()
+phase2 = pytest.mark.skipif(PHASE2 is None, reason="Phase 2 has not run on real data")
+
+
+@phase2
+def test_analytical_dataset_matches_benchmarks():
+    expected = BENCHMARKS["dataset"]
+    assert PHASE2["valid_records"] == expected["analytical_purchase_records"]
+    assert PHASE2["valid_participants"] == expected["analytical_participants"]
+    assert PHASE2["analysis_months"] == expected["analytical_months"]
+    assert float(PHASE2["valid_spending"]) == pytest.approx(expected["analytical_spending"], abs=0.005)
+    assert PHASE2["named_categories"] == expected["named_categories"]
+    assert PHASE2["missing_category_records"] == expected["missing_categories"]
+    assert PHASE2["customer_purchase_days"] == expected["customer_purchase_days"]
+
+
+@phase2
+def test_missing_category_rates_match_benchmarks():
+    expected = BENCHMARKS["dataset"]
+    rates = PHASE2["missing_rate_by_year"]
+    assert round(rates[2018], 2) == expected["missing_category_rate_2018_pct"]
+    assert round(rates[2022], 2) == expected["missing_category_rate_2022_jan_oct_pct"]  # 2022 = Jan-Oct
+
+
+@phase2
+def test_first_observed_participants_match_benchmarks():
+    assert PHASE2["first_observed"] == BENCHMARKS["dataset"]["first_observed_participants_by_year"]

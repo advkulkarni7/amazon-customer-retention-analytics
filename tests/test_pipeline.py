@@ -30,7 +30,8 @@ def test_fixture_run_succeeds_and_is_logged(tmp_path):
     assert main(["--fixtures", "--database", str(database)]) == 0
     schemas, runs = _run_log(database)
     assert EXPECTED_SCHEMAS <= schemas
-    assert runs == [("fixtures", "succeeded", "check_inputs,acquire_reference,register_sources,audit_raw", True)]
+    stages = "check_inputs,acquire_reference,register_sources,audit_raw,clean_purchases,data_quality_report"
+    assert runs == [("fixtures", "succeeded", stages, True)]
 
 
 def test_real_mode_without_inputs_fails_clearly(tmp_path, capsys):

@@ -16,6 +16,9 @@ FIXTURES = Path(__file__).parent / "fixtures"
 PROJECT_OUTPUTS = (
     PROJECT_ROOT / "data" / "reference" / "source_register.csv",
     PROJECT_ROOT / "data" / "processed" / "phase1",
+    PROJECT_ROOT / "data" / "processed" / "phase2",
+    PROJECT_ROOT / "reports" / "data_quality_report.md",
+    PROJECT_ROOT / "reports" / "utilization_matrix.csv",
 )
 
 
@@ -86,9 +89,9 @@ def test_register_records_every_present_source_file(db):
     ).fetchall()
     acquisition = load_config()["sources"]["acquisition"]
     assert rows == [
-        ("harvard", "purchases", 29, 8, acquisition["harvard"]),
+        ("harvard", "purchases", 36, 8, acquisition["harvard"]),
         ("harvard", "survey", 5, 9, acquisition["harvard"]),
-        ("kaggle", "purchases", 29, 8, acquisition["kaggle"]),
+        ("kaggle", "purchases", 36, 8, acquisition["kaggle"]),
         ("kaggle", "survey", 5, 9, acquisition["kaggle"]),
     ]
 
@@ -114,7 +117,8 @@ def test_raw_profile_counts_records_outside_the_window(db):
         "CAST(min_order_date AS VARCHAR), CAST(max_order_date AS VARCHAR) "
         "FROM meta.raw_purchase_profile WHERE source = 'harvard'"
     ).fetchone()
-    assert row == (29, 5, 1, 3, 1, 1, 0, "2017-12-31", "2024-08-15")
+    # One record has an impossible date (2020-13-01); it is counted, never dropped.
+    assert row == (36, 5, 1, 3, 1, 1, 1, "2017-12-31", "2024-08-15")
 
 
 def test_raw_profile_purchase_value_is_exact(db):
@@ -136,7 +140,7 @@ def test_comparison_finds_the_deliberate_differences(db):
             [logical],
         ).fetchone()
 
-    assert comparison("purchases") == (29, 29, 1, 1, False)
+    assert comparison("purchases") == (36, 36, 1, 1, False)
     assert comparison("survey") == (5, 5, 0, 0, True)
     assert db.execute('SELECT "Order Date" FROM meta.diff_purchases_only_in_harvard').fetchall() == [("2020-01-15",)]
     assert db.execute('SELECT "Order Date" FROM meta.diff_purchases_only_in_kaggle').fetchall() == [("2021-04-02",)]

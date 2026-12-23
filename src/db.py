@@ -40,14 +40,29 @@ def run_sql_files(
         run_sql_file(con, path, params)
 
 
+def sql_literal(value: Any) -> str:
+    """A value as a quoted SQL string literal."""
+    return "'" + str(value).replace("'", "''") + "'"
+
+
 def sql_params(cfg: dict[str, Any]) -> dict[str, str]:
-    """Configuration values available to SQL files as ${name} placeholders."""
-    analysis = cfg["analysis"]
+    """Configuration values available to SQL files as ${name} placeholders.
+
+    Values used inside quotes in SQL (dates, patterns) are given raw; lists are
+    given as ready-made SQL lists of quoted literals.
+    """
+    analysis, flags = cfg["analysis"], cfg["flags"]
     return {
         "data_start": analysis["data_start"].isoformat(),
         "analysis_start": analysis["start_date"].isoformat(),
         "analysis_end": analysis["end_date"].isoformat(),
         "collection_end": analysis["collection_end"].isoformat(),
-        "gift_card_title_pattern": cfg["flags"]["gift_card_title_pattern"],
+        "gift_card_categories": "(" + ", ".join(sql_literal(c) for c in flags["gift_card_categories"]) + ")",
+        "gift_card_title_pattern": flags["gift_card_title_pattern"].replace("'", "''"),
+        "gift_card_title_exclusion_pattern": flags["gift_card_title_exclusion_pattern"].replace("'", "''"),
+        "extreme_quantity_min": str(int(flags["extreme_quantity_min"])),
+        "abnormal_price_factor": str(float(flags["abnormal_price_factor"])),
+        "abnormal_price_min_product_records": str(int(flags["abnormal_price_min_product_records"])),
+        "max_price_decimals": str(int(flags["max_price_decimals"])),
         "min_accounts_per_group": str(cfg["publication"]["min_accounts_per_group"]),
     }

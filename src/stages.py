@@ -12,6 +12,7 @@ from dataclasses import dataclass
 
 from src.config import source_label
 from src.context import StageContext, StageError
+from src.quality import clean_purchases, data_quality_report
 from src.sources import acquire_reference, audit_raw, register_sources, source_files
 
 __all__ = ["STAGES", "Stage", "StageContext", "StageError", "get_stages"]
@@ -55,8 +56,8 @@ STAGES: tuple[Stage, ...] = (
     Stage("acquire_reference", 1, "Download the CPI-U series once if not stored", acquire_reference),
     Stage("register_sources", 1, "Record file hashes, sizes, row counts and columns", register_sources),
     Stage("audit_raw", 1, "Load raw tables, profile dates, compare Harvard with Kaggle", audit_raw),
-    Stage("clean_purchases", 2, "Typed staging, flags, analysis window, de-duplicated version"),
-    Stage("data_quality_report", 2, "Data quality checks, investigations, utilization matrix"),
+    Stage("clean_purchases", 2, "Typed staging, flags, analysis window, de-duplicated version", clean_purchases),
+    Stage("data_quality_report", 2, "Data quality checks, investigations, utilization matrix", data_quality_report),
     Stage("core_model", 3, "Dimensions, purchase-day facts and monthly grids"),
     Stage("category_framework", 3, "Category panel, point-in-time eligibility, departments, typology"),
     Stage("exploratory_analysis", 4, "Trends, decomposition, CPI adjustment, concentration"),

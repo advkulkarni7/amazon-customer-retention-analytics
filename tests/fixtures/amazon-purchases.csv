@@ -28,3 +28,10 @@ Order Date,Purchase Price Per Unit,Quantity,Shipping Address State,Title,ASIN/IS
 2022-01-10,1999.99,1,CA,Synthetic laptop,SYNP000014,NOTEBOOK_COMPUTER,SYN-C004
 2022-02-01,2.50,120,CA,Synthetic paper cups,SYNP000015,DRINKING_CUP,SYN-C004
 2020-01-15,5.00,1,WA,Synthetic paper notebook,SYNP000016,PAPER_NOTEBOOK,SYN-C006
+2020-11-27,0.99,1,CA,Synthetic coffee beans 12oz,SYNP000001,COFFEE,SYN-C004
+2020-13-01,5.00,1,TX,Synthetic item with an impossible date,SYNP000018,OFFICE_PRODUCTS,SYN-C003
+2021-05-05,3.999,1,TX,Synthetic item with a sub-cent price,SYNP000019,OFFICE_PRODUCTS,SYN-C003
+2021-05-06,3.00,0,TX,Synthetic item with zero quantity,SYNP000020,OFFICE_PRODUCTS,SYN-C003
+2021-12-15,10.00,1,TX,Synthetic game store gift card [Digital Code],SYNP000021,DOWNLOADABLE_VIDEO_GAME,SYN-C003
+2021-12-15,59.99,1,TX,Synthetic video game [Digital Code],SYNP000022,DOWNLOADABLE_VIDEO_GAME,SYN-C003
+2021-12-15,6.99,1,TX,Synthetic gift card holder with envelope,SYNP000023,GREETING_CARD,SYN-C003

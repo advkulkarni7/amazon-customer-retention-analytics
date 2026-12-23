@@ -1,0 +1,474 @@
+# Column-level utilization matrix (spec Section 5). Hand-maintained.
+# The pipeline adds measured missingness for every column and writes
+# reports/utilization_matrix.csv. Every column of every source file must be
+# listed here; a test checks this against data/reference/source_register.csv.
+# A column with a non-empty `exclusion` is not used beyond the raw layer.
+#
+# Fields: meaning, data_type, transformations, purpose, derived, dashboard,
+# exclusion, privacy, availability (when the value is known), leakage.
+
+datasets:
+
+  purchases:
+    file: amazon-purchases.csv
+    columns:
+      - variable: Order Date
+        meaning: Date the order was placed (one record per product line)
+        data_type: date (ISO text in source)
+        transformations: Parsed to DATE; unparseable values quarantined; records outside 2018-01-01 to 2022-10-31 kept in staging but excluded from analysis
+        purpose: Every time-based measure; purchase-day grain; snapshot and outcome windows
+        derived: purchase-days, months, recency, gaps, cohorts, holiday flags
+        dashboard: All pages (date filters, trends)
+        exclusion: ""
+        privacy: Detailed purchase dates are customer-level; published only as aggregates
+        availability: Known on the purchase date
+        leakage: Snapshot features use dates on or before the snapshot only; outcomes use dates after it
+      - variable: Purchase Price Per Unit
+        meaning: Price paid per unit, in U.S. dollars
+        data_type: decimal (cents)
+        transformations: Exact DECIMAL(18,2); values finer than cents quarantined; real dollars via CPI-U (Phase 4)
+        purpose: Spending, average price per unit, RFM monetary value, abnormal-price flag
+        derived: purchase value, average price per unit, real spending
+        dashboard: Pages 1, 5, 6
+        exclusion: ""
+        privacy: Customer-level amounts published only as aggregates
+        availability: Known on the purchase date
+        leakage: None when windowed by date
+      - variable: Quantity
+        meaning: Units bought on the record
+        data_type: integer (decimal text in source)
+        transformations: Parsed exactly; non-positive or fractional values quarantined
+        purpose: Purchase value, units per purchase-day, extreme-quantity flag
+        derived: purchase value, units per purchase-day
+        dashboard: Page 1 (decomposition)
+        exclusion: ""
+        privacy: None beyond the purchase history itself
+        availability: Known on the purchase date
+        leakage: None when windowed by date
+      - variable: Shipping Address State
+        meaning: U.S. state of the shipping address
+        data_type: text (two-letter code)
+        transformations: Trimmed and upper-cased; empty as missing
+        purpose: Metadata completeness only. Not a measure of residence (gifts and other addresses); the state-density grouping uses survey state (D-023)
+        derived: none
+        dashboard: Methodology page (completeness)
+        exclusion: ""
+        privacy: Location; never published below aggregate completeness counts
+        availability: Known on the purchase date
+        leakage: Not used as a feature
+      - variable: Title
+        meaning: Product title as shown in the order history
+        data_type: text
+        transformations: Trimmed; empty as missing
+        purpose: Gift-card candidate flag; label-consistency checks; missing-metadata investigation
+        derived: gift-card candidate flag
+        dashboard: None (titles are not published)
+        exclusion: ""
+        privacy: Product titles reveal individual purchases; never published at record level
+        availability: Known on the purchase date
+        leakage: Not a model feature (title NLP is a Version 2 feature)
+      - variable: ASIN/ISBN (Product Code)
+        meaning: Amazon product identifier (ASIN or ISBN)
+        data_type: text
+        transformations: Trimmed; empty as missing; no single category forced onto a product
+        purpose: Customer-product purchase-days, same-product repeat, product median price for the abnormal-price flag
+        derived: same-product repeat measures (Phases 6 and 9)
+        dashboard: Page 3 (same-product returns, aggregated)
+        exclusion: ""
+        privacy: Identifies products bought; published only as aggregates
+        availability: Known on the purchase date
+        leakage: Same-product repeat outcomes use post-snapshot records only
+      - variable: Category
+        meaning: Amazon product category label attached to the record
+        data_type: text
+        transformations: Trimmed; empty as missing and never imputed; kept on the purchase record (spec Section 6)
+        purpose: Named-category analysis, category panel, typology, eligibility, gift-card candidate flag
+        derived: customer-category purchase-days, panel, typology, departments
+        dashboard: Pages 1 to 6
+        exclusion: ""
+        privacy: None beyond the purchase history itself
+        availability: Known on the purchase date; completeness improves over time (missingness falls from 2018 to 2022)
+        leakage: Category eligibility is computed point-in-time (spec Section 8)
+      - variable: Survey ResponseID
+        meaning: Pseudonymous participant key linking purchases to the survey
+        data_type: text
+        transformations: Trimmed; records without it quarantined
+        purpose: Customer grain; survey join
+        derived: customer_id
+        dashboard: Never shown
+        exclusion: ""
+        privacy: Pseudonymous identifier; never published or exported
+        availability: Fixed
+        leakage: None
+
+  survey:
+    file: survey.csv
+    # Meanings come from the column names and answer labels. The exact question
+    # wording is pending fields.csv (Harvard), or the dataset paper and study
+    # website if the outage lasts (D-031).
+    columns:
+      - variable: Survey ResponseID
+        meaning: Participant key
+        data_type: text
+        transformations: Trimmed; joins to purchases
+        purpose: Survey join
+        derived: customer_id
+        dashboard: Never shown
+        exclusion: ""
+        privacy: Pseudonymous identifier; never published
+        availability: Fixed
+        leakage: None
+      - variable: Q-demos-age
+        meaning: Age group
+        data_type: ordered category (text)
+        transformations: Trimmed text label (approved field age_group)
+        purpose: Descriptive breakdowns of spending, frequency and category diversity (A8)
+        derived: none
+        dashboard: Page 5 (groups of at least 30 accounts)
+        exclusion: ""
+        privacy: Demographic; groups under 30 accounts suppressed
+        availability: Answered Nov 2022 to Mar 2023 (retrospective)
+        leakage: Never a model feature (A8, enforced by a test)
+      - variable: Q-demos-hispanic
+        meaning: Hispanic or Latino origin
+        data_type: category (text)
+        transformations: none
+        purpose: none
+        derived: none
+        dashboard: none
+        exclusion: Sensitive demographic attribute not needed for the retention, churn or seasonality questions; not an approved survey field (A8)
+        privacy: Sensitive (ethnicity)
+        availability: Answered Nov 2022 to Mar 2023
+        leakage: Not used
+      - variable: Q-demos-race
+        meaning: Race
+        data_type: category (text)
+        transformations: none
+        purpose: none
+        derived: none
+        dashboard: none
+        exclusion: Sensitive demographic attribute not needed for the project questions; not an approved survey field (A8)
+        privacy: Sensitive (race)
+        availability: Answered Nov 2022 to Mar 2023
+        leakage: Not used
+      - variable: Q-demos-education
+        meaning: Highest education level
+        data_type: ordered category (text)
+        transformations: Trimmed text label (approved field education)
+        purpose: Descriptive breakdowns (A8)
+        derived: none
+        dashboard: Page 5 (groups of at least 30 accounts)
+        exclusion: ""
+        privacy: Demographic; small groups suppressed
+        availability: Answered Nov 2022 to Mar 2023 (retrospective)
+        leakage: Never a model feature (A8)
+      - variable: Q-demos-income
+        meaning: Household income bracket
+        data_type: ordered category (text)
+        transformations: Trimmed text label (approved field income_bracket)
+        purpose: Descriptive breakdowns (A8)
+        derived: none
+        dashboard: Page 5 (groups of at least 30 accounts)
+        exclusion: ""
+        privacy: Financial demographic; small groups suppressed
+        availability: Answered Nov 2022 to Mar 2023 (retrospective)
+        leakage: Never a model feature (A8)
+      - variable: Q-demos-gender
+        meaning: Gender
+        data_type: category (text)
+        transformations: none
+        purpose: none
+        derived: none
+        dashboard: none
+        exclusion: Personal attribute not needed for the project questions; not an approved survey field (A8)
+        privacy: Personal
+        availability: Answered Nov 2022 to Mar 2023
+        leakage: Not used
+      - variable: Q-sexual-orientation
+        meaning: Sexual orientation
+        data_type: category (text)
+        transformations: none
+        purpose: none
+        derived: none
+        dashboard: none
+        exclusion: Sensitive personal attribute with no analytical role in this project; not an approved survey field (A8)
+        privacy: Highly sensitive
+        availability: Answered Nov 2022 to Mar 2023
+        leakage: Not used
+      - variable: Q-demos-state
+        meaning: State of residence (self-reported)
+        data_type: category (text, full state name)
+        transformations: Trimmed text label (approved field state); joined to the state-density file for the brief density check (D-023)
+        purpose: State-density check (Phase 8)
+        derived: density tier
+        dashboard: Page 5 (density tiers only, at least 30 accounts)
+        exclusion: ""
+        privacy: Location; published only as density tiers
+        availability: Answered Nov 2022 to Mar 2023 (retrospective)
+        leakage: Never a model feature (A8)
+      - variable: Q-amazon-use-howmany
+        meaning: Number of people using the account ("1 (just me!)", 2, 3, 4+)
+        data_type: ordered category (text)
+        transformations: Trimmed text label (approved field account_sharing); shared account = any answer other than "1 (just me!)"
+        purpose: Shared-account headline and model audit (Phases 8 and 9)
+        derived: is_shared_account
+        dashboard: Pages 5 and 6
+        exclusion: ""
+        privacy: Household composition; aggregates only
+        availability: Answered Nov 2022 to Mar 2023; sharing may have changed since earlier snapshots
+        leakage: Audit only, never a model feature (A8)
+      - variable: Q-amazon-use-hh-size
+        meaning: Household size
+        data_type: ordered category (text)
+        transformations: Trimmed text label (approved field household_size)
+        purpose: Sharing vs household size comparison (Phase 8)
+        derived: none
+        dashboard: Page 5
+        exclusion: ""
+        privacy: Household composition; aggregates only
+        availability: Answered Nov 2022 to Mar 2023 (retrospective)
+        leakage: Never a model feature (A8)
+      - variable: Q-amazon-use-how-oft
+        meaning: Self-reported Amazon purchase frequency
+        data_type: ordered category (text)
+        transformations: Trimmed text label (approved field shopping_frequency)
+        purpose: Self-reported vs observed frequency (Phase 8)
+        derived: none
+        dashboard: Page 5
+        exclusion: ""
+        privacy: Low
+        availability: Answered Nov 2022 to Mar 2023 (retrospective)
+        leakage: Never a model feature (A8)
+      - variable: Q-substance-use-cigarettes
+        meaning: Cigarette use
+        data_type: category (text)
+        transformations: none
+        purpose: none
+        derived: none
+        dashboard: none
+        exclusion: Health behavior with no role in the project questions; sensitive; not an approved survey field (A8)
+        privacy: Sensitive (health)
+        availability: Answered Nov 2022 to Mar 2023
+        leakage: Not used
+      - variable: Q-substance-use-marijuana
+        meaning: Marijuana use
+        data_type: category (text)
+        transformations: none
+        purpose: none
+        derived: none
+        dashboard: none
+        exclusion: Health behavior with no role in the project questions; sensitive; not an approved survey field (A8)
+        privacy: Sensitive (health, legal status)
+        availability: Answered Nov 2022 to Mar 2023
+        leakage: Not used
+      - variable: Q-substance-use-alcohol
+        meaning: Alcohol use
+        data_type: category (text)
+        transformations: none
+        purpose: none
+        derived: none
+        dashboard: none
+        exclusion: Health behavior with no role in the project questions; sensitive; not an approved survey field (A8)
+        privacy: Sensitive (health)
+        availability: Answered Nov 2022 to Mar 2023
+        leakage: Not used
+      - variable: Q-personal-diabetes
+        meaning: Diabetes in the household
+        data_type: category (text)
+        transformations: none
+        purpose: none
+        derived: none
+        dashboard: none
+        exclusion: Health information; excluded under spec Section 5; not an approved survey field (A8)
+        privacy: Sensitive (health)
+        availability: Answered Nov 2022 to Mar 2023
+        leakage: Not used
+      - variable: Q-personal-wheelchair
+        meaning: Wheelchair use in the household
+        data_type: category (text)
+        transformations: none
+        purpose: none
+        derived: none
+        dashboard: none
+        exclusion: Health and disability information; excluded under spec Section 5; not an approved survey field (A8)
+        privacy: Sensitive (health, disability)
+        availability: Answered Nov 2022 to Mar 2023
+        leakage: Not used
+      - variable: Q-life-changes
+        meaning: Recent life events (for example job loss)
+        data_type: multi-select text
+        transformations: none
+        purpose: none
+        derived: none
+        dashboard: none
+        exclusion: Personal life events, reported retrospectively without dates, so they cannot be placed before or after a snapshot; sensitive; not an approved survey field (A8)
+        privacy: Sensitive (personal circumstances)
+        availability: Answered Nov 2022 to Mar 2023; event dates unknown
+        leakage: High if used (timing unknown); not used
+      - variable: Q-sell-YOUR-data
+        meaning: Willingness to sell one's own data
+        data_type: category (text)
+        transformations: none
+        purpose: none
+        derived: none
+        dashboard: none
+        exclusion: Attitude toward data use; unrelated to purchasing behavior questions; not an approved survey field (A8)
+        privacy: Low
+        availability: Answered Nov 2022 to Mar 2023
+        leakage: Not used
+      - variable: Q-sell-consumer-data
+        meaning: Attitude toward companies selling consumer data
+        data_type: category (text)
+        transformations: none
+        purpose: none
+        derived: none
+        dashboard: none
+        exclusion: Attitude toward data use; unrelated to the project questions; not an approved survey field (A8)
+        privacy: Low
+        availability: Answered Nov 2022 to Mar 2023
+        leakage: Not used
+      - variable: Q-small-biz-use
+        meaning: Attitude toward small businesses using the data
+        data_type: category (text)
+        transformations: none
+        purpose: none
+        derived: none
+        dashboard: none
+        exclusion: Attitude toward data use; unrelated to the project questions; not an approved survey field (A8)
+        privacy: Low
+        availability: Answered Nov 2022 to Mar 2023
+        leakage: Not used
+      - variable: Q-census-use
+        meaning: Attitude toward government (census) use of the data
+        data_type: category (text)
+        transformations: none
+        purpose: none
+        derived: none
+        dashboard: none
+        exclusion: Attitude toward data use; unrelated to the project questions; not an approved survey field (A8)
+        privacy: Low
+        availability: Answered Nov 2022 to Mar 2023
+        leakage: Not used
+      - variable: Q-research-society
+        meaning: Attitude toward research use of the data
+        data_type: category (text)
+        transformations: none
+        purpose: none
+        derived: none
+        dashboard: none
+        exclusion: Attitude toward data use; unrelated to the project questions; not an approved survey field (A8)
+        privacy: Low
+        availability: Answered Nov 2022 to Mar 2023
+        leakage: Not used
+
+  state_density:
+    file: us_state_density_tiers.csv
+    columns:
+      - variable: state
+        meaning: State name
+        data_type: text
+        transformations: Join key to survey state (Q-demos-state)
+        purpose: State-density check (Phase 8)
+        derived: none
+        dashboard: none
+        exclusion: ""
+        privacy: Public reference data
+        availability: 2020 census
+        leakage: Not a model feature
+      - variable: state_code
+        meaning: Two-letter state code
+        data_type: text
+        transformations: none
+        purpose: Reference only (shipping state is not used for density, D-023)
+        derived: none
+        dashboard: none
+        exclusion: Not needed; the join uses the full state name from the survey
+        privacy: Public reference data
+        availability: 2020 census
+        leakage: Not used
+      - variable: population_2020
+        meaning: 2020 census population
+        data_type: integer
+        transformations: none
+        purpose: none
+        derived: none
+        dashboard: none
+        exclusion: Not needed; the precomputed tier is used
+        privacy: Public reference data
+        availability: 2020 census
+        leakage: Not used
+      - variable: land_area_sq_miles
+        meaning: Land area
+        data_type: integer
+        transformations: none
+        purpose: none
+        derived: none
+        dashboard: none
+        exclusion: Not needed; the precomputed tier is used
+        privacy: Public reference data
+        availability: Fixed
+        leakage: Not used
+      - variable: density_per_sq_mile
+        meaning: Population per square mile
+        data_type: decimal
+        transformations: none
+        purpose: Documents how the tier was formed
+        derived: none
+        dashboard: none
+        exclusion: Not needed beyond documentation; the precomputed tier is used
+        privacy: Public reference data
+        availability: 2020 census
+        leakage: Not used
+      - variable: geo_tier
+        meaning: Density tier code
+        data_type: integer
+        transformations: none
+        purpose: State-density check (Phase 8)
+        derived: density tier
+        dashboard: Page 5 (at least 30 accounts per tier)
+        exclusion: ""
+        privacy: Public reference data
+        availability: 2020 census
+        leakage: Never a model feature
+      - variable: geo_tier_label
+        meaning: Density tier label (for example Urban)
+        data_type: text
+        transformations: none
+        purpose: Labels for the density check
+        derived: none
+        dashboard: Page 5
+        exclusion: ""
+        privacy: Public reference data
+        availability: 2020 census
+        leakage: Never a model feature
+
+  cpi:
+    file: CPIAUCNS.csv
+    columns:
+      - variable: observation_date
+        meaning: First day of the CPI month
+        data_type: date
+        transformations: Parsed to DATE; joined to purchase months
+        purpose: Real-dollar conversion (Phase 4 onward)
+        derived: inflation factor to October 2022 dollars
+        dashboard: Page 1 (real spending)
+        exclusion: ""
+        privacy: Public data
+        availability: Published monthly by the BLS
+        leakage: None
+      - variable: CPIAUCNS
+        meaning: CPI-U, all items, not seasonally adjusted (index)
+        data_type: decimal
+        transformations: Factor = CPI(Oct 2022) / CPI(month)
+        purpose: Real spending; RFM monetary value in real dollars (A5); winsorization caps (A10)
+        derived: real spending
+        dashboard: Page 1
+        exclusion: ""
+        privacy: Public data
+        availability: Published monthly by the BLS
+        leakage: None
+
+  fields:
+    file: fields.csv
+    status: Not available. Harvard Dataverse is down; the Kaggle mirror does not include this file (D-031). If the outage lasts, survey question wording comes from the dataset paper and study website.
+    columns: []

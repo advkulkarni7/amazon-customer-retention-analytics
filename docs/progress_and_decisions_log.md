@@ -7,7 +7,7 @@ Read this at the start of every session. Update it at the end of every phase. Sc
 - **Phase 0 (Setup):** exit check passed 2026-12-23.
 - **Phase 1 (Get the data):** closed **provisionally** 2026-12-23 on the Kaggle copy (D-031). Harvard Dataverse was still down when work resumed, so the owner approved the Kaggle copy as a provisional source. **Open items:** Harvard-vs-Kaggle comparison, Harvard register entries, dataset version label, license, `fields.csv` check of the survey mapping (see Risks and open items).
 - **All results are provisional (D-031):** they are based on the Kaggle copy until the Harvard comparison passes. No numbers go into public materials (README findings, dashboards, resume bullets) until then.
-- **Phase 2 (Data quality and cleaning):** started 2026-12-23.
+- **Phase 2 (Data quality and cleaning):** exit check passed provisionally on the Kaggle copy 2026-12-23 (run `04fd15ca8459`). **Stopped for the owner's go-ahead before Phase 3**, including sign-off on the flag definitions (D-032).
 - **Git:** local repository on branch `main`; commits at the end of every phase (D-028); no remote.
 
 ## Phase status
@@ -16,7 +16,7 @@ Read this at the start of every session. Update it at the end of every phase. Sc
 |---|---|---|---|---|
 | 0 Setup | Complete | 2026-12-23 | 2026-12-23 | Passed |
 | 1 Get the data | Complete, provisional (D-031) | 2026-12-23 | 2026-12-23 | Passed on the Kaggle copy; Harvard comparison open |
-| 2 Data quality and cleaning | In progress | 2026-12-23 | | |
+| 2 Data quality and cleaning | Complete, provisional (D-031); awaiting go-ahead | 2026-12-23 | 2026-12-23 | Passed on the Kaggle copy |
 | 3 Core tables and categories | Not started | | | |
 | 4 Exploratory analysis | Not started | | | |
 | 5 Retention and purchase cycles | Not started | | | |
@@ -64,6 +64,9 @@ Read this at the start of every session. Update it at the end of every phase. Sc
 | D-030 | 2026-12-23 | D-003 resolved for the Kaggle copy: the 29 records after 2023-03-20 (9 participants) are plausible late or later exports, all outside the analysis window, so no extra exclusion is needed. To be rechecked on the Harvard copy. | Phase 1 date investigation (docs/data_sources.md) |
 | D-028 | 2026-12-23 | Git: commit locally at the end of every phase. No remote is created and nothing is pushed until the owner asks. | Owner instruction 2026-12-23 |
 | D-031 | 2026-12-23 | **Temporary override of D-001: the Kaggle copy is the provisional analysis source** until the Harvard comparison passes (`sources.analysis_source: kaggle`, `analysis_source_status: provisional`; the configuration refuses any other pairing). Phase 1 closes as provisional. (1) Every result is labelled as based on the Kaggle copy: the label is printed at every run, stored in `meta.pipeline_runs` (`analysis_source`, `source_status`) and carried by every report and export. (2) No numbers go into public materials (README findings, dashboards, resume bullets) until the comparison passes. (3) When Harvard is back, the owner downloads its files; if they differ from the Kaggle copy, the affected phases are rerun. (4) Fallback if the outage lasts: survey question wording comes from the dataset paper and the study website in place of `fields.csv`, with the substitution noted; the license comes from the dataset paper if it states one, otherwise it stays pending; the version label is recorded once Harvard is back. (5) If Harvard is still down at Phase 13, publication is not held back: the README and docs/data_sources.md state that the analysis uses the Kaggle mirror of doi:10.7910/DVN/YGLYDY, which matches the published totals (1,850,717 records, 5,027 participants), and that the comparison with the Harvard original is pending. That statement then replaces rule (2); publishing itself still needs the owner's approval. | Owner instructions 2026-12-23. Spec Section 25 states the benchmarks were calculated from the Kaggle mirror, and the Kaggle copy reproduces the raw totals exactly |
+| D-032 | 2026-12-23 | **Record flag definitions** (all in `config.yaml`; flags never remove records). *Repeated source row:* identical text in all eight source columns; every copy flagged; the de-duplicated version keeps the first copy. *Gift-card candidate:* a gift-card category label (GIFT_CARD, ABIS_GIFT_CARD, ELECTRONIC_GIFT_CARD, PHYSICAL_GIFT_CARD, CONSUMABLES_EMAIL_GIFT_CARD, Ecard Gift Certificate) or a title matching `gift card|egift|e-gift|gift code|gift certificate|amazon reload|balance reload` that does not match `holder|envelope|necklace|pendant|bracelet`. "digital code" was dropped from the Phase 0 placeholder pattern because it matched about 4,600 downloadable video games; title matching is needed because the same gift card carries unrelated category labels for different shoppers. *Extreme quantity:* 20 or more units on one record (about the 99.99th percentile). *Abnormal price:* a zero price, or a unit price at least 10× or at most 1/10 of the product's median price, for products with at least 5 valid records, gift cards excluded. **Awaiting the owner's sign-off at the Phase 2 check.** | Spec Section 6; distributions checked on the Kaggle copy before the thresholds were set |
+| D-033 | 2026-12-23 | **Typing and quarantine.** Unit prices are exact `DECIMAL(18,2)` (cents) and quantities whole numbers; purchase value = price × quantity in exact decimals. A record is quarantined, with its reason, if it lacks a customer ID, has a missing or unparseable date, price or quantity, a negative price, a price finer than cents, or a quantity that is not a positive whole number. Records outside the analysis window stay in staging with a status (`before_window`, `after_window`), so the raw-to-analysis reconciliation is exact. The analysis version is `stg.purchases_valid`; the de-duplicated sensitivity version is `stg.purchases_dedup`. | Spec Section 6 (exact decimal arithmetic; preserve records) |
+| D-034 | 2026-12-23 | **Participants with no observed 2018 purchase (734 of 5,015) are kept.** Anything first seen after 2018 is "first observed", not new. Likely explanation: eligibility ("an account used since at least 2018") was self-reported and not checked against the exported records; these accounts most likely placed no orders in 2018 (or the household ordered on another account), rather than 2018 records being lost. Evidence: their first purchases are spread across every month of 2019–2022 with no pile-up at the start of 2019 (2019: 23–51 per month); they report lower shopping frequency (75.9% "less than 5 times per month" vs 62.4% for participants first seen in 2018) and are active in a median 52% of months after their first purchase (79% for the 2018 group). | Phase 2 investigation; companion paper arXiv 2404.13172 (eligibility criteria) |
 
 ## Validation results
 
@@ -118,11 +121,54 @@ Closing the phase provisionally (D-031): the analysis source became a configurat
 
 Open (D-031): Harvard files (browser download), Harvard register entries and benchmark check, Harvard-vs-Kaggle comparison, dataset version label, license, `fields.csv` check of the survey mapping.
 
+### Phase 2 (2026-12-23): passed provisionally on the Kaggle copy (D-031)
+
+Exit check: "Dataset benchmarks reproduced: 1,737,058 records, 5,015 participants, $41,258,953.83, 88,717 missing categories, 776,421 purchase-days, missing-category rates, first-observed counts by year." Every value reproduced exactly on run `04fd15ca8459` (`tests/test_benchmarks_real.py`).
+
+| Benchmark | Pipeline (Kaggle copy) | Result |
+|---|---|---|
+| Analytical records / participants / months | 1,737,058 / 5,015 / 58 | Exact |
+| Analytical spending | $41,258,953.83 | Exact |
+| Named categories / missing-category records | 1,870 / 88,717 | Exact |
+| Customer purchase-days | 776,421 | Exact |
+| Missing-category rate, 2018 / Jan–Oct 2022 | 10.43% / 1.37% | Exact |
+| First observed 2018 / 2019 / 2020 / 2021 / 2022 | 4,281 / 388 / 213 / 109 / 24 | Exact |
+
+Built:
+
+| Item | Detail |
+|---|---|
+| Stages | `clean_purchases` (sql/05, sql/06) and `data_quality_report` (sql/07, column missingness, utilization matrix, checks, report) in `src/quality.py` |
+| Staging | `stg.purchases`: every raw record of the analysis source, typed, with a status (valid / before_window / after_window / quarantined), quarantine reason and flags. Views `stg.purchases_valid` (analysis version), `stg.purchases_dedup` (sensitivity version), `stg.purchases_quarantine`. `stg.survey`: key plus the seven approved fields, `is_shared_account` and purchase-presence flags |
+| Investigations | 12 aggregate tables in `meta` (summary, flags, missingness by month, missing crosstab, product-category counts, label consistency, category coverage, first observation by year and month, repeated rows, snapshot-window missingness, value ranges, column missingness) |
+| Automated checks | 10 checks, all passing: record reconciliation, staging keeps every raw record, unique keys (records and survey), complete valid records, purchase value reconciles to the raw text, monthly totals reconcile, de-duplicated = valid minus extra copies, survey staging holds approved fields only, no undocumented column reaches staging. The stage fails if any check fails |
+| Outputs | `reports/data_quality_report.md` and `reports/utilization_matrix.csv` (aggregates only; committed; labelled provisional); review tables in `data/processed/phase2/` (local only). Hand-written matrix entries: `data/reference/utilization_matrix.yaml` (41 columns across purchases, survey, state density and CPI; `fields.csv` pending) |
+| Tests | 85 passed, 1 skipped (Harvard raw benchmark). New: 22 fixture tests (`tests/test_quality.py`) and 3 real-data benchmark tests; seven edge-case rows added to both fixture copies (quarantine, title-only gift card, gift-card accessory, video game with a digital code, abnormal promotional price) |
+
+Results (provisional, Kaggle copy; details in the report):
+
+- **Quarantine:** none. Every record has a customer ID, a parseable date, a price in whole cents and a positive whole quantity. All 113,659 excluded records are dated after the window.
+- **Flags (valid records):** repeated rows 17,409 in 6,498 groups (10,911 extra copies; $167,986.28, 0.41% of spending); gift-card candidates 38,766 (2.92% of spending; 4,366 found by title only); extreme quantities 228; abnormal prices 203 (mostly promotional prices such as $0.99 smart speakers); together, the A10 outlier set is 431 records ($46,519.59).
+- **Missing metadata:** missing category and missing title go together (99.36% of missing-category records also lack a title) and both fall steadily from 2018 to 2022. Product IDs are almost always present (0.04–0.10% missing). Shipping state is missing on about 4.4–4.9% of records in every year.
+- **Category labels:** 16,147 of 826,232 labelled products (2.0%) carry more than one category across shoppers, often unrelated ones (gift cards labelled as books, earrings or greeting cards). Within a shopper, no product ever has two categories. 1,043 products have both labelled and unlabelled records; the 2,983 unlabelled records are left unlabelled (no imputation).
+- **Older windows:** missing categories make up 8.09% of records in the October 2019 12-month history window and 9.20% in its 22-month window, against 1.52% for October 2022. Phase 6 measures the effect on eligibility and extended-history features.
+- **Survey:** 5,027 participants, all matched; 12 have no valid record in the window.
+
+Hypotheses that did not hold (reported per Section 28):
+
+- The Phase 0 gift-card title pattern was expected to identify gift cards; it also matched about 4,600 downloadable video games ("digital code") and was revised (D-032).
+- A product ID was expected to carry one category label; across shoppers 2.0% of labelled products carry several, so category stays on the purchase record (as the specification requires) and no product-level category is derived.
+- "Every month of the window has records" was first written as a must-pass check; it is a coverage fact, not an integrity rule (it fails on the sparse synthetic data), so it is reported instead (58 of 58 months on the real data).
+
 ## Known limitations
 
 - Participants volunteered their histories and had to hold an active account since at least 2018 that they could log into during Nov 2022 – Mar 2023. Results describe this sample, not Amazon customers in general.
 - Eligibility ("account used to make purchases since at least 2018") was self-reported, yet 734 participants have no observed 2018 purchases. Phase 2 documents this.
 - The release already had 200 duplicate purchase histories removed, and uploads had to cover at least two years (arXiv 2404.13172).
+- There are no order identifiers, so a repeated row can be a genuine repeat order on the same day or an export duplicate; both versions are kept (D-032).
+- Category labels for the same product differ between shoppers, sometimes implausibly (gift cards labelled as books or jewelry). Category analysis uses the label on each purchase record as delivered.
+- The stored CPI series has one missing value (outside 2018–2022, the range the analysis uses).
+- All Phase 1 and Phase 2 results are provisional until the Harvard comparison passes (D-031).
 
 ## Risks and open items
 
@@ -135,6 +181,7 @@ Open (D-031): Harvard files (browser download), Harvard register entries and ben
 | **`fields.csv` check of the survey mapping** (D-029) | Analysis | Open (D-031): needs `fields.csv`; if the outage lasts, use the survey questions documented in the dataset paper and study website and note the substitution |
 | Harvard file names may differ from the Kaggle copy (e.g. `survey.pub.csv`) | Analysis | Open: confirm when the files are downloaded |
 | All results provisional; no numbers in public materials until the comparison passes | Analysis | Standing rule (D-031); Phase 13 exception if Harvard is still down then |
+| Flag definitions (D-032): gift-card rule, extreme quantity ≥ 20, abnormal price 10× / 1/10 of the product median | Owner | Open: sign-off at the Phase 2 check |
 | No Kaggle API key on this machine | Owner | Resolved by manual download (D-027) |
 | Tableau Public not installed | Owner | Open: needed in Phase 12 |
 | GitHub repository not created; GitHub Actions untested until the first push | Owner | Open: pushing needs the owner's approval |

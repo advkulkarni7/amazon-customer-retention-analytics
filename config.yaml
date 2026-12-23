@@ -119,6 +119,7 @@ survey:                           # D-022 / A8: the only survey fields loaded be
     age_group: Q-demos-age
     income_bracket: Q-demos-income
     education: Q-demos-education
+  single_user_label: "1 (just me!)"   # account_sharing answer meaning "not shared"
   use_as_model_features: false    # descriptive and model-audit use only
   breakdown_window_months: 12     # latest 12 months: Nov 2021 - Oct 2022
 
@@ -132,5 +133,21 @@ retail_calendar:                  # D-026 / A11; explanatory flags only, never m
   back_to_school_window: {start: "08-01", end: "09-15"}   # convention; starts after Prime Day (A11 revised)
   promotional_events_verified: false                      # Prime Day dates verified in Phase 7
 
-flags:
-  gift_card_title_pattern: "gift card|gift code|digital code|amazon reload"
+flags:                            # Phase 2 record flags (D-032). Flags never remove records.
+  # Gift card candidates: a gift-card category label, or a gift-card title that is
+  # not a gift-card accessory. Category labels alone miss many gift cards (the same
+  # product carries different labels for different shoppers), and "digital code"
+  # was dropped from the title pattern because it matched downloadable video games.
+  gift_card_categories:
+    - GIFT_CARD
+    - ABIS_GIFT_CARD
+    - ELECTRONIC_GIFT_CARD
+    - PHYSICAL_GIFT_CARD
+    - CONSUMABLES_EMAIL_GIFT_CARD
+    - Ecard Gift Certificate
+  gift_card_title_pattern: "gift card|egift|e-gift|gift code|gift certificate|amazon reload|balance reload"
+  gift_card_title_exclusion_pattern: "holder|envelope|necklace|pendant|bracelet"   # accessories, not cards
+  extreme_quantity_min: 20                  # units on one record; about the 99.99th percentile
+  abnormal_price_factor: 10                 # price >= 10x or <= 1/10 of the product's median price
+  abnormal_price_min_product_records: 5     # products need at least 5 valid records for a median
+  max_price_decimals: 2                     # prices are in cents; finer values are quarantined
