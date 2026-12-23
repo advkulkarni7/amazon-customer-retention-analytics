@@ -102,3 +102,16 @@ other:
   blended_forecast_wape_2022_jan_oct_pct: {value: 15.55, approximate: true}
   spending_change_jan_oct_2022_vs_2021_nominal_pct: {value: -0.20, approximate: true}
   spending_change_jan_oct_2022_vs_2021_real_pct: {value: -7.94, approximate: true}
+
+# Phase 5 cross-checks supplied by the owner on 2026-12-23 from the original
+# analysis (delivered category labels). Index: first observed category
+# purchase-day from January 2019 to October 2021 in the 302 panel categories;
+# repeat within k days of it. Median gaps: over all gaps, whole window.
+retention_cross_checks:
+  panel_first_purchases_2019_01_to_2021_10: 215499
+  panel_repeat_90_pct: 14.68
+  panel_repeat_365_pct: 32.36
+  categories:
+    PET_FOOD: {repeat_90_pct: 40.83, repeat_365_pct: 65.88, median_gap_days: 22}
+    COFFEE: {repeat_90_pct: 33.49, repeat_365_pct: 54.80}
+    CALENDAR: {repeat_90_pct: 6.08, repeat_365_pct: 20.95, median_gap_days: 346}

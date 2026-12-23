@@ -2,7 +2,7 @@
 
 > **Provisional: based on the Kaggle copy of doi:10.7910/DVN/YGLYDY. The comparison with the Harvard Dataverse original is pending (decision D-031).**
 >
-> Run `8a6a97b5fa64`, generated 2026-12-23 by `python run_pipeline.py` (stage `exploratory_analysis`). Aggregates only. Descriptive results: no causal claims. Customer-level figures describe this sample of volunteers who held active accounts in 2022–2023, not Amazon customers in general.
+> Run `20f4e4bc7dea`, generated 2026-12-23 by `python run_pipeline.py` (stage `exploratory_analysis`). Aggregates only. Descriptive results: no causal claims. Customer-level figures describe this sample of volunteers who held active accounts in 2022–2023, not Amazon customers in general.
 
 ## 1. Purchasing trends
 
@@ -28,7 +28,7 @@
 
 Reading these trends: purchase-days per account and categories per account rise sharply from 2020. Part of the rise in categories per account is mechanical: the share of spending without a category falls from 10.4% in 2018 to 1.5% in 2022 (Section 6), so later purchases are more often counted in a named category. Accounts are counted only once they appear (anything first seen after 2018 is "first observed", decision D-034), and every participant held an active account in 2022–2023 (decision D-004).
 
-Monthly detail (active accounts, purchase-days, spending, units, price per unit, category diversity): `data/processed/phase4/monthly_trends.csv` (local only).
+Monthly detail (active accounts, purchase-days, spending, units, spend per unit, category diversity): `data/processed/phase4/monthly_trends.csv` (local only).
 
 ## 2. Inflation adjustment
 
@@ -46,7 +46,7 @@ The factor falls every year toward 2022. January–October 2019: $4,878,112 nomi
 
 ## 3. Spending decomposition, January–October 2021 to 2022
 
-Spending = active accounts × purchase-days per account × units per purchase-day × average price per unit (price = spending ÷ units). Each factor shows its own change and its dollar contribution (additive log-mean form, which sums exactly to the total change); shares of the total change are not used because the total change is close to zero.
+Spending = active accounts × purchase-days per account × units per purchase-day × average spend per unit (spending ÷ units). **Average spend per unit is not a price index:** it mixes price changes with changes in what is bought, so a fall can mean a shift toward cheaper items rather than lower prices (decision D-041). Each factor shows its own change and its dollar contribution (additive log-mean form, which sums exactly to the total change); shares of the total change are not used because the total change is close to zero.
 
 **Nominal**
 
@@ -55,7 +55,7 @@ Spending = active accounts × purchase-days per account × units per purchase-da
 | active accounts | 4,787 | 4,821 | +0.71% | +0.71 | +$62,770 |
 | purchase-days per account | 34.522 | 34.036 | -1.41% | -1.42 | −$125,839 |
 | units per purchase-day | 2.496 | 2.446 | -2.02% | -2.05 | −$181,419 |
-| average price per unit | $21.52 | $22.08 | +2.59% | +2.56 | +$226,773 |
+| average spend per unit | $21.52 | $22.08 | +2.59% | +2.56 | +$226,773 |
 | spending | $8,877,844 | $8,860,129 | -0.20% | -0.20 | −$17,714 |
 
 **Real (October 2022 dollars)**
@@ -65,7 +65,7 @@ Spending = active accounts × purchase-days per account × units per purchase-da
 | active accounts | 4,787 | 4,821 | +0.71% | +0.71 | +$66,731 |
 | purchase-days per account | 34.522 | 34.036 | -1.41% | -1.42 | −$133,780 |
 | units per purchase-day | 2.496 | 2.446 | -2.02% | -2.05 | −$192,868 |
-| average price per unit | $23.81 | $22.54 | -5.37% | -5.52 | −$520,143 |
+| average spend per unit | $23.81 | $22.54 | -5.37% | -5.52 | −$520,143 |
 | spending | $9,824,087 | $9,044,027 | -7.94% | -8.27 | −$780,060 |
 
 Sensitivity, gift-card candidates excluded: nominal -0.18%, real -7.93%.
@@ -129,7 +129,7 @@ Share of spending by category group (analysis labels: gift cards under one categ
 
 ## 7. Department contribution, January–October 2021 to 2022
 
-Departments come from the working draft mapping (owner review during Phase 4). The fall in "Uncategorized" reflects more complete category labels in 2022, not lower demand; part of the rise in other departments is the same effect.
+Departments: owner-approved mapping (decision D-038). The fall in "Uncategorized" reflects more complete category labels in 2022, not lower demand; part of the rise in other departments is the same effect.
 
 | Department | Spending 2021 | Spending 2022 | Share 2022 | Dollar change | Change |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -170,6 +170,15 @@ Comparable 12-month periods starting in March (the U.S. national emergency was d
 | Mar 2020 - Feb 2021 (pandemic year 1) | 365 | 4,740 | 39.3 | $60.94 | 2.53 | $11,341,200 | 46.0 |
 | Mar 2021 - Feb 2022 (pandemic year 2) | 365 | 4,862 | 41.5 | $59.77 | 2.51 | $12,069,136 | 49.3 |
 
+**Same accounts.** Each pair of consecutive periods restricted to the accounts active in both, so the change is not partly a change in who is in the sample:
+
+| Comparison | Period | Accounts | Purchase-days per account | Real spend per purchase-day | Units per purchase-day | Categories per account | Real spending per account |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Mar 2019 - Feb 2020 (before) vs Mar 2020 - Feb 2021 (pandemic year 1) | Mar 2019 - Feb 2020 (before) | 4,437 | 29.6 | $58.44 | 2.31 | 33.8 | $1,729 |
+| Mar 2019 - Feb 2020 (before) vs Mar 2020 - Feb 2021 (pandemic year 1) | Mar 2020 - Feb 2021 (pandemic year 1) | 4,437 | 41.1 | $60.93 | 2.53 | 48.1 | $2,505 |
+| Mar 2020 - Feb 2021 (pandemic year 1) vs Mar 2021 - Feb 2022 (pandemic year 2) | Mar 2020 - Feb 2021 (pandemic year 1) | 4,657 | 39.9 | $60.93 | 2.53 | 46.7 | $2,429 |
+| Mar 2020 - Feb 2021 (pandemic year 1) vs Mar 2021 - Feb 2022 (pandemic year 2) | Mar 2021 - Feb 2022 (pandemic year 2) | 4,657 | 43.0 | $59.81 | 2.51 | 50.9 | $2,570 |
+
 Share of spending by department (largest eight):
 
 | Department | Mar 2019 - Feb 2020 (before) | Mar 2020 - Feb 2021 (pandemic year 1) | Mar 2021 - Feb 2022 (pandemic year 2) |
@@ -187,7 +196,7 @@ Share of spending by department (largest eight):
 
 | Check | Result | Detail |
 | --- | --- | --- |
-| decomposition multiplies back and contributions sum to the change (nominal and real) | pass | largest relative error 1.24e-15 |
+| decomposition multiplies back and contributions sum to the change (nominal and real) | pass | largest relative error 2.19e-15 |
 | monthly trends reconcile to valid spending | pass | 41258953.83 |
 | inflation adjustment factor shrinks every year toward the base year | pass | 1.187 > 1.166 > 1.152 > 1.100 > 1.022 |
 | base month factor is 1 | pass | 1.0 |

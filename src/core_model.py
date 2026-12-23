@@ -646,7 +646,7 @@ def render_framework_report(ctx: StageContext, checks: list[tuple[str, bool, str
     add(f"\nFull measures for every category: [category_typology.csv](category_typology.csv). "
         f"Frozen assignment: `data/reference/category_typology_frozen.csv`.\n")
 
-    add("## 5. Departments (working draft; owner review during Phase 4)\n")
+    add("## 5. Departments (approved 2026-12-23)\n")
     deps = con.execute(
         "SELECT department, COUNT(*), COUNT(*) FILTER (WHERE is_panel), SUM(valid_records), SUM(spending) "
         "FROM core.dim_category GROUP BY 1 ORDER BY SUM(spending) DESC"
@@ -688,23 +688,23 @@ def render_department_summary(ctx: StageContext) -> str:
         """
     ).fetchall()
     out = [
-        "# Department mapping: one-page summary (working draft)\n",
+        "# Department mapping: one-page summary (approved 2026-12-23)\n",
         f"> **{source_label(ctx.cfg)}** Analysis category labels (gift cards under one category, D-035). "
-        "Spending share = share of labelled spending (uncategorized purchases excluded). For review during Phase 4; "
-        "rules in `data/reference/department_rules.yaml`, every category in "
+        "Spending share = share of labelled spending (uncategorized purchases excluded). Approved by the owner, "
+        "including the flagged categories as placed; rules in `data/reference/department_rules.yaml`, every category in "
         "[department_mapping_draft.csv](department_mapping_draft.csv).\n",
         _table(["Department", "Categories", "Panel", "Spending share", "Five largest categories (by spending)"], [
             [d, _n(n), _n(p), _pct(s, total, 1), ", ".join(c)] for d, n, p, s, c in rows
         ], "lrrrl"),
         "",
-        "## Panel categories I am least sure about\n",
+        "## Panel categories that were judgment calls (kept as placed)\n",
     ]
     flags = rules.get("review_flags") or {}
     flagged = con.execute(
         f"SELECT category, department, spending FROM core.dim_category WHERE is_panel AND category IN "
         f"({', '.join(sql_literal(c) for c in flags) or sql_literal('__none__')}) ORDER BY spending DESC"
     ).fetchall()
-    out.append(_table(["Category", "Current department", "Alternative", "Why it is uncertain"], [
+    out.append(_table(["Category", "Department", "Alternative considered", "Why it was a judgment call"], [
         [c, d, flags[c]["alternative"], flags[c]["reason"]] for c, d, _ in flagged
     ], "llll"))
     unmapped = con.execute(

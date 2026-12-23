@@ -1,6 +1,6 @@
-# Department mapping: one-page summary (working draft)
+# Department mapping: one-page summary (approved 2026-12-23)
 
-> **Provisional: based on the Kaggle copy of doi:10.7910/DVN/YGLYDY. The comparison with the Harvard Dataverse original is pending (decision D-031).** Analysis category labels (gift cards under one category, D-035). Spending share = share of labelled spending (uncategorized purchases excluded). For review during Phase 4; rules in `data/reference/department_rules.yaml`, every category in [department_mapping_draft.csv](department_mapping_draft.csv).
+> **Provisional: based on the Kaggle copy of doi:10.7910/DVN/YGLYDY. The comparison with the Harvard Dataverse original is pending (decision D-031).** Analysis category labels (gift cards under one category, D-035). Spending share = share of labelled spending (uncategorized purchases excluded). Approved by the owner, including the flagged categories as placed; rules in `data/reference/department_rules.yaml`, every category in [department_mapping_draft.csv](department_mapping_draft.csv).
 
 | Department | Categories | Panel | Spending share | Five largest categories (by spending) |
 | --- | ---: | ---: | ---: | --- |
@@ -28,9 +28,9 @@
 | Party, Gifting & Seasonal | 28 | 6 | 0.8% | COSTUME_OUTFIT, HANGING_ORNAMENT, GIFT_WRAP, GREETING_CARD, BANNER |
 | Musical Instruments | 12 | 1 | 0.5% | KEYBOARD_INSTRUMENTS, INSTRUMENT_PARTS_AND_ACCESSORIES, MUSICAL_INSTRUMENTS, GUITARS, STRINGED_INSTRUMENTS |
 
-## Panel categories I am least sure about
+## Panel categories that were judgment calls (kept as placed)
 
-| Category | Current department | Alternative | Why it is uncertain |
+| Category | Department | Alternative considered | Why it was a judgment call |
 | --- | --- | --- | --- |
 | HEALTH_PERSONAL_CARE | Health & Wellness | Beauty & Personal Care | broad label spanning health and personal care |
 | BATTERY | Electronics | Household Supplies | electronics accessory or household consumable |

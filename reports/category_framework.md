@@ -2,7 +2,7 @@
 
 > **Provisional: based on the Kaggle copy of doi:10.7910/DVN/YGLYDY. The comparison with the Harvard Dataverse original is pending (decision D-031).**
 >
-> Run `8a6a97b5fa64`, generated 2026-12-23 by `python run_pipeline.py` (stages `core_model` and `category_framework`). Aggregates only.
+> Run `20f4e4bc7dea`, generated 2026-12-23 by `python run_pipeline.py` (stages `core_model` and `category_framework`). Aggregates only.
 
 ## 1. Category panel on both label versions
 
@@ -121,7 +121,7 @@ Largest panel categories of each type:
 
 Full measures for every category: [category_typology.csv](category_typology.csv). Frozen assignment: `data/reference/category_typology_frozen.csv`.
 
-## 5. Departments (working draft; owner review during Phase 4)
+## 5. Departments (approved 2026-12-23)
 
 | Department | Categories | Panel categories | Records | Share of labelled spending |
 | --- | ---: | ---: | ---: | ---: |

@@ -29,6 +29,7 @@ REQUIRED_SECTIONS = (
     "categories",
     "category_types",
     "exploratory",
+    "retention",
     "modeling",
     "publication",
     "survey",
@@ -188,6 +189,14 @@ def validate_config(cfg: dict[str, Any]) -> None:
                  f"pandemic period {period['label']} must lie inside the analysis window")
     _require(1 <= exploratory["comparison_last_month"] <= analysis["end_date"].month,
              "exploratory.comparison_last_month must not pass the last month of the window")
+    retention = cfg["retention"]
+    from datetime import timedelta
+    _require(analysis["data_start"] < retention["adoption_start"] < analysis["end_date"],
+             "retention.adoption_start must leave a look-back period after data_start")
+    _require(
+        retention["complete_follow_up_end"] + timedelta(days=max(snapshots["repeat_horizons_days"])) <= analysis["end_date"],
+        "retention.complete_follow_up_end must leave the longest repeat horizon inside the window",
+    )
     _require(
         set(cfg["eligibility"]["panel_years"]) <= set(cfg["eligibility"]["panel_multi_year_years"]),
         "eligibility.panel_years must be part of panel_multi_year_years",

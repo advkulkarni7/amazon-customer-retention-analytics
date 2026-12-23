@@ -10,8 +10,9 @@ Stage
 
 Spending decomposition (amendment A9, decision D-024):
     spending = active accounts x purchase-days per account
-               x units per purchase-day x average price per unit
-with average price per unit = spending / units, so the identity is exact. Dollar
+               x units per purchase-day x average spend per unit
+with average spend per unit = spending / units, so the identity is exact. It mixes
+price changes with changes in what is bought (product mix); decision D-041. Dollar
 contributions use the additive log-mean (LMDI) form:
     contribution_i = L(S1, S0) x ln(f_i1 / f_i0),  L(a, b) = (a - b) / (ln a - ln b),  L(a, a) = a
 which sums exactly to S1 - S0. In real terms only the price factor differs.
@@ -33,7 +34,7 @@ from src.db import run_sql_file, sql_literal, sql_params
 
 REPORT_PATH = PROJECT_ROOT / "reports" / "exploratory_analysis.md"
 REVIEW_DIR = PROJECT_ROOT / "data" / "processed" / "phase4"
-FACTORS = ("active accounts", "purchase-days per account", "units per purchase-day", "average price per unit")
+FACTORS = ("active accounts", "purchase-days per account", "units per purchase-day", "average spend per unit")
 VARIANTS = {
     "all valid records": "TRUE",
     "excluding gift-card candidates": "NOT is_gift_card_candidate",
@@ -42,6 +43,7 @@ REVIEW_TABLES = (
     "monthly_trends", "period_trends", "spending_decomposition", "spending_concentration",
     "spending_concentration_shares", "concentration_curve", "top_spender_persistence", "winsorization_caps",
     "category_coverage", "department_contribution", "pandemic_comparison", "pandemic_department_share",
+    "pandemic_same_accounts",
 )
 
 
@@ -343,7 +345,7 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
         f"{100 * first_unc[1]:.1f}% in {first_unc[0]} to {100 * last_unc[1]:.1f}% in {last_unc[0]} (Section 6), so later "
         "purchases are more often counted in a named category. Accounts are counted only once they appear (anything first seen after 2018 is \"first observed\", "
         "decision D-034), and every participant held an active account in 2022–2023 (decision D-004).\n")
-    add("Monthly detail (active accounts, purchase-days, spending, units, price per unit, category diversity): "
+    add("Monthly detail (active accounts, purchase-days, spending, units, spend per unit, category diversity): "
         "`data/processed/phase4/monthly_trends.csv` (local only).\n")
 
     add("## 2. Inflation adjustment\n")
@@ -363,8 +365,9 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
             "against $4.88M nominal for this period and called it impossible; the recomputed value replaces it.)\n")
 
     add(f"## 3. Spending decomposition, January–October {headline[0]} to {headline[1]}\n")
-    add("Spending = active accounts × purchase-days per account × units per purchase-day × average price per unit "
-        "(price = spending ÷ units). Each factor shows its own change and its dollar contribution (additive log-mean "
+    add("Spending = active accounts × purchase-days per account × units per purchase-day × average spend per unit "
+        "(spending ÷ units). **Average spend per unit is not a price index:** it mixes price changes with changes in what "
+        "is bought, so a fall can mean a shift toward cheaper items rather than lower prices (decision D-041). Each factor shows its own change and its dollar contribution (additive log-mean "
         "form, which sums exactly to the total change); shares of the total change are not used because the total "
         "change is close to zero.\n")
     for basis in ("nominal", "real"):
@@ -374,7 +377,7 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
             "ORDER BY factor_order", [basis]
         ).fetchall()
         add(f"**{basis.capitalize()}{' (October 2022 dollars)' if basis == 'real' else ''}**\n")
-        fmt = lambda f, v: _money(v, 2) if f in ("average price per unit",) else (_money(v) if f == "spending" else _num(v, 3 if "per" in f else 0))  # noqa: E731
+        fmt = lambda f, v: _money(v, 2) if f in ("average spend per unit",) else (_money(v) if f == "spending" else _num(v, 3 if "per" in f else 0))  # noqa: E731
         add(_table(["Factor", str(headline[0]), str(headline[1]), "Change", "Log points", "Dollar contribution"], [
             [f, fmt(f, v0), fmt(f, v1), _signed(c), _signed(lp, 2, ""), _dollars(dc)]
             for f, v0, v1, c, lp, dc in drows
@@ -461,7 +464,7 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
         "MAX(change_pct) FILTER (WHERE year = ?) FROM mart.department_contribution GROUP BY 1 ORDER BY 3 DESC NULLS LAST",
         [headline[0], headline[1], headline[1], headline[1], headline[1]],
     ).fetchall()
-    add("Departments come from the working draft mapping (owner review during Phase 4). The fall in "
+    add("Departments: owner-approved mapping (decision D-038). The fall in "
         "\"Uncategorized\" reflects more complete category labels in 2022, not lower demand; part of the rise in other "
         "departments is the same effect.\n")
     add(_table(["Department", f"Spending {headline[0]}", f"Spending {headline[1]}", f"Share {headline[1]}",
@@ -493,6 +496,18 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
                 "Units per purchase-day", "Real spending", "Categories per account"], [
         [l, d, _num(a), _num(f, 1), _money(s, 2), _num(u, 2), _money(r), _num(c, 1)] for l, d, a, f, s, u, r, c in pand
     ]))
+    same = con.execute(
+        "SELECT comparison, period_label, accounts, purchase_days_per_account, real_spend_per_purchase_day, "
+        "units_per_purchase_day, category_diversity, real_spending_per_account FROM mart.pandemic_same_accounts "
+        "ORDER BY comparison_order, period_start"
+    ).fetchall()
+    add("\n**Same accounts.** Each pair of consecutive periods restricted to the accounts active in both, so the change "
+        "is not partly a change in who is in the sample:\n")
+    add(_table(["Comparison", "Period", "Accounts", "Purchase-days per account", "Real spend per purchase-day",
+                "Units per purchase-day", "Categories per account", "Real spending per account"], [
+        [c, l, _num(a), _num(f, 1), _money(sp, 2), _num(u, 2), _num(d, 1), _money(r)]
+        for c, l, a, f, sp, u, d, r in same
+    ], "llrrrrrr"))
     shares = con.execute(
         "SELECT department, LIST(spending_share ORDER BY period_start) FROM mart.pandemic_department_share "
         "GROUP BY 1 ORDER BY MAX(spending_share) DESC LIMIT 8"

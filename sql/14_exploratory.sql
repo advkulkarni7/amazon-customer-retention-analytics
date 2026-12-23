@@ -65,7 +65,7 @@ SELECT
     m.spending_nominal / m.purchase_days                         AS spend_per_purchase_day,
     m.purchase_days / m.active_accounts                          AS purchase_days_per_account,
     m.units / m.purchase_days                                    AS units_per_purchase_day,
-    m.spending_nominal / m.units                                 AS average_price_per_unit,
+    m.spending_nominal / m.units                                 AS average_spend_per_unit,   -- price and product mix (D-041)
     m.account_categories / m.active_accounts                     AS category_diversity,
     e.gift_card_spending,
     e.uncategorized_spending
@@ -119,7 +119,7 @@ SELECT
     CAST(spending_nominal AS DOUBLE) / purchase_days        AS spend_per_purchase_day,
     purchase_days / active_accounts                         AS purchase_days_per_account,
     units / purchase_days                                   AS units_per_purchase_day,
-    CAST(spending_nominal AS DOUBLE) / units                AS average_price_per_unit,
+    CAST(spending_nominal AS DOUBLE) / units                AS average_spend_per_unit,
     account_categories / active_accounts                    AS category_diversity,
     spending_real / spending_nominal                        AS average_real_factor,
     -- Changes compare like with like: an incomplete calendar year (2022) gets none.
@@ -256,3 +256,52 @@ JOIN core.fact_purchases AS f ON f.order_date BETWEEN p.period_start AND p.perio
 LEFT JOIN core.dim_category AS c USING (category)
 GROUP BY p.period_label, p.period_start, COALESCE(c.department, 'Uncategorized')
 ORDER BY p.period_start, spending_nominal DESC;
+
+-- Same accounts: for each consecutive pair of periods, only the accounts active in
+-- both, so a change is not partly a change in who is in the sample.
+CREATE OR REPLACE TABLE mart.pandemic_same_accounts AS
+WITH periods (period_label, period_start, period_end) AS (
+    VALUES ${pandemic_periods}
+),
+numbered AS (
+    SELECT *, ROW_NUMBER() OVER (ORDER BY period_start) AS period_number FROM periods
+),
+pairs AS (
+    SELECT a.period_label AS first_label, b.period_label AS second_label, a.period_number AS comparison_order
+    FROM numbered AS a JOIN numbered AS b ON b.period_number = a.period_number + 1
+),
+activity AS (
+    SELECT
+        n.period_label,
+        n.period_start,
+        f.customer_id,
+        COUNT(DISTINCT f.order_date)                                       AS purchase_days,
+        SUM(f.purchase_value * c.real_factor)                              AS real_spending,
+        SUM(f.quantity)                                                    AS units,
+        COUNT(DISTINCT f.category) FILTER (WHERE f.category IS NOT NULL)   AS categories
+    FROM numbered AS n
+    JOIN core.fact_purchases AS f ON f.order_date BETWEEN n.period_start AND n.period_end
+    JOIN core.cpi_monthly AS c ON c.month_start = DATE_TRUNC('month', f.order_date)
+    GROUP BY n.period_label, n.period_start, f.customer_id
+),
+both_periods AS (
+    SELECT p.first_label, p.second_label, p.comparison_order, a.customer_id
+    FROM pairs AS p
+    JOIN activity AS a ON a.period_label = p.first_label
+    JOIN activity AS b ON b.period_label = p.second_label AND b.customer_id = a.customer_id
+)
+SELECT
+    bp.first_label || ' vs ' || bp.second_label                AS comparison,
+    bp.comparison_order,
+    x.period_label,
+    x.period_start,
+    COUNT(*)                                                    AS accounts,
+    SUM(x.purchase_days) / COUNT(*)                             AS purchase_days_per_account,
+    SUM(x.real_spending) / SUM(x.purchase_days)                 AS real_spend_per_purchase_day,
+    SUM(x.units) / SUM(x.purchase_days)                         AS units_per_purchase_day,
+    SUM(x.categories) / COUNT(*)                                AS category_diversity,
+    SUM(x.real_spending) / COUNT(*)                             AS real_spending_per_account
+FROM both_periods AS bp
+JOIN activity AS x ON x.customer_id = bp.customer_id AND x.period_label IN (bp.first_label, bp.second_label)
+GROUP BY bp.first_label, bp.second_label, bp.comparison_order, x.period_label, x.period_start
+ORDER BY bp.comparison_order, x.period_start;

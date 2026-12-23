@@ -24,9 +24,9 @@
 | Spending per active account | Spending ÷ active accounts | Active accounts | Dollar per account | Period stated | `core.fact_customer_day` |
 | Spend per purchase-day | Spending ÷ purchase-days | Purchase-days | Dollar per purchase-day | Period stated | `core.fact_customer_day` |
 | Units per purchase-day | Units ÷ purchase-days | Purchase-days | Units | Period stated | `core.fact_customer_day` |
-| Average price per unit | Spending ÷ units (unit-weighted, so the decomposition is exact; decision D-024) | Valid records | Dollar per unit | Period stated | `core.fact_purchases` |
+| Average spend per unit | Spending ÷ units (unit-weighted, so the decomposition is exact; D-024). Not a price index: it mixes price changes with product mix (D-041) | Valid records | Dollar per unit | Period stated | `core.fact_purchases` |
 | Category diversity | Distinct named categories ÷ active accounts | Active accounts with ≥ 1 categorized record | Categories per account | Period stated | `core.fact_customer_category_day` |
-| Spending decomposition | Spending = active accounts × purchase-days per account × units per purchase-day × average price per unit; LMDI dollar contributions (decision D-024) | Valid records | Dollar | Jan–Oct 2021 vs Jan–Oct 2022 | Phase 4 |
+| Spending decomposition | Spending = active accounts × purchase-days per account × units per purchase-day × average spend per unit; LMDI dollar contributions (decision D-024) | Valid records | Dollar | Jan–Oct 2021 vs Jan–Oct 2022 | Phase 4 |
 | Top-decile spending share | Spending of the top 10% of accounts ÷ total spending | Active accounts | Share | Period stated | Phase 4 / 8 |
 | Top-decile persistence | Base-period top-10% accounts still in the next period's top 10% ÷ base-period top-10% accounts | Accounts active in the base period | Share | Consecutive 12-month periods | Phase 4 / 8 |
 | Category spending contribution | Category spending ÷ total spending (uncategorized in the denominator) | Valid records | Share | Period stated | `core.fact_category_month` |

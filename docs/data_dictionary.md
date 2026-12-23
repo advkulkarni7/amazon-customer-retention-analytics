@@ -39,10 +39,10 @@ Tables in `database/amazon_analytics.duckdb` (local only, never committed), laye
 
 ### core.dim_category
 - **Grain:** one named analysis category. **Key:** `category`. **Relationship:** `department_id` → `core.dim_department`.
-- **Columns:** `category`, `department_id`, `department`, `department_rule` (rule that placed it; draft mapping), `category_type` (holiday-seasonal / replenishable / infrequent / other; decision D-006, amendment A1, names D-039; frozen), `type_basis`, `is_panel` (panel on analysis labels), `is_featured`, `featured_role`, `is_gift_card_category`, `first_purchase_date`, `last_purchase_date`, `valid_records`, `spending`, `shoppers` (distinct accounts over the window; do not add across categories).
+- **Columns:** `category`, `department_id`, `department`, `department_rule` (rule that placed it), `category_type` (holiday-seasonal / replenishable / infrequent / other; decision D-006, amendment A1, names D-039; frozen), `type_basis`, `is_panel` (panel on analysis labels), `is_featured`, `featured_role`, `is_gift_card_category`, `first_purchase_date`, `last_purchase_date`, `valid_records`, `spending`, `shoppers` (distinct accounts over the window; do not add across categories).
 
 ### core.dim_department
-- **Grain:** one department (draft mapping for owner review). **Key:** `department_id`.
+- **Grain:** one department (owner-approved mapping, D-038). **Key:** `department_id`.
 - **Columns:** `department_id`, `department`.
 
 ### core.fact_customer_day
@@ -89,12 +89,16 @@ Tables in `database/amazon_analytics.duckdb` (local only, never committed), laye
 - **Columns:** `category`, `category_type`, `type_basis`.
 
 ### core.category_departments
-- **Grain:** one named analysis category. **Key:** `category`. Working draft from `data/reference/department_rules.yaml` (owner review during Phase 4).
+- **Grain:** one named analysis category. **Key:** `category`. Owner-approved mapping from `data/reference/department_rules.yaml` (D-038).
 - **Columns:** `category`, `department`, `department_rule`.
 
 ### core.cpi_monthly
 - **Grain:** one month of the analysis window. **Key:** `month_start`. CPI-U, all items, not seasonally adjusted (FRED CPIAUCNS).
 - **Columns:** `month_start`, `cpi`, `real_factor` (= CPI(October 2022) ÷ CPI(month); multiply nominal dollars by it to get October 2022 dollars).
+
+### core.fact_category_adoption
+- **Grain:** label version × category × customer (customer-level; local only, never exported). **Key:** (`label_version`, `category`, `customer_id`). `label_version` is `source` (delivered labels) or `analysis`.
+- **Columns:** `label_version`, `category`, `customer_id`, `first_date` (first observed purchase-day in the category), `second_date` (next purchase-day; NULL if none), `gap_days`, `follow_up_days` (days from `first_date` to the end of the window), `is_adoption` (`first_date` on or after 2019-01-01; 2018 is look-back), `purchase_days`.
 
 ## Mart layer (Phase 4 onward)
 
@@ -110,7 +114,14 @@ Aggregated analysis tables; small-group suppression is applied when they are exp
 | `mart.top_spender_persistence` | Base window | Top-10% accounts still in the next window's top 10% |
 | `mart.category_coverage` | Label version × period × group | Panel / other named / uncategorized records and spending |
 | `mart.department_contribution` / `mart.category_contribution` | Year × department or category | January–October spending, shares and changes (analysis labels; shoppers never add across groups) |
-| `mart.pandemic_comparison` / `mart.pandemic_department_share` | Comparable 12-month period (× department) | Descriptive only |
+| `mart.pandemic_comparison` / `mart.pandemic_department_share` | Comparable 12-month period (× department) | Descriptive only; `mart.pandemic_same_accounts` restricts each pair of periods to accounts active in both |
+| `mart.category_repeat_rates` | Label version × scope × group × cohort × horizon | k-day repeat rates for category-adoption cohorts; `repeat_rate` is NULL when no adopter is observable for the horizon |
+| `mart.category_cohort_retention` | Group × adoption year × month since adoption | Exact-period retention and cumulative repeat purchasing; NULL past the window |
+| `mart.customer_cohort_retention` / `mart.customer_repeat_rates` | First-observed year × month or horizon | Supplementary; the 2018 cohort is left-censored |
+| `mart.purchase_cycles` | Scope × label version × category | Interval-weighted and customer-weighted gap statistics |
+| `mart.reactivation` | Level × year × purchase kind | First observed / repeat / reactivation (gap ≥ 90 days) |
+| `mart.department_repeat_rates` | Department × horizon | Department adoption cohorts, 2019-01 to 2021-10 |
+| `mart.time_to_second_purchase` / `mart.kaplan_meier_horizons` / `mart.kaplan_meier_curve` | Label version × group (× horizon or event time) | Kaplan–Meier estimates, censored at the end of the window; checked against counted rates |
 
 ## Meta layer
 

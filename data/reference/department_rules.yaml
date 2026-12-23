@@ -1,5 +1,6 @@
-# Department mapping rules (Phase 3). DRAFT for the owner's review (spec
-# Section 8: "Create a reviewed department mapping").
+# Department mapping rules (Phase 3). APPROVED by the owner 2026-12-23, including
+# the placement of the 20 flagged categories below (spec Section 8: "Create a
+# reviewed department mapping"; decision D-038).
 #
 # Applied to the analysis category labels (decision D-035). Matching order:
 #   1. `overrides` (owner-reviewed corrections; empty until review),
@@ -215,8 +216,8 @@ departments:
     patterns: [^HOME_, ^KITCHEN_, ^PILLOW, ^BED_, ^TOWEL, ^BATH, ^CURTAIN, ^RUG, ^DECORATIVE_, ^STORAGE_, ^FURNITURE, ^VACUUM_,
   ^COOKWARE, ^BAKING_, ^KNIFE_, ^FOOD_, ^DISHWARE_, ^COUNTERTOP_, ^LAUNDRY_]
 
-# Panel categories whose department is a judgment call, listed in
-# reports/department_summary.md for the owner's review (Phase 4).
+# Panel categories whose department is a judgment call. Reviewed and kept as
+# placed (owner, 2026-12-23); the alternatives are recorded for transparency.
 review_flags:
   HEALTH_PERSONAL_CARE: {alternative: "Beauty & Personal Care", reason: "broad label spanning health and personal care"}
   BEAUTY: {alternative: "Health & Wellness", reason: "broad label; contents unknown"}

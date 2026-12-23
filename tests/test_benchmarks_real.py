@@ -195,3 +195,47 @@ def test_spending_change_matches_benchmarks():
     other = BENCHMARKS["other"]
     assert round(DECOMPOSITION["nominal"], 2) == other["spending_change_jan_oct_2022_vs_2021_nominal_pct"]["value"]
     assert round(DECOMPOSITION["real"], 2) == other["spending_change_jan_oct_2022_vs_2021_real_pct"]["value"]
+
+
+# ---------------------------------------------------------------------------
+# Phase 5 cross-checks (owner, original analysis; delivered labels).
+# ---------------------------------------------------------------------------
+
+def _latest_retention():
+    if not DATABASE.is_file():
+        return None
+    con = duckdb.connect(str(DATABASE), read_only=True)
+    try:
+        tables = {r[0] for r in con.execute(
+            "SELECT table_name FROM information_schema.tables WHERE table_schema = 'mart'"
+        ).fetchall()}
+        if "category_repeat_rates" not in tables:
+            return None
+        rates = con.execute(
+            "SELECT scope, group_name, horizon_days, adopters, repeat_rate FROM mart.category_repeat_rates "
+            "WHERE label_version = 'source' AND cohort = 'adopted 2019-01 to 2021-10' AND scope IN ('panel', 'category')"
+        ).fetchall()
+        gaps = dict(con.execute(
+            "SELECT category, interval_median FROM mart.purchase_cycles WHERE scope = 'category' AND label_version = 'source'"
+        ).fetchall())
+    finally:
+        con.close()
+    return {"rates": {(s, g, h): (n, r) for s, g, h, n, r in rates}, "gaps": gaps}
+
+
+RETENTION = _latest_retention()
+
+
+@pytest.mark.skipif(RETENTION is None, reason="Phase 5 has not run on real data")
+def test_retention_cross_checks():
+    expected = BENCHMARKS["retention_cross_checks"]
+    rates = RETENTION["rates"]
+    adopters, r90 = rates[("panel", "all panel categories", 90)]
+    assert adopters == expected["panel_first_purchases_2019_01_to_2021_10"]
+    assert round(100 * r90, 2) == expected["panel_repeat_90_pct"]
+    assert round(100 * rates[("panel", "all panel categories", 365)][1], 2) == expected["panel_repeat_365_pct"]
+    for category, values in expected["categories"].items():
+        assert round(100 * rates[("category", category, 90)][1], 2) == values["repeat_90_pct"]
+        assert round(100 * rates[("category", category, 365)][1], 2) == values["repeat_365_pct"]
+        if "median_gap_days" in values:
+            assert RETENTION["gaps"][category] == values["median_gap_days"]

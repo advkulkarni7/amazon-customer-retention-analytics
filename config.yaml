@@ -83,7 +83,7 @@ categories:                       # Phase 3
   # D-035: in category-level analyses every gift-card candidate that has a label
   # is counted under this category; the delivered label is kept as source_category.
   gift_card_analysis_category: GIFT_CARD
-  department_rules: data/reference/department_rules.yaml   # working draft; owner review during Phase 4
+  department_rules: data/reference/department_rules.yaml   # approved 2026-12-23 (D-038)
   featured:                       # approved 2026-12-23 (D-038); all are panel categories
     - {category: PET_FOOD, role: replenishment}
     - {category: COFFEE, role: replenishment}
@@ -129,6 +129,11 @@ exploratory:                      # Phase 4
     - {label: "Mar 2019 - Feb 2020 (before)", start: 2019-03-01, end: 2020-02-29}
     - {label: "Mar 2020 - Feb 2021 (pandemic year 1)", start: 2020-03-01, end: 2021-02-28}
     - {label: "Mar 2021 - Feb 2022 (pandemic year 2)", start: 2021-03-01, end: 2022-02-28}
+
+retention:                        # Phase 5
+  adoption_start: 2019-01-01      # 2018 is look-back: a first purchase seen in 2018 may not be the first
+  complete_follow_up_end: 2021-10-31   # adoptions up to here have the longest horizon (365 days) of follow-up
+  reactivation_min_gap_days: 90   # a purchase after at least this many days without one is a reactivation
 
 modeling:
   train_snapshot: 2019-10-31
