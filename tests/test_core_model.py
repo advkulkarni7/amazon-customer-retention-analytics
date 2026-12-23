@@ -173,12 +173,12 @@ def _assign(metrics_rows, cfg_types):
     con.execute("INSERT INTO core.fact_customer_category_day VALUES ('x', 'TINY', DATE '2019-01-01')")
     sql = render_sql((ROOT / "sql" / "13_category_types.sql").read_text(encoding="utf-8"), {
         "gap_column": "median_gap_interval",
-        "seasonal_min_index": cfg_types["seasonal_min_panel_adjusted_holiday_index"],
+        "holiday_seasonal_min_index": cfg_types["holiday_seasonal_min_panel_adjusted_holiday_index"],
         "replenishable_min_repeat_share": cfg_types["replenishable_min_repeat_share"],
         "replenishable_max_gap_days": cfg_types["replenishable_max_median_gap_days"],
         "replenishable_min_same_product_share": cfg_types["replenishable_min_same_product_share"],
-        "durable_min_gap_days": cfg_types["durable_min_median_gap_days"],
-        "durable_max_repeat_share": cfg_types["durable_max_repeat_share"],
+        "infrequent_min_gap_days": cfg_types["infrequent_min_median_gap_days"],
+        "infrequent_max_repeat_share": cfg_types["infrequent_max_repeat_share"],
         "always_other": "('GIFT_CARD')",
         "min_shoppers": 100,
         "data_end": "2021-10-31",
@@ -191,18 +191,18 @@ def test_typology_order_follows_amendment_a1():
     types = load_config()["category_types"]
     result = _assign([
         # category, repeat share, interval gap, customer gap, same-product share, adjusted holiday index
-        ("ORNAMENT_LIKE", 0.10, 300, 300, 0.05, 5.0),    # seasonal and durable -> seasonal (A1)
+        ("ORNAMENT_LIKE", 0.10, 300, 300, 0.05, 5.0),    # holiday-seasonal and infrequent -> holiday-seasonal (A1)
         ("PET_FOOD_LIKE", 0.75, 23, 43, 0.68, 0.8),      # replenishable
-        ("TV_LIKE", 0.14, 255, 338, 0.07, 1.4),           # durable (long gap)
-        ("DESK_LIKE", 0.17, 150, 211, 0.11, 1.0),         # durable (low repeat share)
+        ("TV_LIKE", 0.14, 255, 338, 0.07, 1.4),           # infrequent (long gap)
+        ("DESK_LIKE", 0.17, 150, 211, 0.11, 1.0),         # infrequent (low repeat share)
         ("BOOK_LIKE", 0.84, 31, 76, 0.03, 1.0),           # frequent but different products -> other
         ("GIFT_CARD", 0.70, 18, 87, 0.69, 2.0),           # fixed as other in config
     ], types)
     assert result == {
-        "ORNAMENT_LIKE": "seasonal",
+        "ORNAMENT_LIKE": "holiday-seasonal",
         "PET_FOOD_LIKE": "replenishable",
-        "TV_LIKE": "durable",
-        "DESK_LIKE": "durable",
+        "TV_LIKE": "infrequent",
+        "DESK_LIKE": "infrequent",
         "BOOK_LIKE": "other",
         "GIFT_CARD": "other",
         "TINY": "other",                                  # too little history
@@ -255,3 +255,50 @@ def test_data_dictionary_documents_every_core_and_staging_column(db):
                         "AND table_name NOT IN ('purchases_valid', 'purchases_dedup', 'purchases_quarantine')")
     missing = [f"{t}.{c}" for t, c in columns if t not in sections or f"`{c}`" not in sections[t]]
     assert not missing, f"undocumented: {missing}"
+
+
+def test_gap_sensitivity_covers_every_category(db):
+    rows = _rows(db, "SELECT COUNT(*) FROM core.category_types_gap_sensitivity")
+    assert rows == _rows(db, "SELECT COUNT(*) FROM core.category_types")
+
+
+def test_frozen_typology_check_detects_changes(db, test_config, tmp_path):
+    """Loading a frozen file that matches passes the check; one changed type fails it."""
+    from src.context import StageContext
+    from src.core_model import framework_checks, load_frozen_typology
+
+    ctx = StageContext(cfg=load_config(test_config), con=db, raw_dir=ROOT, mode="fixtures", run_id="freeze-test")
+    frozen = tmp_path / "frozen.csv"
+    db.execute(f"COPY (SELECT category, category_type, type_basis FROM core.category_types) TO '{frozen.as_posix()}' (HEADER)")
+    original = _rows(db, "SELECT * FROM core.category_types ORDER BY category")
+    try:
+        load_frozen_typology(ctx, frozen)
+        check = {n: p for n, p, _ in framework_checks(ctx)}
+        assert check["frozen typology matches a recomputation"] is True
+        db.execute("UPDATE core.category_types SET category_type = CASE WHEN category_type = 'other' "
+                   "THEN 'infrequent' ELSE 'other' END WHERE category = 'COFFEE'")
+        check = {n: p for n, p, _ in framework_checks(ctx)}
+        assert check["frozen typology matches a recomputation"] is False
+    finally:
+        db.execute("DROP TABLE IF EXISTS core.category_types")
+        db.execute("ALTER TABLE core.category_types_recomputed RENAME TO category_types")
+        assert _rows(db, "SELECT * FROM core.category_types ORDER BY category") == original
+
+
+def test_department_review_flags_are_complete():
+    rules = load_department_rules(load_config())
+    names = {d["name"] for d in rules["departments"]}
+    for category, flag in (rules.get("review_flags") or {}).items():
+        assert flag["reason"] and flag["alternative"], category
+        assert flag["alternative"].replace(" (kept)", "") in names, (category, flag["alternative"])
+
+
+def test_frozen_typology_file_matches_the_type_names():
+    import csv as _csv
+
+    from src.config import CATEGORY_TYPE_ORDER
+
+    path = ROOT / "data" / "reference" / "category_typology_frozen.csv"
+    with path.open(newline="", encoding="utf-8") as handle:
+        types = {row["category_type"] for row in _csv.DictReader(handle)}
+    assert types <= set(CATEGORY_TYPE_ORDER)

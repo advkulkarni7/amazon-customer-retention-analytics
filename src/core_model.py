@@ -31,7 +31,10 @@ from src.db import run_sql_file, sql_list, sql_literal, sql_params
 
 REPORT_PATH = PROJECT_ROOT / "reports" / "category_framework.md"
 DEPARTMENT_DRAFT_PATH = PROJECT_ROOT / "reports" / "department_mapping_draft.csv"
-TYPOLOGY_PROPOSAL_PATH = PROJECT_ROOT / "reports" / "category_typology_proposed.csv"
+DEPARTMENT_SUMMARY_PATH = PROJECT_ROOT / "reports" / "department_summary.md"
+# Titles of app- and game-store cards, used only to describe what the gift-card rule moves (D-035).
+STORE_CARD_PATTERN = r"playstation|psn|xbox|nintendo|steam|roblox|league of legends|valorant|battle\.net|blizzard|google play|app store|itunes|apple gift"
+TYPOLOGY_PROPOSAL_PATH = PROJECT_ROOT / "reports" / "category_typology.csv"
 FROZEN_TYPOLOGY_PATH = PROJECT_ROOT / "data" / "reference" / "category_typology_frozen.csv"
 LABEL_VERSIONS = {"source": "source_category", "analysis": "category"}
 
@@ -212,6 +215,7 @@ def category_framework(ctx: StageContext) -> None:
     if ctx.is_real:
         write_review_files(ctx)
         REPORT_PATH.write_text(render_framework_report(ctx, checks), encoding="utf-8")
+        DEPARTMENT_SUMMARY_PATH.write_text(render_department_summary(ctx), encoding="utf-8")
         ctx.log(f"  wrote {_display(REPORT_PATH)}, {_display(DEPARTMENT_DRAFT_PATH)} and {_display(TYPOLOGY_PROPOSAL_PATH)}")
 
 
@@ -225,40 +229,71 @@ def _display(path: Path) -> str:
 GAP_COLUMNS = {"interval": "median_gap_interval", "customer": "median_gap_customer"}
 
 
+SENSITIVITY_GAP_MEASURE = {"interval": "customer", "customer": "interval"}
+
+
+def _type_sql_params(types: dict[str, Any], gap_measure: str) -> dict[str, str]:
+    return {
+        "gap_column": GAP_COLUMNS[gap_measure],
+        "holiday_seasonal_min_index": str(float(types["holiday_seasonal_min_panel_adjusted_holiday_index"])),
+        "replenishable_min_repeat_share": str(float(types["replenishable_min_repeat_share"])),
+        "replenishable_max_gap_days": str(float(types["replenishable_max_median_gap_days"])),
+        "replenishable_min_same_product_share": str(float(types["replenishable_min_same_product_share"])),
+        "infrequent_min_gap_days": str(float(types["infrequent_min_median_gap_days"])),
+        "infrequent_max_repeat_share": str(float(types["infrequent_max_repeat_share"])),
+        "always_other": "(" + ", ".join(sql_literal(c) for c in types.get("always_other") or ["__none__"]) + ")",
+        "min_shoppers": str(int(types["min_shoppers"])),
+        "data_end": types["data_end"].isoformat(),
+    }
+
+
 def assign_category_types(ctx: StageContext) -> None:
-    """Assign types with the configured cut-offs; when frozen, load the frozen file instead."""
+    """Assign types with the configured cut-offs; when frozen, load the frozen file instead.
+
+    The other gap measure is always run as a sensitivity check
+    (core.category_types_gap_sensitivity): the primary measure is the median over
+    all gaps, the sensitivity measure the median of each shopper's median gap.
+    """
     types = ctx.cfg["category_types"]
-    cutoffs = ("replenishable_min_repeat_share", "replenishable_min_same_product_share", "durable_max_repeat_share")
+    cutoffs = ("replenishable_min_repeat_share", "replenishable_min_same_product_share", "infrequent_max_repeat_share")
     missing = [c for c in cutoffs if types.get(c) is None]
     if missing:
         raise StageError(f"category_types cut-offs not set: {', '.join(missing)}")
     if types["gap_measure"] not in GAP_COLUMNS:
         raise StageError(f"category_types.gap_measure must be one of {sorted(GAP_COLUMNS)}")
-    run_sql_file(ctx.con, resolve_path(ctx.cfg, "sql_dir") / "13_category_types.sql", {
-        "gap_column": GAP_COLUMNS[types["gap_measure"]],
-        "seasonal_min_index": str(float(types["seasonal_min_panel_adjusted_holiday_index"])),
-        "replenishable_min_repeat_share": str(float(types["replenishable_min_repeat_share"])),
-        "replenishable_max_gap_days": str(float(types["replenishable_max_median_gap_days"])),
-        "replenishable_min_same_product_share": str(float(types["replenishable_min_same_product_share"])),
-        "durable_min_gap_days": str(float(types["durable_min_median_gap_days"])),
-        "durable_max_repeat_share": str(float(types["durable_max_repeat_share"])),
-        "always_other": "(" + ", ".join(sql_literal(c) for c in types.get("always_other") or ["__none__"]) + ")",
-        "min_shoppers": str(int(types["min_shoppers"])),
-        "data_end": types["data_end"].isoformat(),
-    })
-    if types["frozen"]:
-        if not FROZEN_TYPOLOGY_PATH.is_file():
-            raise StageError(f"category_types.frozen is true but {_display(FROZEN_TYPOLOGY_PATH)} does not exist")
-        ctx.con.execute("ALTER TABLE core.category_types RENAME TO category_types_recomputed")
-        ctx.con.execute(
-            f"CREATE OR REPLACE TABLE core.category_types AS SELECT category, category_type, type_basis "
-            f"FROM read_csv('{FROZEN_TYPOLOGY_PATH.as_posix()}', header = true, all_varchar = true)"
-        )
-        ctx.log(f"  typology: frozen file {_display(FROZEN_TYPOLOGY_PATH)}")
+    sql_file = resolve_path(ctx.cfg, "sql_dir") / "13_category_types.sql"
+    ctx.con.execute("DROP TABLE IF EXISTS core.category_types_gap_sensitivity")
+    ctx.con.execute("DROP TABLE IF EXISTS core.category_types_recomputed")
+    run_sql_file(ctx.con, sql_file, _type_sql_params(types, SENSITIVITY_GAP_MEASURE[types["gap_measure"]]))
+    ctx.con.execute("ALTER TABLE core.category_types RENAME TO category_types_gap_sensitivity")
+    run_sql_file(ctx.con, sql_file, _type_sql_params(types, types["gap_measure"]))
+    # The frozen file was built from the real data, so it applies to real runs only;
+    # fixture runs exercise the rules on synthetic data instead.
+    if types["frozen"] and ctx.is_real:
+        load_frozen_typology(ctx, frozen_typology_path())
     counts = ctx.con.execute(
         "SELECT category_type, COUNT(*) FROM core.category_types GROUP BY 1 ORDER BY 1"
     ).fetchall()
     ctx.log("  typology: " + ", ".join(f"{t} {n:,}" for t, n in counts))
+    changed = _scalar(ctx, "SELECT COUNT(*) FROM core.category_types AS t JOIN core.category_types_gap_sensitivity AS g "
+                           "USING (category) WHERE t.category_type <> g.category_type")
+    ctx.log(f"  gap-measure sensitivity: {changed:,} categories change type")
+
+
+def frozen_typology_path() -> Path:
+    return FROZEN_TYPOLOGY_PATH
+
+
+def load_frozen_typology(ctx: StageContext, path: Path) -> None:
+    """Replace the computed typology with the frozen file; keep the computation for the check."""
+    if not path.is_file():
+        raise StageError(f"category_types.frozen is true but {_display(path)} does not exist")
+    ctx.con.execute("ALTER TABLE core.category_types RENAME TO category_types_recomputed")
+    ctx.con.execute(
+        f"CREATE OR REPLACE TABLE core.category_types AS SELECT category, category_type, type_basis "
+        f"FROM read_csv('{path.as_posix()}', header = true, all_varchar = true)"
+    )
+    ctx.log(f"  typology: frozen file {_display(path)}")
 
 
 def load_department_rules(cfg: dict[str, Any]) -> dict[str, Any]:
@@ -410,7 +445,8 @@ def write_review_files(ctx: StageContext) -> None:
     )
     ctx.con.execute(
         f"""COPY (
-            SELECT t.category, t.category_type, t.type_basis, d.is_panel, m.shoppers, m.repeat_shoppers,
+            SELECT t.category, t.category_type, t.type_basis, g.category_type AS category_type_per_shopper_gap,
+                   d.is_panel, m.shoppers, m.repeat_shoppers,
                    ROUND(m.repeat_share, 4) AS repeat_share, m.median_gap_interval, m.median_gap_customer,
                    ROUND(m.same_product_share, 4) AS same_product_share,
                    ROUND(m.holiday_index_raw, 4) AS holiday_index_raw,
@@ -418,6 +454,7 @@ def write_review_files(ctx: StageContext) -> None:
                    '{label}' AS source_copy
             FROM core.category_types AS t
             JOIN core.dim_category AS d USING (category)
+            LEFT JOIN core.category_types_gap_sensitivity AS g USING (category)
             LEFT JOIN core.category_type_metrics AS m USING (category)
             ORDER BY t.category_type, m.shoppers DESC NULLS LAST
         ) TO '{TYPOLOGY_PROPOSAL_PATH.as_posix()}' (HEADER)"""
@@ -477,9 +514,25 @@ def render_framework_report(ctx: StageContext, checks: list[tuple[str, bool, str
         [run],
     ).fetchall()
     add(_table(["Delivered label", "Labels", "Records moved", "Spending moved", "From panel categories"], [
-        ["another gift-card label" if g else "a non-gift-card label (mislabelled)", _n(k), _n(r), f"${s:,.2f}", _n(p)]
+        ["another gift-card label" if g else "a non-gift-card label", _n(k), _n(r), f"${s:,.2f}", _n(p)]
         for g, k, r, s, p in moved
     ]))
+    store, amazon, total = con.execute(
+        f"""SELECT COUNT(*) FILTER (WHERE regexp_matches(LOWER(p.title), '{STORE_CARD_PATTERN}')),
+                   COUNT(*) FILTER (WHERE NOT regexp_matches(LOWER(p.title), '{STORE_CARD_PATTERN}')
+                                    AND regexp_matches(LOWER(p.title), 'amazon')),
+                   COUNT(*)
+            FROM core.fact_purchases AS f JOIN stg.purchases AS p USING (source_row)
+            WHERE f.category IS DISTINCT FROM f.source_category
+              AND f.source_category NOT IN {sql_params(cfg)['gift_card_categories']}"""
+    ).fetchone()
+    video = _scalar(ctx, "SELECT COALESCE(SUM(records), 0) FROM meta.gift_card_relabel WHERE run_id = ? "
+                         "AND source_category = 'DOWNLOADABLE_VIDEO_GAME'", [run])
+    add(f"\nWhat the {_n(total)} records under non-gift-card labels are (by title): {_n(store)} third-party app- and "
+        f"game-store cards (Xbox, Nintendo, PlayStation, Roblox, Riot, Blizzard, Apple, Google Play), of which {_n(video)} "
+        "are filed by Amazon under DOWNLOADABLE_VIDEO_GAME: stored value, not mislabels; "
+        f"{_n(amazon)} Amazon gift cards and {_n(total - store - amazon)} other brands' gift cards under unrelated labels "
+        "(books, greeting cards, earrings and similar), which are mislabels.")
     unlabelled = _scalar(ctx, "SELECT COUNT(*) FROM core.fact_purchases WHERE is_gift_card_candidate AND source_category IS NULL")
     add(f"\nGift-card candidates without any delivered label stay uncategorized (no imputation): {_n(unlabelled)} records.\n")
     top = con.execute(
@@ -505,18 +558,27 @@ def render_framework_report(ctx: StageContext, checks: list[tuple[str, bool, str
     ]))
     add("")
 
-    add("## 4. Category typology (proposal; not yet frozen)\n" if not types["frozen"] else "## 4. Category typology (frozen)\n")
+    add("## 4. Category typology (proposal; not yet frozen)\n" if not types["frozen"] else
+        "## 4. Category typology (frozen)\n")
     add(f"Measures use purchases up to {types['data_end']} only. Holiday index: seasons "
         f"{', '.join(map(str, types['holiday_seasons']))}, divided by the same index pooled over a reference panel built from "
         f"{', '.join(map(str, types['reference_panel_years']))}, so no November 2021 or later purchase is used. "
-        f"Gap: {'median over all gaps between consecutive purchase-days' if types['gap_measure'] == 'interval' else 'median of shoppers medians'}. "
-        f"Categories with fewer than {types['min_shoppers']} shoppers by {types['data_end']} are \"other\".\n")
+        f"Categories with fewer than {types['min_shoppers']} shoppers by {types['data_end']} are \"other\". "
+        "Type names (decision D-039): **holiday-seasonal** detects a November–December peak only; **infrequent** means "
+        "rarely repurchased, which includes long-cycle consumables such as water filters.\n")
     add("Rules, applied in order (amendment A1):\n")
-    add(f"1. **Seasonal:** panel-adjusted holiday index ≥ {types['seasonal_min_panel_adjusted_holiday_index']}.")
+    add(f"1. **Holiday-seasonal:** panel-adjusted holiday index ≥ {types['holiday_seasonal_min_panel_adjusted_holiday_index']}.")
     add(f"2. **Replenishable:** repeat share ≥ {types['replenishable_min_repeat_share']}, median gap ≤ "
         f"{types['replenishable_max_median_gap_days']} days and same-product share of repeats ≥ {types['replenishable_min_same_product_share']}.")
-    add(f"3. **Durable:** median gap > {types['durable_min_median_gap_days']} days or repeat share ≤ {types['durable_max_repeat_share']}.")
+    add(f"3. **Infrequent:** median gap > {types['infrequent_min_median_gap_days']} days or repeat share ≤ {types['infrequent_max_repeat_share']}.")
     add(f"4. **Other:** everything else; also {', '.join(types.get('always_other') or []) or 'none'} (fixed in config).\n")
+    primary = "median over all gaps" if types["gap_measure"] == "interval" else "median of each shopper's median gap"
+    add(f"**Gap measure: {primary}.** Every gap between consecutive purchase-days counts once, so the measure describes "
+        "the typical interval in the category's purchase stream, which is what a replenishment policy acts on. It leans "
+        "toward heavy buyers, who contribute many short gaps. The per-shopper median (each repeat shopper's median gap, "
+        "then the median across shoppers) weights every shopper equally and is run as a sensitivity check below. With the "
+        "pooled measure the four replenishable categories named in the specification qualify; with the per-shopper "
+        "median, skin moisturizer would not.\n")
     counts = con.execute(
         "SELECT category_type, COUNT(*), COUNT(*) FILTER (WHERE is_panel), SUM(valid_records), SUM(spending) "
         "FROM core.dim_category GROUP BY 1"
@@ -534,16 +596,57 @@ def render_framework_report(ctx: StageContext, checks: list[tuple[str, bool, str
     add(_table(["Type", "Assigned by", "Categories", "Panel categories"], [
         [t, b, _n(n), _n(p)] for t, b, n, p in sorted(basis, key=lambda r: (order[r[0]], -r[2]))
     ], "llrr"))
+
+    add("\n### Sanity checks\n")
+    sanity = ["PET_FOOD", "COFFEE", "CALENDAR", "HEADPHONES"]
+    rows = con.execute(
+        f"SELECT d.category, d.category_type, d.type_basis, m.repeat_share, m.median_gap_interval, m.median_gap_customer, "
+        f"m.same_product_share, m.holiday_index_panel_adjusted FROM core.dim_category AS d "
+        f"LEFT JOIN core.category_type_metrics AS m USING (category) "
+        f"WHERE d.category IN ({', '.join(sql_literal(c) for c in sanity)})"
+    ).fetchall()
+    by_name = {r[0]: r for r in rows}
+    f2 = lambda x: "–" if x is None else f"{x:.2f}"  # noqa: E731
+    f0 = lambda x: "–" if x is None else f"{x:g}"  # noqa: E731
+    add(_table(["Category", "Type", "Why", "Repeat share", "Gap (all gaps)", "Gap (per shopper)", "Same-product share",
+                "Adjusted holiday index"], [
+        [c, by_name[c][1], by_name[c][2], f2(by_name[c][3]), f0(by_name[c][4]), f0(by_name[c][5]), f2(by_name[c][6]),
+         f2(by_name[c][7])] for c in sanity if c in by_name
+    ], "lllrrrrr"))
+
+    add("\n### Sensitivity: per-shopper median gap\n")
+    moves = con.execute(
+        "SELECT t.category_type, g.category_type, COUNT(*), COUNT(*) FILTER (WHERE d.is_panel) "
+        "FROM core.category_types AS t JOIN core.category_types_gap_sensitivity AS g USING (category) "
+        "JOIN core.dim_category AS d USING (category) WHERE t.category_type <> g.category_type GROUP BY 1, 2 ORDER BY 3 DESC"
+    ).fetchall()
+    moved_total = sum(m[2] for m in moves)
+    touches_holiday = any("holiday-seasonal" in (m[0], m[1]) for m in moves)
+    add(f"Re-running the rules with the per-shopper median moves {_n(moved_total)} categories "
+        f"({_n(sum(m[3] for m in moves))} of them in the panel). "
+        + ("Holiday-seasonal categories are unaffected, because that rule does not use the gap.\n"
+           if not touches_holiday else "Some moves involve holiday-seasonal categories.\n"))
+    add(_table(["Type with all gaps (frozen)", "Type with per-shopper median", "Categories", "Panel categories"],
+               [[a, b, _n(n), _n(p)] for a, b, n, p in moves], "llrr"))
+    featured_moves = con.execute(
+        "SELECT d.category, d.featured_role, t.category_type, g.category_type FROM core.dim_category AS d "
+        "JOIN core.category_types AS t USING (category) JOIN core.category_types_gap_sensitivity AS g USING (category) "
+        "WHERE d.is_featured AND t.category_type <> g.category_type ORDER BY 1"
+    ).fetchall()
+    add("\nFeatured categories that change type: " + (
+        "; ".join(f"{c} ({r}): {a} → {b}" for c, r, a, b in featured_moves) or "none") + ".\n")
+
     examples = con.execute(
         "SELECT category_type, LIST(category ORDER BY shoppers DESC)[1:8] FROM core.dim_category "
         "WHERE is_panel GROUP BY 1"
     ).fetchall()
-    add("\nLargest panel categories of each type:\n")
+    add("Largest panel categories of each type:\n")
     for t, cats in sorted(examples, key=lambda e: order[e[0]]):
         add(f"- **{t}:** {', '.join(cats)}")
-    add(f"\nFull measures for every category: [category_typology_proposed.csv](category_typology_proposed.csv).\n")
+    add(f"\nFull measures for every category: [category_typology.csv](category_typology.csv). "
+        f"Frozen assignment: `data/reference/category_typology_frozen.csv`.\n")
 
-    add("## 5. Departments (draft for review)\n")
+    add("## 5. Departments (working draft; owner review during Phase 4)\n")
     deps = con.execute(
         "SELECT department, COUNT(*), COUNT(*) FILTER (WHERE is_panel), SUM(valid_records), SUM(spending) "
         "FROM core.dim_category GROUP BY 1 ORDER BY SUM(spending) DESC"
@@ -552,9 +655,10 @@ def render_framework_report(ctx: StageContext, checks: list[tuple[str, bool, str
         [d, _n(n), _n(p), _n(r), _pct(s, total_spend)] for d, n, p, r, s in deps
     ]))
     add("\nEvery category with its department and the rule that placed it: "
-        "[department_mapping_draft.csv](department_mapping_draft.csv). Rules: `data/reference/department_rules.yaml`.\n")
+        "[department_mapping_draft.csv](department_mapping_draft.csv); one-page summary with the uncertain panel categories: "
+        "[department_summary.md](department_summary.md). Rules: `data/reference/department_rules.yaml`.\n")
 
-    add("## 6. Featured categories (proposal)\n")
+    add("## 6. Featured categories\n")
     featured = con.execute(
         "SELECT featured_role, category, category_type, department, shoppers FROM core.dim_category "
         "WHERE is_featured ORDER BY featured_role, shoppers DESC"
@@ -568,4 +672,45 @@ def render_framework_report(ctx: StageContext, checks: list[tuple[str, bool, str
     core = con.execute("SELECT check_name, passed, detail FROM meta.core_checks WHERE run_id = ? ORDER BY check_name", [run]).fetchall()
     add(_table(["Check", "Result", "Detail"], [[n, "pass" if p else "**FAIL**", d] for n, p, d in core], "lll"))
     add("")
+    return "\n".join(out)
+
+
+def render_department_summary(ctx: StageContext) -> str:
+    """One-page summary of the working department mapping, for the owner's review."""
+    con = ctx.con
+    rules = load_department_rules(ctx.cfg)
+    total = float(_scalar(ctx, "SELECT SUM(spending) FROM core.dim_category"))
+    rows = con.execute(
+        """
+        SELECT department, COUNT(*), COUNT(*) FILTER (WHERE is_panel), SUM(spending),
+               LIST(category ORDER BY spending DESC)[1:5]
+        FROM core.dim_category GROUP BY department ORDER BY SUM(spending) DESC
+        """
+    ).fetchall()
+    out = [
+        "# Department mapping: one-page summary (working draft)\n",
+        f"> **{source_label(ctx.cfg)}** Analysis category labels (gift cards under one category, D-035). "
+        "Spending share = share of labelled spending (uncategorized purchases excluded). For review during Phase 4; "
+        "rules in `data/reference/department_rules.yaml`, every category in "
+        "[department_mapping_draft.csv](department_mapping_draft.csv).\n",
+        _table(["Department", "Categories", "Panel", "Spending share", "Five largest categories (by spending)"], [
+            [d, _n(n), _n(p), _pct(s, total, 1), ", ".join(c)] for d, n, p, s, c in rows
+        ], "lrrrl"),
+        "",
+        "## Panel categories I am least sure about\n",
+    ]
+    flags = rules.get("review_flags") or {}
+    flagged = con.execute(
+        f"SELECT category, department, spending FROM core.dim_category WHERE is_panel AND category IN "
+        f"({', '.join(sql_literal(c) for c in flags) or sql_literal('__none__')}) ORDER BY spending DESC"
+    ).fetchall()
+    out.append(_table(["Category", "Current department", "Alternative", "Why it is uncertain"], [
+        [c, d, flags[c]["alternative"], flags[c]["reason"]] for c, d, _ in flagged
+    ], "llll"))
+    unmapped = con.execute(
+        "SELECT COUNT(*), SUM(spending), COUNT(*) FILTER (WHERE is_panel) FROM core.dim_category WHERE department = ?",
+        [rules["unmapped_department"]],
+    ).fetchone()
+    out.append(f"\n\"{rules['unmapped_department']}\": {_n(unmapped[0])} small categories, {_pct(unmapped[1], total, 1)} "
+               f"of labelled spending, {_n(unmapped[2])} in the panel.\n")
     return "\n".join(out)

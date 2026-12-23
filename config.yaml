@@ -83,39 +83,42 @@ categories:                       # Phase 3
   # D-035: in category-level analyses every gift-card candidate that has a label
   # is counted under this category; the delivered label is kept as source_category.
   gift_card_analysis_category: GIFT_CARD
-  department_rules: data/reference/department_rules.yaml   # draft mapping for owner review
-  featured:                       # Phase 3 proposal for owner review; all are panel categories
+  department_rules: data/reference/department_rules.yaml   # working draft; owner review during Phase 4
+  featured:                       # approved 2026-12-23 (D-038); all are panel categories
     - {category: PET_FOOD, role: replenishment}
     - {category: COFFEE, role: replenishment}
     - {category: NUTRITIONAL_SUPPLEMENT, role: replenishment}
     - {category: SKIN_MOISTURIZER, role: replenishment}
     - {category: TOILET_PAPER, role: replenishment}
-    - {category: VACUUM_CLEANER, role: durable goods}
-    - {category: COFFEE_MAKER, role: durable goods}
-    - {category: MATTRESS, role: durable goods}
+    - {category: VACUUM_CLEANER, role: durable goods (infrequent type)}
+    - {category: COFFEE_MAKER, role: durable goods (infrequent type)}
+    - {category: MATTRESS, role: durable goods (infrequent type)}
     - {category: TOY_FIGURE, role: gifting}
     - {category: BOARD_GAME, role: gifting}
     - {category: GIFT_WRAP, role: gifting}
     - {category: CALENDAR, role: seasonality}
     - {category: HANGING_ORNAMENT, role: seasonality}
     - {category: SLIPPER, role: seasonality}
+    - {category: ABIS_BOOK, role: frequent varied purchases (other type)}
 
 category_types:                   # D-006 / A1; cut-offs set and frozen in Phase 3
-  assignment_order: [seasonal, replenishable, durable, other]
+  # Type names (D-039): holiday-seasonal = November-December peak; infrequent = rarely
+  # repurchased (includes long-cycle consumables such as water filters).
+  assignment_order: [holiday-seasonal, replenishable, infrequent, other]
   data_end: 2021-10-31            # every typology measure uses purchases up to this date only
   min_shoppers: 100               # categories with fewer shoppers by data_end are "other" (insufficient history)
   min_repeat_shoppers: 30         # gap statistics need at least this many repeat shoppers
   holiday_seasons: [2018, 2019, 2020]          # complete years before data_end
   reference_panel_years: [2018, 2019, 2020]    # panel rules on complete years before data_end
-  gap_measure: interval           # median over all gaps (interval-weighted); "customer" = median of shoppers' medians
-  seasonal_min_panel_adjusted_holiday_index: 1.5
+  gap_measure: interval           # median over all gaps (D-037); "customer" (median of shoppers' medians) is the sensitivity check
+  holiday_seasonal_min_panel_adjusted_holiday_index: 1.5
   replenishable_max_median_gap_days: 90
-  replenishable_min_repeat_share: 0.40              # proposed Phase 3; awaiting sign-off
-  replenishable_min_same_product_share: 0.25        # proposed Phase 3; repeats before Nov 2021 only
-  durable_min_median_gap_days: 180                  # durable if the median gap is longer than this
-  durable_max_repeat_share: 0.20                    # ... or if at most this share of shoppers repeat
+  replenishable_min_repeat_share: 0.40              # approved 2026-12-23 (D-037)
+  replenishable_min_same_product_share: 0.25        # approved; repeats before Nov 2021 only
+  infrequent_min_median_gap_days: 180               # infrequent if the median gap is longer than this
+  infrequent_max_repeat_share: 0.20                 # ... or if at most this share of shoppers repeat
   always_other: [GIFT_CARD]                         # stored value, not merchandise (proposed, D-035)
-  frozen: false                                     # true after sign-off: the frozen file is used, never recomputed
+  frozen: true                                      # frozen 2026-12-23 after sign-off (D-037); the frozen file is used
 
 modeling:
   train_snapshot: 2019-10-31

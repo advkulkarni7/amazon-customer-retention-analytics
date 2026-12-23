@@ -52,7 +52,7 @@ def test_model_snapshots_are_chronological(cfg):
 
 def test_category_type_order_follows_amendment_a1(cfg):
     assert cfg["category_types"]["assignment_order"] == CATEGORY_TYPE_ORDER
-    assert CATEGORY_TYPE_ORDER == ["seasonal", "replenishable", "durable", "other"]
+    assert CATEGORY_TYPE_ORDER == ["holiday-seasonal", "replenishable", "infrequent", "other"]  # D-039 names
 
 
 def test_personal_rhythm_minimum_follows_amendment_a2(cfg):
@@ -62,7 +62,7 @@ def test_personal_rhythm_minimum_follows_amendment_a2(cfg):
 
 def test_validation_rejects_wrong_category_order(cfg):
     broken = copy.deepcopy(cfg)
-    broken["category_types"]["assignment_order"] = ["replenishable", "seasonal", "durable", "other"]
+    broken["category_types"]["assignment_order"] = ["replenishable", "holiday-seasonal", "infrequent", "other"]
     with pytest.raises(ConfigError):
         validate_config(broken)
 

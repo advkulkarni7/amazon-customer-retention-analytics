@@ -37,7 +37,8 @@ REQUIRED_SECTIONS = (
 )
 
 # Amendment A1: category types are mutually exclusive, assigned in this order.
-CATEGORY_TYPE_ORDER = ["seasonal", "replenishable", "durable", "other"]
+# Names as revised by the owner 2026-12-23 (D-039).
+CATEGORY_TYPE_ORDER = ["holiday-seasonal", "replenishable", "infrequent", "other"]
 
 # Amendment A8: the only survey fields that may be loaded beyond the key.
 APPROVED_SURVEY_FIELDS = {

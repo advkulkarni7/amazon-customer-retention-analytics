@@ -39,7 +39,7 @@ Tables in `database/amazon_analytics.duckdb` (local only, never committed), laye
 
 ### core.dim_category
 - **Grain:** one named analysis category. **Key:** `category`. **Relationship:** `department_id` → `core.dim_department`.
-- **Columns:** `category`, `department_id`, `department`, `department_rule` (rule that placed it; draft mapping), `category_type` (seasonal / replenishable / durable / other; decision D-006, amendment A1), `type_basis`, `is_panel` (panel on analysis labels), `is_featured`, `featured_role`, `is_gift_card_category`, `first_purchase_date`, `last_purchase_date`, `valid_records`, `spending`, `shoppers` (distinct accounts over the window; do not add across categories).
+- **Columns:** `category`, `department_id`, `department`, `department_rule` (rule that placed it; draft mapping), `category_type` (holiday-seasonal / replenishable / infrequent / other; decision D-006, amendment A1, names D-039; frozen), `type_basis`, `is_panel` (panel on analysis labels), `is_featured`, `featured_role`, `is_gift_card_category`, `first_purchase_date`, `last_purchase_date`, `valid_records`, `spending`, `shoppers` (distinct accounts over the window; do not add across categories).
 
 ### core.dim_department
 - **Grain:** one department (draft mapping for owner review). **Key:** `department_id`.
@@ -81,11 +81,15 @@ Tables in `database/amazon_analytics.duckdb` (local only, never committed), laye
 - **Columns:** `category`, `shoppers`, `repeat_shoppers`, `repeat_share`, `median_gap_customer`, `median_gap_interval`, `repeat_days_with_product`, `same_product_share`, `holiday_purchase_days`, `other_purchase_days`, `holiday_index_raw`, `holiday_index_panel_adjusted`, `reference_panel_holiday_index`, `in_reference_panel`.
 
 ### core.category_types
-- **Grain:** one named analysis category. **Key:** `category`. Proposal until frozen; once `category_types.frozen` is true it is loaded from `data/reference/category_typology_frozen.csv`.
+- **Grain:** one named analysis category. **Key:** `category`. Frozen 2026-12-23: loaded from `data/reference/category_typology_frozen.csv` (`category_types.frozen: true`); the pipeline also recomputes it (`core.category_types_recomputed`) and fails if the two differ.
+- **Columns:** `category`, `category_type`, `type_basis`.
+
+### core.category_types_gap_sensitivity
+- **Grain:** one named analysis category. **Key:** `category`. The same rules with the other gap measure (the per-shopper median gap when the primary measure is the median over all gaps); a sensitivity check only, never used downstream.
 - **Columns:** `category`, `category_type`, `type_basis`.
 
 ### core.category_departments
-- **Grain:** one named analysis category. **Key:** `category`. Draft mapping from `data/reference/department_rules.yaml`.
+- **Grain:** one named analysis category. **Key:** `category`. Working draft from `data/reference/department_rules.yaml` (owner review during Phase 4).
 - **Columns:** `category`, `department`, `department_rule`.
 
 ## Meta layer

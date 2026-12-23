@@ -1,0 +1,1864 @@
+category,category_type,type_basis,frozen_on,data_end,gap_measure,analysis_source
+3D_GLASSES,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+3D_PRINTER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+3D_PRINTING_PEN,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ABDOMINAL_EXERCISER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+ABIS_APPAREL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ABIS_BABY_PRODUCT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ABIS_BEAUTY,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ABIS_BOOK,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+ABIS_DOWNLOADABLE_SOFTWARE,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+ABIS_DRUGSTORE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ABIS_DVD,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+ABIS_EBOOKS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ABIS_ELECTRONICS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ABIS_HOME,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ABIS_HOME_IMPROVEMENT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ABIS_KITCHEN,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ABIS_LAWN_AND_GARDEN,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ABIS_MUSIC,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+ABIS_OFFICE_PRODUCT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ABIS_PC,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ABIS_PET_PRODUCTS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ABIS_SPORTS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ABIS_TOY,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ABIS_VIDEO,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ABIS_VIDEO_GAMES,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ABIS_WIRELESS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ABRASIVES,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+ABRASIVE_BRUSH,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ABRASIVE_DISCS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ABRASIVE_SHEETS,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+ABRASIVE_WHEELS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ACCELERATION_SENSOR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ACCESSORY,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+ACCESSORY_OR_PART_OR_SUPPLY,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+ADHESIVES_AND_SEALANTS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ADHESIVE_TAPES,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+ADULT_COSTUME,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ADVENT_CALENDAR,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+AGILITY_LADDER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+AGRICULTURAL_SUPPLIES,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+AIMING_SCOPE_SIGHT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+AIR_COMPRESSOR,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+AIR_CONDITIONER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+AIR_COOLER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+AIR_FRYER,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+AIR_GUN,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+AIR_GUN_PROJECTILE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+AIR_MATTRESS,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+AIR_PUMP,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+AIR_PURIFIER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+ALARM,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+ALCOHOLIC_BEVERAGE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+AMAZON_BOOK_READER,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+AMAZON_BOOK_READER_ACCESSORY,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+AMAZON_DEVICE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+AMAZON_TABLET,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+AMAZON_TABLET_ACCESSORY,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+ANCHOR_STAKE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+ANIMAL_CAGE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+ANIMAL_CARRIER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+ANIMAL_COLLAR,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+ANIMAL_FUR_CLEANER_CONDITIONER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+ANIMAL_HARNESS,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+ANIMAL_INCONTINENCE_PROTECTOR,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+ANIMAL_LITTER,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+ANIMAL_MEDICATION,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ANIMAL_MUZZLE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ANIMAL_NUTRITIONAL_SUPPLEMENT,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+ANIMAL_PERCH,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ANIMAL_RECOVERY_COLLAR_CONE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+ANIMAL_SHELTER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+ANIMAL_STAIR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ANIMAL_VITAMIN,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ANIMAL_WATER_DISPENSER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+ANTENNA,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+ANTI_FATIGUE_FLOOR_MAT,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+ANTI_SLIP_BATHTUB_SHOWER_MAT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+APPAREL,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+APPAREL_BELT,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+APPAREL_GLOVES,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+APPAREL_HEAD_NECK_COVERING,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+APPAREL_PIN,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+APPENDAGE_WARMER,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+APPLIANCE_ACCESSORY,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+APRON,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+AQUARIUM_POND_WATER_TREATMENT,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+AREA_DEODORIZER,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+ARM_SLEEVE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+AROMA_DIFFUSER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+ART,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ARTIFICIAL_PLANT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+ARTIFICIAL_SNOW,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ARTIFICIAL_TREE,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+ART_AND_CRAFT_SUPPLY,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+ART_CRAFT_KIT,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+ART_EASEL,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+ART_MEDIA_PAPER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+ART_SUPPLIES,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+ASHTRAY,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ASTRINGENT_SUBSTANCE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+AUDIO_CD_PLAYER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+AUDIO_MIDI_CONTROLLER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+AUDIO_MIDI_INTERFACE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+AUDIO_MIXING_CONSOLE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+AUDIO_OR_VIDEO,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+AUDIO_POWER_AMPLIFIER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+AUTOMOTIVE_HELMET,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+AUTO_ACCESSORY,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+AUTO_BATTERY,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+AUTO_CHEMICAL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+AUTO_KEY_SHELL,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+AUTO_OIL,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+AUTO_PART,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+AV_FURNITURE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+AV_RECEIVER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+AV_SIGNAL_SWITCH,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+AWNING,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+AXE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+Apparel,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BABY_BATHTUB,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BABY_BOTTLE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+BABY_CARRIER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+BABY_COSTUME,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BABY_FOOD,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BABY_FORMULA,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BABY_JUMPER_WALKER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BABY_PRODUCT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+BABY_RATTLE,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+BABY_SEAT,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+BACKDROP,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+BACKPACK,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+BADGE_HOLDER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+BAG,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BAKEWARE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BAKEWARE_SET,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BAKING_CHOCOLATE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+BAKING_CUP,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+BAKING_MAT,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+BAKING_MIX,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+BAKING_PAN,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+BAKING_PAPER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+BAKING_STONE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BALANCE_BOARD,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+BALLOON,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+BALL_LAUNCHER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BANNER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+BARBECUE_GRILL,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+BARBECUE_TOOL_SET,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BARBELL,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+BAR_CODE_READER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BAR_TOOL_SET,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+BASE_LAYER_APPAREL_SET,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BASKET,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+BASKETBALL_HOOP,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BASSINET,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BATHING_SPONGE,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+BATHROOM_CONTAINER_SET,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BATHTUB,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BATHTUB_SHOWER_MAT,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+BATHTUB_SHOWER_TRIM_KIT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BATHWATER_ADDITIVE,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+BATH_PILLOW,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BATH_SAFETY_SEATING,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BATH_TOY,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+BATTERY,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+BATTERY_CHARGER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+BATTERY_CHARGER_OR_TESTER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BEAN_BAG_CHAIR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BEARINGS_AND_BUSHINGS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BEAUTY,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+BED,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BEDDING_SET,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+BED_CURTAIN,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BED_FRAME,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+BED_LINEN,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BED_LINEN_SET,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+BED_RAIL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BED_SKIRT,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+BED_SLATS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BEER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BELTS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BENCH,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+BEVERAGE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BEVERAGE_DISPENSING_APPLIANCE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BEVERAGE_INSULATOR,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+BICYCLE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+BICYCLE_BASKET,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BICYCLE_BELL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BICYCLE_BRAKE_PAD,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BICYCLE_CARGO_RACK,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BICYCLE_DERAILLEUR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BICYCLE_LIGHT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+BICYCLE_PEDAL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BICYCLE_SEAT,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+BICYCLE_SEATPOST,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BICYCLE_TRAILER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BICYCLE_TRAINER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BINDER_DIVIDER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+BINOCULAR,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+BIOMETRIC_MONITOR,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+BIRDBATH,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BISS,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+BLADED_FOOD_PEELER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+BLANKET,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+BLANK_BOOK,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+BLANK_MEDIA,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BLANK_STORAGE_MEDIA,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BLAZER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BLEACH,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BLOOD_LANCET,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BLOOD_OXYGEN_MONITOR,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+BLOOD_PRESSURE_MONITOR,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+BLOUSE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BLOWER_INFLATED_DECORATION,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BLOWTORCH,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+BLUE_LIGHT_BLOCKING_EYEGLASSES,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+BOARD_GAME,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+BODYSTOCKING,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BODY_CARE_PRODUCT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BODY_DEODORANT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+BODY_LUBRICANT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+BODY_PAINT,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+BODY_POSITIONER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+BODY_STRAP,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+BOLTS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BONDING_ADHESIVES,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+BOOK,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BOOKEND,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+BOOKMARK,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+BOOKSHELF_OR_MICRO_STEREO_SYS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BOOKS_1973_AND_LATER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BOOK_COVER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BOOK_DOCUMENT_STAND,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+BOOT,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+BOTTLE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+BOTTLE_NIPPLE,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+BOTTLE_OPENER,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+BOTTLE_RACK,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BOTTLE_STOPPER,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+BOXING_GLOVE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BOX_SPRING,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BRA,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+BRACELET,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+BRAKE_KIT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BRAKE_ROTOR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BRASS_AND_WOODWIND_INSTRUMENTS,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+BRA_UNDERWEAR_SET,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+BREAD,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+BREAD_MAKING_MACHINE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BREAKFAST_CEREAL,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+BREAST_PETAL,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+BREAST_PUMP,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+BROOM,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+BUBBLE_MAKER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+BUCKET,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+BUCKLE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BUILDING_MATERIAL,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+BULLION,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+BUNGEE_CORD,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+BUTTER_DISH,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+Blu-ray,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CABINET,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+CABLE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CABLE_ASSEMBLY,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CABLE_OR_ADAPTER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+CABLE_TIE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+CADDY,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+CAKE,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+CAKE_TOPPER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+CALCULATOR,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+CALENDAR,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+CALISTHENICS_STAND,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CAMCORDER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+CAMERA,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CAMERA_BAGS_AND_CASES,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CAMERA_CLEANER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+CAMERA_CONTINUOUS_LIGHT,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+CAMERA_DIGITAL,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+CAMERA_ENCLOSURE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CAMERA_FILM,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+CAMERA_FLASH,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CAMERA_LENSES,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+CAMERA_LENS_ACCESSORY,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CAMERA_LENS_FILTERS,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+CAMERA_OTHER_ACCESSORIES,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+CAMERA_POWER_SUPPLY,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CAMERA_PRIVACY_COVER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CAMERA_STAGE_LIGHTING_FILTER_DIFFUSER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CAMERA_STAGE_LIGHTING_MODIFIER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+CAMERA_SUPPORT,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+CAMERA_TRIPOD,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+CAMPING_EQUIPMENT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CANDLE,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+CANDLE_HOLDER,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+CANDY,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+CANNED_AIR,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+CAN_OPENER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+CAPACITOR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CAPO,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+CARABINER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+CARBURETOR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CARD_DOCUMENT_SLEEVE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+CARD_SHUFFLER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CARD_STOCK,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+CARGO_NET,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CARGO_STRAP,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+CARPETING,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CARPET_UPHOLSTERY_CLEANING_MACHINE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+CARRIER_BAG_CASE,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+CARRYING_CASE_OR_BAG,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CAR_ALARM,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CAR_AUDIO_OR_THEATER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CAR_ELECTRONICS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CASSEROLES,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+CAULKS,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+CELLULAR_PHONE,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+CELLULAR_PHONE_CASE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+CELL_PHONE_GRIP,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+CELL_PHONE_HOLSTER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+CEREAL,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+CE_ACCESSORY,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+CE_CARRYING_CASE_OR_BAG,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CHAFING_DISHES,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CHAINSAW,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CHAINSAW_CHAIN,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CHAIR,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+CHAIR_MAT,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+CHANGING_PAD,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CHANGING_PAD_COVER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CHANGING_TABLE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CHARGING_ADAPTER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+CHARM,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+CHEMICAL_TEST_STRIP,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+CHEWING_GUM,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+CHILDRENS_COSTUME,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CHISEL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CHOCOLATE_CANDY,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+CHOLI,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CHOPSTICK,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+CIGARETTE_CASE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CIGAR_CUTTER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CIRCUIT_BREAKER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CISTERN,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CLEANING_AGENT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+CLEANING_BRUSH,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+CLEANING_PRODUCT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CLEANING_WIPE_DISPENSER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CLIMBING_HOLD,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CLIMBING_PLANT_SUPPORT_STRUCTURE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CLINICAL_DIAGNOSTIC_TESTING_KIT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CLIPBOARD,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+CLOCK,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+CLOTHES_HANGER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+CLOTHES_PIN,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+CLOTHES_RACK,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+CLOTH_NAPKIN,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CLOTH_WRAP,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+COAT,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+COCKTAIL_MIX,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+COCKTAIL_SHAKER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+COFFEE,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+COFFEE_FILTER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+COFFEE_MAKER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+COIN_PURSE_POUCH,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+COLLAPSIBLE_PLAY_STRUCTURE,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+COLLECTIBLES,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+COLLECTIBLE_CARD,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+COLLECTIBLE_COINS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+COMMUNICATIONS_INTEGRATED_CIRCUIT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+COMPOST_BIN,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+COMPRESSION_SPRINGS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+COMPUTER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+COMPUTER_ADD_ON,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+COMPUTER_CHASSIS,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+COMPUTER_COMPONENT,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+COMPUTER_COOLING_DEVICE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+COMPUTER_DRIVE_OR_STORAGE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+COMPUTER_INPUT_DEVICE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+COMPUTER_INPUT_DEVICE_ACCESSORY,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+COMPUTER_PROCESSOR,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+COMPUTER_SPEAKER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+COMPUTER_VIDEO_GAME_CONTOLLER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CONCENTRATED_FLAVORING_SUBSTANCE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+CONDIMENT,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+CONDITIONER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+CONDOM,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+CONFETTI,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CONSOLE_VIDEO_GAMES,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+CONSUMER_ELECTRONICS,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+CONSUMER_SERVICES_SUBSCRIPTION,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CONTACT_LENSES,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CONTACT_LENS_CLEANER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+CONTAINER_LID,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+CONTROLLER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+COOKIE,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+COOKIE_CUTTER,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+COOKING_CONTAINER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+COOKING_OVEN,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+COOKING_POT,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+COOKTOP,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+COOKWARE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+COOKWARE_SET,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+COOLING_RACK,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+COORDINATED_OUTFIT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+CORD_MANAGEMENT_COVER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+CORD_ROPE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+CORE_PIT_REMOVER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CORRECTION_MATERIAL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CORRECTIVE_EYEGLASSES,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+CORSET,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+COSMETIC_BRUSH,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+COSMETIC_CASE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+COSMETIC_NAIL_SET,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+COSMETIC_POWDER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+COSMETIC_SPONGE,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+COSTUME,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+COSTUME_EYEWEAR,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+COSTUME_FACIAL_HAIR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+COSTUME_HEADWEAR,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+COSTUME_MASK,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+COSTUME_OUTFIT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+COTTON_PAD,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+COUNTERTOP_BURNER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+COUNTERTOP_FOOD_STEAMER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+COUNTERTOP_GRIDDLE_APPLIANCE,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+COUNTERTOP_OVEN,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+CRACKER,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+CRAFT_BEAD,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+CRAFT_EYE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CRAFT_HOOP_FRAME,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CRAFT_MOLD,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+CRAFT_WOOD,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+CRAFT_WRAPPING_TISSUE_PAPER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CRIB,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CRIMPING_PLIERS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CROCHET_HOOK,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+CUFF_LINK,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CULINARY_MUSHROOM,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CULINARY_SALT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+CUP_HOLDER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+CURTAIN,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+CURTAIN_FASTENER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+CURTAIN_SWAG_HOLDER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CUTICLE_PUSHER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CUTLERY,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CUTTING_BOARD,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+CUTTING_TOOLS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CYCLING_COMPUTER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CYCLING_EQUIPMENT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CYCLING_TIRE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+CYCLING_TIRE_TUBE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+CYCLING_WHEEL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DAILY_LIVING_AIDS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DAIRY_BASED_BUTTER,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+DAIRY_BASED_CHEESE,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+DAIRY_BASED_CREAM,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+DAIRY_BASED_DRINK,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+DAIRY_BASED_ICE_CREAM,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+DAIRY_BASED_PUDDING,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DAIRY_BASED_YOGURT,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+DARTBOARD,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DART_FLIGHT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DECORATIVE_CUTOUT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DECORATIVE_MAGNET,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+DECORATIVE_PILLOW_COVER,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+DECORATIVE_POM_POM,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DECORATIVE_RIBBON_TRIM,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+DECORATIVE_SIGNAGE,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+DEEP_FRYER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DEHUMIDIFIER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+DENTAL_FLOSS,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+DENT_REMOVAL_TOOL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DESK,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+DESK_PAD,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+DIETARY_SUPPLEMENTS,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+DIE_CUT_MACHINE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DIGITAL_DEVICE_11_ACCESSORY,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DIGITAL_DEVICE_12_ACCESSORY,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DIGITAL_DEVICE_19_ACCESSORY,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DIGITAL_DEVICE_21_ACCESSORY,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DIGITAL_DEVICE_3,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+DIGITAL_DEVICE_3_ACCESSORY,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+DIGITAL_DEVICE_4,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+DIGITAL_DEVICE_4_ACCESSORY,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+DIGITAL_DEVICE_5_ACCESSORY,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DIGITAL_DEVICE_7,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DIGITAL_DEVICE_ACCESSORY,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DIGITAL_PICTURE_FRAME,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DIGITAL_VIDEO_RECORDER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DIMENSIONAL_MEASUREMENT_CALIPER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DINNERWARE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DIP_SWITCH,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DISC_GRINDER_TOOL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DISHWARE_BOWL,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+DISHWARE_PLACE_SETTING,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+DISHWARE_PLATE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+DISHWASHER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DISHWASHER_DETERGENT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+DISH_DRYING_MAT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DISPLAY_ALBUM,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+DISPLAY_ENCLOSURE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DISPOSABLE_INCONTINENCE_SURFACE_PROTECTOR,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+DISPOSABLE_NAPKIN,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+DIVE_MASK,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DOLL_CLOTHING,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DONUT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DOOR,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+DOORSTOP,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+DOOR_CLOSER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DOUBLE_BOILERS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DOWNLOADABLE_AUDIO,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DOWNLOADABLE_SOFTWARE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DOWNLOADABLE_TV_SEASON,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DOWNLOADABLE_TV_SERIES,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DOWNLOADABLE_VIDEO_GAME,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+DRAFT_STOPPER,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+DRAIN_OPENER_SUBSTANCE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+DRAIN_STRAINER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+DRAWER_SLIDE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DRESS,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+DRESSER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+DRIED_PLANT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DRILL,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+DRILL_BITS,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+DRINKING_CUP,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+DRINKING_STRAW,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+DRINK_COASTER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+DRINK_FLAVORED,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+DRIP_IRRIGATION_KIT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DRYER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DRYING_RACK,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+DRY_SHAMPOO,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+DUFFEL_BAG,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+DUMBBELL,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+DUPATTA,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DUST_REMOVAL_TOOL,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+DUTCH_OVENS,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+DUVET_COVER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DVD,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DVD_PLAYER_OR_RECORDER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+DYE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+EARMUFF,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+EARPLUG,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+EARRING,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+EDIBLE_OIL_ANIMAL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+EDIBLE_OIL_VEGETABLE,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+EDUCATIONAL_SUPPLIES,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+EGG,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+ELASTIC_BAND,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+ELECTRICAL_DISTRIBUTION_BOARD,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ELECTRICAL_HOUSING,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ELECTRICAL_OUTLET,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+ELECTRICAL_PLUG,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+ELECTRICITY_GENERATOR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ELECTRIC_CIRCUIT_TESTING_DEVICE,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+ELECTRIC_FAN,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+ELECTRIC_FOOD_MILL_GRINDER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+ELECTRIC_HEATING_PAD,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+ELECTRIC_LANTERN,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+ELECTRIC_LIGHT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+ELECTRIC_MOTOR,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+ELECTRIC_SHAVER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+ELECTRIC_STIRRER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ELECTRIC_WATER_BOILER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+ELECTROMECHANICAL_GAUGE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+ELECTRONIC_ADAPTER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+ELECTRONIC_BOOK_READER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ELECTRONIC_CABLE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+ELECTRONIC_CIGARETTE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ELECTRONIC_CIGARETTE_LIQUID,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ELECTRONIC_COMPONENT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ELECTRONIC_COMPONENT_AMPLIFIER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ELECTRONIC_COMPONENT_FAN,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+ELECTRONIC_COMPONENT_LAMP_HOLDER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ELECTRONIC_COMPONENT_TERMINAL,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+ELECTRONIC_CONTROLLER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ELECTRONIC_DEVICE_COOLING_PAD,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+ELECTRONIC_DEVICE_DOCKING_STATION,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+ELECTRONIC_DEVICE_FACEPLATE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ELECTRONIC_DEVICE_SKIN,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+ELECTRONIC_FINDER,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+ELECTRONIC_KNOB,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ELECTRONIC_LEARNING_TOY,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+ELECTRONIC_SENSOR,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+ELECTRONIC_SIGNAL_CONVERTER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ELECTRONIC_SWITCH,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+ELECTRONIC_WIRE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+ELECTROSHOCK_WEAPON,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ELLIPTICAL_TRAINER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+END_MILLS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ENEMA_DOUCHE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ENGINE_AIR_FILTER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+ENGINE_COMPONENT_CAP,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+ENGINE_EXHAUST_PIPE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ENGINE_WATER_PUMP,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ENTERTAINMENT_MEMORABILIA,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ENVELOPE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+EPILATOR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ERASER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+ESSENTIAL_OIL,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+ETHNIC_WEAR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+EXERCISE_BAND,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+EXERCISE_BLOCK,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+EXERCISE_MACHINE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+EXERCISE_MAT,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+EXERCISE_STEP_PLATFORM,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+EXERCISE_STRAP,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+EXTRACT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+EYEBROW_COLOR,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+EYEGLASS_CASE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+EYEGLASS_FRAME,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+EYEGLASS_REPAIR_KIT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+EYELASH_CURLER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+EYELID_COLOR,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+EYEWEAR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+Electronics,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FABRIC,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+FABRIC_APPLIQUE_PATCH,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+FABRIC_SOFTENER,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+FACE_SHAPING_MAKEUP,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+FACE_SHIELD,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+FACIAL_STEAMER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FACIAL_TISSUE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+FACIAL_TISSUE_HOLDER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FALSE_EYELASH,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+FALSE_NAIL,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+FASHIONEARRING,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FASHIONNECKLACEBRACELETANKLET,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FASHIONOTHER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+FASHIONRING,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FASHION_JEWELRY,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FASTENER_DRIVE_BIT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+FAUCET,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+FAUCET_WATER_AERATOR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FENCE_PANEL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FERTILIZER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+FIDGET_TOY,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+FIDGET_TOY_SPINNER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FIGURINE,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+FILE_FOLDER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+FINEEARRING,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FINENECKLACEBRACELETANKLET,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FINEOTHER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FINERING,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FIREPLACE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FIRE_GRATE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FIRE_PIT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FIRE_SCREEN,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FIRST_AID_KIT,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+FISH,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+FISHING_EQUIPMENT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FISHING_HOOK,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+FISHING_LINE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FISHING_NET,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FISHING_REEL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FISHING_ROD,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FISHING_ROD_HOLDER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FISHING_ROD_REEL_COMBO,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FISHING_WEIGHT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FITNESS_BENCH,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FITNESS_EQUIPMENT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FITNESS_HOOP,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FITNESS_STEPPER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FITTED_SHEET,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+FIXED_RESISTOR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FLAME_WICK,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FLASHLIGHT,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+FLASH_CARD,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+FLASH_DRIVE,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+FLASH_MEMORY,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+FLASK,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FLATWARE,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+FLAT_SCREEN_DISPLAY_MOUNT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+FLAT_SHEET,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+FLAVORED_DRINK_CONCENTRATE,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+FLEXIBLE_COUPLINGS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FLEXIBLE_MAGNET,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FLOOR_COVER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FLOUR,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+FLOWERS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FOOD,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+FOOD_BIB,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+FOOD_BLENDER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+FOOD_COLORING,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FOOD_DEHYDRATOR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FOOD_GLITTER_SPRINKLE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FOOD_GRATER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+FOOD_MASHER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FOOD_MILL_GRINDER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FOOD_MIXER,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+FOOD_OR_BEVERAGE_ RMER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FOOD_OR_BEVERAGE_WARMER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FOOD_PREPARATION_MOLD,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+FOOD_PROCESSOR,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+FOOD_SCOOP,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+FOOD_SERVICE_SUPPLY,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+FOOD_SHAKER,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+FOOD_SLICER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+FOOD_SMOKER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FOOD_SPATULA,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+FOOD_STORAGE_BAG,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+FOOD_STORAGE_CONTAINER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+FOOD_STRAINER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+FOOD_WRAP,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+FOOTREST,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+FOOTWEAR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FOOTWEAR_CARE_KIT,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+FOOT_SCRAPER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+FORK,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+FOUNTAIN,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+FRAGRANCE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FREESTANDING_SHELTER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FREEZER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FRESH_CUT_FLOWERS_PLANTS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FRUIT,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+FRUIT_SNACK,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+FSN_DEVICES,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FUDGE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FUEL_FILTER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FUEL_INJECTOR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FUEL_LAMP,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FUEL_PUMP,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FUNNEL,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+FURNITURE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+FURNITURE_CART,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FURNITURE_COVER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+FURNITURE_EDGE_BUMPER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FURNITURE_FLOOR_PROTECTOR,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+FURNITURE_LEG,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FURNITURE_LINER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+FURNITURE_SLIDER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+FUSE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+GAMES,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+GAME_CALL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+GAME_DICE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+GAMING_EQUIPMENT_ENCLOSURE,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+GARBAGE_DISPOSAL_UNIT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+GARDEN_EDGING,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+GARDEN_SHEAR_SCISSORS,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+GARDEN_TOOL_SET,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+GARLAND,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+GARLIC_PRESS,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+GARMENT_PROTECTOR_COVER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+GARMENT_STEAMER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+GASKETS,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+GAS_SMOKE_FIRE_ALARM,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+GIFTS_AND_OCCASIONS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+GIFT_CARD,other,fixed as other in config (not merchandise),2026-12-23,2021-10-31,interval,kaggle
+GIFT_WRAP,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+GLITTER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+GLOBE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+GLOVES,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+GLUCOSE_METER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+GOLF_CART,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+GOLF_CLUB,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+GOLF_CLUB_BAG,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+GOLF_CLUB_COVER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+GOLF_PRACTICE_MAT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+GOURMET_FOOD,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+GPS_OR_NAVIGATION_ACCESSORY,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+GPS_OR_NAVIGATION_SYSTEM,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+GRAPHIC_TABLET,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+GRAVITY_BEVERAGE_DISPENSER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+GREASE_GUN,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+GREENHOUSE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+GREETING_CARD,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+GRIDDLE_PLATE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+GRILL_SMOKER_COVER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+GROCERY,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+GROMMETS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+GUILD_ACCESSORIES,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+GUILD_APPAREL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+GUILD_BABY,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+GUILD_BEAUTY_GROOMING,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+GUILD_HOME,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+GUILD_JEWELRY,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+GUILD_PET_SUPPLIES,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+GUILD_SHOES,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+GUILD_TOYS_AND_GAMES,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+GUITARS,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+GUITAR_EFFECT_DEVICE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+GUN_CLEANING_KIT,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+GUN_GRIP,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+GUN_HOLSTER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+GUN_RACK,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+GUN_SLING,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+GUN_SUPPORT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+Grocery,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HAIRBAND,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+HAIR_BRUSH,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+HAIR_CARE_AGENT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+HAIR_CARE_PRODUCT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HAIR_CLEANER_CONDITIONER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+HAIR_CLIP,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+HAIR_COLORING_AGENT,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+HAIR_COMB,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+HAIR_DRYER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+HAIR_EXTENSION,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+HAIR_IRON,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+HAIR_REMOVAL_AGENT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+HAIR_REMOVAL_AND_SHAVING_PRODUCT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HAIR_ROLLER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+HAIR_STYLING_AGENT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+HAIR_TIE,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+HAIR_TRIMMER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+HAIR_TRIMMING_KIT,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+HAMMER_MALLET,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+HAMMOCK,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+HAMMOCK_STAND,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HANDBAG,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+HANDLEBAR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HANDLEBAR_GRIP,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HANDLE_GRIP,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HANDRAIL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HAND_FAN,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HAND_SANITIZER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+HAND_SEWING_NEEDLE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+HAND_STRENGTHENER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+HANGING_MOBILE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HANGING_ORNAMENT,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+HANGING_ROD,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+HARDWARE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+HARDWARE_ANCHOR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HARDWARE_BEARING,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HARDWARE_CLAMP_VISE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+HARDWARE_HANDLE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+HARDWARE_HINGE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+HARDWARE_NAIL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HARDWARE_PIN,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HARDWARE_PLANER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HARDWARE_SPACER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HARDWARE_STAPLE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+HARDWARE_TUBING,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+HARD_DRIVE_ENCLOSURE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+HAT,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+HEADBOARD,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HEADPHONES,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+HEADPHONE_EARPAD,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+HEALTH_FOOD,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HEALTH_PERSONAL_CARE,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+HEARING_AMPLIFIER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HEATING_STOVE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HEAT_PRESS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HEAT_SINK,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HEAT_TRANSFER_MATERIAL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HELMET,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HERB,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+HERBAL_SUPPLEMENT,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+HIP_FLASK,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HISTORICAL_COLLECTIBLES,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HOBBIES,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+HOLE_PUNCH,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+HOME,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+HOME_BED_AND_BATH,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+HOME_ENTERTAINMENT_SERVICES,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HOME_FURNITURE_AND_DECOR,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+HOME_LIGHTING_ACCESSORY,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+HOME_LIGHTING_AND_LAMPS,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+HOME_MIRROR,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+HOME_ORGANIZERS_AND_STORAGE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HOME_PARTS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HOME_THEATER_SYSTEM_OR_HTIB,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HONEY,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+HOOKAH,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HOOK_LOOP_FASTENER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+HOPPING_TOY,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HORSE_TACK_EQUIPMENT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HOSE_PIPE_FITTING,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+HOSIERY,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HOT_GLUE_GUN,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HOT_MELT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HOT_TUB,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HOUSEHOLD_STAIN,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HOUSEHOLD_VARNISH,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HUBCAP_WHEEL_COVER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HUMIDIFIER,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+HUMIDITY_METER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+HUMIDOR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+HVAC_AIR_FILTER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+HVAC_CONTROL_THERMOSTAT,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+HYDRATION_PACK,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+Hardcover,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+Health and Beauty,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ICE_CHEST,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+ICE_CREAM_MAKER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ICE_CUBE_TRAY,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+ICE_MAKER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+IGNITION_COIL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+IMMERSION_HEATER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+IMPACT_PROTECTION_GEAR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+INCENSE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+INCENSE_HOLDER,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+INCONTINENCE_PROTECTOR,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+INCUBATOR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+INDOOR_GROW_ENCLOSURE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+INDUSTRIAL_CASTERS,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+INDUSTRIAL_HOSE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+INDUSTRIAL_WHEELS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+INFANT_TODDLER_CAR_SEAT,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+INFLATABLE_BOUNCER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+INKJET_PRINTER_INK,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+INK_OR_TONER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+INPUT_MOUSE,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+INPUT_OUTPUT_CARD,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+INPUT_PEN,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+INSECT_REPELLENT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+INSTALLATION_SERVICES,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+INSTRUMENT_PARTS_AND_ACCESSORIES,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+INSULATION,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+INTEGRATED_STEREO_SYSTEM,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+INTERCONNECT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+INTERNAL_MEMORY,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+IRONING_BOARD,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+IRON_ON_TRANSFER_DESIGN,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+IRRIGATION_EQUIPMENT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+IRRIGATION_SPRINKLER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+ITEM_CONTAINER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+ITEM_STAND,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+JANITORIAL_SUPPLY,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+JAR,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+JERKY,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+JEWELRY,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+JEWELRY_FINDING,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+JEWELRY_SET,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+JEWELRY_STORAGE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+JUICER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+JUICE_AND_JUICE_DRINK,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+JUMP_ROPE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+JUMP_STARTER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+KARAOKE_MACHINE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+KAYAK,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+KETTLEBELL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+KEYBOARDS,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+KEYBOARD_INSTRUMENTS,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+KEYBOARD_MOUSE_SET,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+KEYBOARD_TRAY,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+KEYCAP,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+KEYCHAIN,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+KICK_SCOOTER,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+KIMONO,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+KINDLE_UNLIMITED_MEMBERSHIP,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+KITCHEN,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+KITCHEN_KNIFE,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+KITCHEN_TOOLS,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+KITE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+KNEE_PAD,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+KNIFE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+KNIFE_BLOCK,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+KNIFE_BLOCK_SET,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+KNIFE_SHARPENER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+KNITTING_NEEDLE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+KURTA,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+Kitchen,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+LABEL,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+LAB_CHEMICAL,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+LAB_PUMP,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+LAB_SUPPLY,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+LAB_SUPPLY_TUBE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+LAB_UTENSIL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+LADDER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+LAMINATOR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+LAMP,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+LAMPSHADE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+LANDLINE_PHONE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+LAP_DESK,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+LASER_PRINTER_TONER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+LAUNDRY_APPLIANCE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+LAUNDRY_DETERGENT,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+LAUNDRY_HAMPER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+LAWN_MOWER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+LCD_GRAPHIC_DISPLAY,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+LEAF_BLOWER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+LEASH,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+LEAVENING_AGENT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+LEGUME,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+LEG_SLEEVE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+LEOTARD,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+LETTER_OPENER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+LEVEL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+LICENSE_PLATE_ATTACHMENT,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+LIGHTED_OUTDOOR_DISPLAY,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+LIGHTER_FLUID,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+LIGHT_BOX,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+LIGHT_BULB,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+LIGHT_BULB_SOCKET,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+LIGHT_EMITTING_DIODE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+LIGHT_FIXTURE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+LIGHT_SOURCE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+LINEAR_GUIDES_AND_RAILS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+LINT_REMOVER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+LIP_BALM,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+LIP_COLOR,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+LIQUID_FUEL_CONTAINER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+LIQUID_INK,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+LITTER_BOX,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+LITTER_BOX_ENCLOSURE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+LOCATION_TRACKER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+LOCK,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+LOOSE_CUT_GEM,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+LUGGAGE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+LUXURY_BEAUTY,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+Lawn & Patio,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+MACHINE_LUBRICANT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+MACHINE_THREADING_TOOL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+MAGAZINES,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+MAGNIFIER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+MAILBOX,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+MAJOR_HOME_APPLIANCES,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+MAKEUP_PRIMER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+MAKEUP_VANITY,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+MAKE_UP,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+MANNEQUIN_CLOTHING_FORM,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+MANUAL_FOOD_MILL_GRINDER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+MANUAL_SHAVING_RAZOR,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+MAPS,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+MARBLE_TRACK,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+MARKING_PEN,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+MASCARA,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+MASSAGER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+MASSAGE_STICK,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+MATERIAL_CERTIFICATION,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+MATERIAL_HANDLING,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+MATERIAL_HANDLING_TRUCK,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+MATTRESS,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+MATTRESS_COVER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+MEAL_HOLDER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+MEAL_REPLACEMENT_BEVERAGE,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+MEASURING_CUP,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+MEAT,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+MEAT_ALTERNATIVE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+MECHANICAL_BELT,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+MECHANICAL_COMPONENTS,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+MECHANICAL_FASTENERS,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+MECHANICAL_LIGHTER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+MEDIA_STORAGE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+MEDICAL_COMPRESSION_GARMENT,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+MEDICAL_DEVICE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+MEDICAL_SCRUB_SET,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+MEDICAL_SUPPLIES,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+MEDICAL_TEST_STRIP,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+MEDICATION,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+MEMORY_CARD_READER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+MEMORY_READER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+MENSTRUAL_CUP,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+MESS_KIT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+METALS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+METAL_DETECTOR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+METAL_TUBING,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+MICROCURRENT_FACIAL_MACHINE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+MICROPHONE,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+MICROPHONE_STAND,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+MICROSCOPES,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+MICROWAVE_OVEN,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+MILK_FROTHER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+MILK_SUBSTITUTE,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+MINERAL_SUPPLEMENT,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+MINIATURE_TOY_BUILDING,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+MINIATURE_TOY_FURNISHING,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+MISC_OTHER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+MISC_WORLD_INSTRUMENTS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+MOBILE_APPLICATION,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+MODEL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+MODEM,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+MOISTURIZING_SOCK_GLOVE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+MONEY_BANK,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+MONITOR,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+MOP,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+MOP_BUCKET_SET,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+MORTAR_AND_PESTLE_SET,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+MOTHERBOARD,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+MOTION_DETECTOR_DEVICE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+MOTORCYCLE_ACCESSORY,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+MOTORCYCLE_PART,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+MOTOR_ENGINE_FUEL_TANK,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+MOTOR_STARTER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+MOUNTED_STORAGE_SYSTEM_KIT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+MOUNT_BRACKET,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+MOUSE_PAD,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+MOUTHWASH,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+MOUTH_GUARD,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+MP3_PLAYER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+MUFFLER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+MULTIFUNCTION_DEVICE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+MULTIPORT_HUB,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+MULTITOOL,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+MUSCLE_ROLLER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+MUSIC,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+MUSICAL_INSTRUMENTS,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+MUSICAL_INSTRUMENT_AMPLIFIER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+MUSICAL_INSTRUMENT_STRING,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+MUSICAL_INSTRUMENT_TOY,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+MUSIC_POPULAR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+MUSIC_POPULAR_VINYL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+Misc.,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+NAIL_CLIPPER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+NAIL_DRILL,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+NAIL_DRYER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+NAIL_FILE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+NAIL_POLISH,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+NAIL_POLISH_BRUSH,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+NAIL_POLISH_REMOVER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+NAIL_POWDER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+NAIL_TREATMENT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+NAPKIN_HOLDER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+NAPKIN_RING,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+NASAL_ASPIRATOR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+NAVIGATION_COMPASS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+NECKLACE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+NECKTIE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+NETTING_COVER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+NETWORKING_DEVICE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+NETWORKING_ROUTER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+NETWORK_ACCESSORY,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+NETWORK_INTERFACE_CONTROLLER_ADAPTER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+NETWORK_SWITCH,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+NICOTINE_REPLACEMENT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+NIGHTGOWN_NIGHTSHIRT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+NOISE_MACHINE,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+NONACTIVATED_GIFT_CARD,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+NONAPPARELMISC,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+NON_DAIRY_CHEESE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+NON_DAIRY_CREAM,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+NON_DAIRY_ICE_CREAM,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+NON_DAIRY_PUDDING,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+NON_DAIRY_YOGURT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+NON_RIDING_TOY_VEHICLE,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+NOODLE,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+NOTEBOOK_COMPUTER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+NUTRITIONAL_SUPPLEMENT,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+NUTS,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+NUT_AND_SEED,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+NUT_BUTTER,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+OFFICE_ELECTRONICS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+OFFICE_PRODUCTS,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+OIL_FILTER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+OLIVE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ONBOARD_CAMERA,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+ONE_PIECE_OUTFIT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+OPTICAL_DISC_DRIVE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+OPTOELECTRONIC_COMPONENT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ORAL_IRRIGATOR,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+ORCA_SHIRT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ORTHOPEDIC_BRACE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+OTC_MEDICATION,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+OTTOMAN,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+OUTBOARD_MOTOR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+OUTBUILDING,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+OUTDOOR_LIVING,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+OUTDOOR_RECREATION_PRODUCT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+OUTERWEAR,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+OVERALLS,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+O_RINGS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+Office Product,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PACIFIER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+PACKAGED_SOUP_AND_STEW,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+PACKING_MATERIAL,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+PADDLEBOARD,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PAINT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+PAINT_BRUSH,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+PAJAMAS,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+PALETTE_PUTTY_KNIFE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PANTRY,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+PANTS,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+PAPER_CLIP_CLAMP,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+PAPER_PRODUCT,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+PAPER_SHREDDER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+PAPER_TOWEL,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+PAPER_TOWEL_HOLDER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+PARTY_DECORATION_PACK,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+PARTY_FAVOR,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+PARTY_SUPPLIES,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+PASTA_MAKER,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+PASTRY,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+PASTRY_BASTING_BRUSH,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PAW_HOOF_PROTECTOR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PA_SYSTEM,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PC_BOARD_RELAY,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PENCIL_LEAD_REFILL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PENCIL_SHARPENER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+PEN_MARKER_INK_CARTRIDGE_REFILL,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+PERCUSSION_INSTRUMENTS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PERSONAL_CARE_APPLIANCE,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+PERSONAL_COMPUTER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+PERSONAL_FLOTATION_DEVICE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PERSONAL_FRAGRANCE,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+PERSONAL_PILL_DISPENSER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+PESTICIDE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+PEST_CONTROL_DEVICE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+PET_ACTIVITY_STRUCTURE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+PET_APPAREL,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+PET_BED_MAT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+PET_DOOR,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+PET_FEEDER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+PET_FOOD,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+PET_FUR_DEODORIZER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PET_HEALTH_CARE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+PET_PEST_CONTROL,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+PET_PLACEMAT,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+PET_PLAYPEN,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+PET_SEAT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PET_SUPPLIES,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+PET_TOY,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+PHONE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PHONE_ACCESSORY,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+PHOTOGRAPHIC_FILM,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+PHOTOGRAPHIC_LIGHTING,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PHOTOGRAPHIC_LIGHT_METER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PHOTOGRAPHIC_PAPER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PHOTOGRAPHIC_STUDIO_ITEMS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PHYSICAL_MOVIE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+PHYSICAL_SOFTWARE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+PHYSICAL_TV_SERIES,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+PHYSICAL_VIDEO_GAME_SOFTWARE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+PICKLE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+PICNIC_HOLDER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PICTURE_FRAME,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+PICTURE_HANGER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+PIE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PIERCING_JEWELRY,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+PILLOW,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+PILLOWCASE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+PILLOW_PROTECTOR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PILL_CUTTER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PINATA,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PINBOARD,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+PIPET,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PIPING_TIP,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+PITCHER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+PIZZA,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+PLACEMAT,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+PLANNER,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+PLANTER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+PLANT_SEED,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+PLASTICS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PLASTIC_TUBING,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PLAYARD,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+PLAYHOUSE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PLAY_SLIDE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PLAY_WORKSTATION,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PLECTRUM,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+PLIERS,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+PLUG_STOPPER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+PLUMBING_FIXTURE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+PODCAST_EPISODIC_AUDIO_BROADCAST,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+POLISHING_BUFFING_TOOL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+POOL_COVER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+POOL_HEATER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+POOL_SPA_WATER_TREATMENT,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+POOL_VACUUM,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+POPCORN,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+POPCORN_POPPER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+PORTABLE_AUDIO,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PORTABLE_AV_DEVICE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PORTABLE_ELECTRONICS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PORTABLE_ELECTRONIC_DEVICE_ARMBAND,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+PORTABLE_ELECTRONIC_DEVICE_COVER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+PORTABLE_ELECTRONIC_DEVICE_MOUNT,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+PORTABLE_ELECTRONIC_DEVICE_STAND,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+PORTABLE_FREESTANDING_SHELTER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PORTABLE_STOVE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+PORTABLE_TOOL_BOX,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+PORTABLE_VIDEO_DISC_PLAYER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+POTABLE_WATER_FILTER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+POTPOURRI_SACHET,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+POT_HOLDER,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+POULTRY,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+POWERSPORTS_PROTECTIVE_GEAR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+POWERSPORTS_RIDING_APPAREL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+POWERSPORTS_RIDING_GLOVES,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+POWERSPORTS_RIDING_HELMET,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+POWERSPORTS_RIDING_JACKET,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+POWERSPORTS_VEHICLE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+POWERSPORTS_VEHICLE_PART,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+POWERSPORT_VEHICLE_FOOTREST,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+POWER_BANK,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+POWER_CONVERTER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+POWER_CORD,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+POWER_HOISTS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+POWER_INVERTER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+POWER_RACK,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+POWER_STRIP,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+POWER_SUPPLIES_OR_PROTECTION,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+POWER_SUPPLY,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+POWER_TOOL_SET,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+POWER_TRANSFORMER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+POWER_WINCHES,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PRECISION_MEASURING,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PRELOADED_ELECTRONIC_GAME,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+PREPARED_AND_PRESERVED_FOOD,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PREPARED_DOUGH,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PRESSER_FOOT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PRESSURE_COOKER,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+PRESSURE_WASHER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PRETEND_PLAY_TOY,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+PRETZEL,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+PRIME,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+PRINTED_MEDIA,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PRINTED_PRODUCT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PRINTER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+PRINTS_AND_POSTERS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PRINT_COPY_PAPER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+PRODUCT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PROFESSIONAL_HEALTHCARE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+PROJECTILE_BOW,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PROJECTION_SCREEN,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PROTECTED_COLLECTION,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PROTECTIVE_GEAR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PROTECTIVE_GLOVE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+PROTEIN_DRINK,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+PROTEIN_SUPPLEMENT_POWDER,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+PROTOTYPING_BOARD,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PUFFED_SNACK,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+PULLEYS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PULL_UP_BAR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PUMP_DISPENSER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+PUMP_SPRAYER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+PUNCHING_BAG,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PUNCH_TOOL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PUPPET,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+PUSH_PULL_TOY,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+PUZZLES,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+Paperback,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+Personal Computers,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+RADAR_DETECTOR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+RADIO,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+RAKE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+RAMP,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+RAM_MEMORY,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+RANGE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+RANGEFINDER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+RAW_MATERIALS,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+RAZOR_BLADE_CARTRIDGE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+RECEIVER_OR_AMPLIFIER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+RECIPROCATING_HEDGE_TRIMMER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+RECREATION_BALL,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+REFRIGERATION_APPLIANCE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+REFRIGERATOR,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+REINFORCED_ART_SURFACE,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+RELAY,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+RELISH,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+REMOTE_CONTROL,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+RESISTOR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+RESPIRATOR,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+REUSABLE_INCONTINENCE_SURFACE_PROTECTOR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+RICE_COOKERS,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+RICE_MIX,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+RICE_WINE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+RIDE_ON_TOY,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+RING,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+RIVET,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ROASTING_PAN,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ROBE,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+ROBOTIC_VACUUM_CLEANER,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+ROLLER_CHAIN,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ROLLER_SKATE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ROLLING_PAPER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+ROLLING_PIN,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+ROOM_DIVIDER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ROTARY_TOOL,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+ROTATING_TRAY,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ROUTER_BIT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ROUTER_POWER_TOOL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ROWING_MACHINE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+RUBBER_STAMP,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+RUG,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+RUG_PAD,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+RULER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+SAFE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+SAFETY_GLASSES,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+SAFETY_HARNESS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SAFETY_MASK,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SAFETY_MASK_REPLACEMENT_FILTER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+SAFETY_MASK_STRAP_EXTENDER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+SAFETY_SUPPLY,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SALAD_DRESSING,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+SALAD_SPINNER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SALWAR_SUIT_SET,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SANDAL,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SANDBOX,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SANDER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SANITARY_NAPKIN,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+SAREE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SASH,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SATELLITE_OR_DSS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SATELLITE_RECEIVER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SAUCE,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+SAUNA,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SAUTE_FRY_PAN,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+SAW,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+SAW_BLADE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SCANNER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SCARF,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+SCIENCE_FUNDAMENTALS_KIT,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+SCISSORS,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+SCREEN_PROTECTOR,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SCREWDRIVER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+SCREWS,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SCREW_GUN,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SCULPTING_MATERIAL,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SCULPTURE,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+SEAFOOD,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SEALANT,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+SEALS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SEASONING,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SEASONING_MILL,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+SECURITY_CAMERA,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SECURITY_ELECTRONICS,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+SECURITY_SYSTEM,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SEEDS_AND_PLANTS,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+SELF_BALANCING_ELECTRIC_VEHICLE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SELF_DEFENSE_SPRAY,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+SELF_STICK_NOTE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SELF_TANNER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SERVEWARE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SEWING_BUTTON,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+SEWING_MACHINE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+SEWING_MACHINE_BOBBIN,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SEWING_MACHINE_NEEDLE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SEWING_PATTERN,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SEWING_TOOL_SET,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+SEXUAL_STIMULATION_DEVICE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SEXUAL_WELLNESS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SHADE_SAIL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SHAFT_COLLAR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SHAMPOO,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SHARPS_DISPOSAL_CONTAINER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SHARP_PIN,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+SHAVING_AGENT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SHAVING_BRUSH,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SHEET_PAN,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+SHEET_PAPER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SHELF,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SHELLFISH,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SHIN_GUARD,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SHIPPING_BOX,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SHIRT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SHOCK_ABSORBER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SHOELACE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SHOES,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SHOE_ACCESSORY,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+SHOE_BAG,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SHOE_INSERT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SHOE_POLISH,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SHOE_TREE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SHORTS,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SHOVEL_SPADE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+SHOWERHEAD,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+SHOWER_CAP,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+SHOWER_ENCLOSURE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SIGNAGE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+SIM_CARD,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SINGLE_BOARD_COMPUTER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SINK,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SKATEBOARD,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SKEWER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SKILL_APPLICATION,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SKIN_BLEMISH_REMOVAL_TOOL,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+SKIN_CARE_AGENT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SKIN_CARE_PRODUCT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SKIN_CLEANING_AGENT,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+SKIN_CLEANING_BRUSH,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+SKIN_CLEANING_WIPE,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+SKIN_EXFOLIANT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SKIN_FOUNDATION_CONCEALER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SKIN_MOISTURIZER,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+SKIN_PROTECTANT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SKIN_SERUM,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SKIN_TREATMENT_MASK,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+SKIRT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SLED,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SLEEPING_BAG,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+SLEEPING_MAT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SLEEPWEAR,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+SLEEP_MASK,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SLIPPER,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+SLOW_COOKER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+SMALL_HOME_APPLIANCES,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+SMOKING_PIPE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SNACK_CHIP_AND_CRISP,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+SNACK_FOOD,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SNACK_FOOD_BAR,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+SNACK_MIX,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+SNAP_FASTENER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SNORKELING_SET,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SNOWBOARD_BINDING,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SNOWBOARD_BOOT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SNOWSHOE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SNOWSUIT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SNOW_BLOWER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SNOW_CHAIN,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SNOW_GLOBE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SNOW_PANT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SOAP_DISH,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+SOCKS,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+SOCKSHOSIERY,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+SODA_MAKER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SOFA,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+SOFTWARE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SOFTWARE_GAMES,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SOIL,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SOIL_AERATOR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SOIL_TILLER_CULTIVATOR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SOLAR_PANEL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SOLDERING_IRON,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+SOLDERING_STATION,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SOLID_FIRE_FUEL,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SONAR_FATHOMETER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SOUND_AND_RECORDING_EQUIPMENT,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+SOUND_CARD,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SOUS_VIDE_MACHINE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SPACE_HEATER,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+SPARK_PLUG,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SPEAKERS,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+SPEAKER_AMPLIFIER_STAND,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SPINNING_TOY_TOP,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SPIRITS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SPLASH_POOL,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+SPOON,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+SPOON_REST,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+SPORTING_AND_OUTDOOR_GOODS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SPORTING_GOODS,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SPORTS_DRINK,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SPORTS_MEMORABILIA,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SPORT_ACTIVITY_GLOVE,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+SPORT_BAT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SPORT_BINDING,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SPORT_BOARD_SKI,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SPORT_EQUIPMENT_BAG_CASE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+SPORT_FACE_MASK,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SPORT_GOAL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SPORT_HELMET,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+SPORT_MITT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SPORT_NET,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SPORT_POM_POM,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SPORT_RACKET,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SPORT_TABLE_GAME,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SPORT_TARGET,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SPORT_WETSUIT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SPRAY_BOTTLE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SPROCKETS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SQUEEGEE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+SQUEEZE_TOY,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+STAMPS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+STANDALONE_STREAMING_MEDIA_PLAYER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+STAPLER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+STATIONARY_BICYCLE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+STEAM_CLEANER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+STEERING_WHEEL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+STEERING_WHEEL_COVER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+STEP_STOOL,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+STETHOSCOPE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+STICKER_DECAL,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+STOOL_SEATING,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+STORAGE_BAG,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+STORAGE_BINDER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+STORAGE_BOX,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+STORAGE_COVER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+STORAGE_DRAWER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+STORAGE_HOOK,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+STORAGE_RACK,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+STORE_FIXTURES_AND_EQUIPMENT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+STOVETOP_KETTLE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+STREAMING_MUSIC_SUBSCRIPTION,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+STREAMING_VIDEO_SUBSCRIPTION,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+STRENGTH_TRAINING_MACHINE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+STRINGED_INSTRUMENTS,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+STRING_LIGHT,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+STRING_TRIMMER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+STROLLER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+STROLLER_PROTECTION_SHIELD,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SUGAR,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SUGAR_CANDY,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+SUGAR_SUBSTITUTE,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+SUIT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SUITCASE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+SUNGLASSES,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SUNSCREEN,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SURFACE_CLEANING_WIPE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SURFACE_PROTECTION_WAX,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+SURVEILANCE_SYSTEMS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SURVEILLANCE_RECORDER_SYSTEM,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SURVIVAL_KIT,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+SUSPENDER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+SUSPENSION_LIFT_SUPPORT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SWEATBAND,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SWEATER,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+SWEATSHIRT,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+SWIMMING_POOL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SWIMWEAR,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SWIM_CAP,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SWIM_FIN,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SWING,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+SWORD,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SYRINGE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+SYRUP,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+SYSTEM_CABINET,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+SYSTEM_POWER_DEVICE,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+Software Download,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+Sports,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TABLE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+TABLECLOTH,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+TABLETOP_GAME,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+TABLET_COMPUTER,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+TABLE_RUNNER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TAMPON,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+TAPE_LABEL_DISPENSER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+TAPE_MEASURE,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+TARGET_TOSSING_GAME,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TARP,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+TASK_TRAY,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+TEA,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+TEACHING_AND_SCHOOL_SUPPLIES,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TEACHING_EQUIPMENT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TEAPOT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TEA_INFUSER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+TECHNICAL_SPORT_SHOE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TEETHER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+TELESCOPE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TELEVISION,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+TEMPEH,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TEMPERATURE_CONTROLLER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TEMPLATE_STENCIL,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+TEMPORARY_GATE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+TEMPORARY_HANGER_HOOK,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TEMPORARY_TATTOO,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+TENT,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+TERMINAL_BLOCK,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TEXTILE_DEODORIZER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+TEXTILE_IRON,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+THERAPEUTIC_THERMAL_COMPRESS,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+THERMISTOR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+THERMOMETER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+THERMOPLASTIC_FILAMENT,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+THERMOS,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+THICKENING_AGENT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+THREADED_RODS_AND_STUDS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+THREADING_DIES,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+THREADING_TAPS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+THREADSEALING_ADHESIVES,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+THREAD_CORD,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+TICKET_ROLL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TIGHTS,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+TILE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TIMER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+TIRES,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TIRE_COVER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TIRE_VALVE_STEM_CAP,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+TOASTER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+TOFU,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TOGGLE_SWITCH,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TOILET,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TOILET_PAPER,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+TOILET_PAPER_HOLDER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+TOILET_SEAT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+TONG_UTENSIL,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+TONNEAU_COVER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TOOLS,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+TOOL_BELT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TOOL_CHUCK,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TOOTHBRUSH,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+TOOTHBRUSH_HEAD,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+TOOTHBRUSH_HOLDER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+TOOTH_CLEANING_AGENT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+TOOTH_WHITENER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+TOPICALS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TOPICAL_HAIR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TOPICAL_HAIR_REGROWTH_TREATMENT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+TOTE_BAG,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+TOWEL,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+TOWEL_HOLDER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+TOWEL_WARMER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TOW_HITCH,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TOW_HITCH_LOCK,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TOW_SPORTS_LINE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TOYS_AND_GAMES,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+TOY_BUILDING_BLOCK,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+TOY_FIGURE,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+TOY_FIGURE_PLAYSET,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+TOY_GUN,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+TOY_MODEL_VEHICLE_TRACK,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TOY_SLIME,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+TOY_STROLLER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TOY_VEHICLE_SET,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+TRACK_SUIT,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+TRACTION_CLEAT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TRADING_CARDS_CARDS_SETS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TRADING_CARDS_FACTORY_SEALED,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TRADING_CARDS_MISC_TRADING_CARDS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TRADING_CARDS_UNGRADED_INSERTS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TRAILER_HITCH_COVER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TRAMPOLINE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TRANSFORMER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TRANSISTOR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TRANSPORT_RACK,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+TRASH_CAN,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+TRASH_COMPACTOR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TRAVEL_GARMENT_BAG,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TRAY,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+TREADMILL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TREE_SKIRT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TREE_TOPPER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TRIVET,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+TUNER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TUNIC,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+TURNTABLE,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+TV_TUNER_CARD,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+TWEEZER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+TWO_WAY_RADIO,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+Tools & Home Improvement,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+Toy,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+UMBRELLA,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+UNDERGARMENT_SLIP,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+UNDERGARMENT_THIGH_SLIMMER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+UNDERPANTS,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+UNDERWEAR,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+UNINTERRUPTIBLE_POWER_SUPPLY,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+UNION_SUIT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+UNMANNED_AERIAL_VEHICLE,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+URN,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+UTILITY_CART_WAGON,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+UTILITY_HOLSTER_POUCH,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+UTILITY_JACK,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+UTILITY_KNIFE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+UTILITY_MAGNET,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+UTILITY_SPONGE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+VACUUM_CLEANER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+VACUUM_CLEANER_BAG,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+VACUUM_FILTER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+VACUUM_SEALER_MACHINE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+VALVE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+VASE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+VCR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+VDO_DEVICES,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+VEGETABLE,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+VEGETARIAN_EGG_SUBSTITUTE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+VEHICLE_ACCENT_LIGHT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+VEHICLE_BAG,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+VEHICLE_BALL_JOINT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+VEHICLE_BODY_PANEL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+VEHICLE_BRAKE_CALIPER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+VEHICLE_BRAKE_PAD,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+VEHICLE_BUMPER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+VEHICLE_CARGO_CARRIER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+VEHICLE_CONTROL_ARM,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+VEHICLE_COVER,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+VEHICLE_EMBLEM,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+VEHICLE_EXTERIOR_GUARD,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+VEHICLE_GRILLE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+VEHICLE_HEAT_SHIELD,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+VEHICLE_HORN,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+VEHICLE_INTERIOR_SHADE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+VEHICLE_LIFT_KIT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+VEHICLE_LIGHTING_CONVERSION_KIT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+VEHICLE_LIGHT_ASSEMBLY,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+VEHICLE_LIGHT_BULB,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+VEHICLE_MAT,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+VEHICLE_MIRROR,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+VEHICLE_MOLDING,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+VEHICLE_RAIL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+VEHICLE_SAFETY_CAMERA,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+VEHICLE_SCAN_TOOL,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+VEHICLE_SEAT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+VEHICLE_SEAT_COVER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+VEHICLE_SPOILER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+VEHICLE_TIRE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+VEHICLE_WINDOW,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+VEHICLE_WIND_DEFLECTOR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+VEHICLE_WRAP,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+VENT_HOOD,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+VEST,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+VIBRATION_SENSOR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+VIDEO_CARD,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+VIDEO_DEVICE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+VIDEO_DISC_PLAYER,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+VIDEO_DVD,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+VIDEO_GAME,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+VIDEO_GAME_ACCESSORIES,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+VIDEO_GAME_CONSOLE,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+VIDEO_GAME_CONTROLLER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+VIDEO_GAME_HARDWARE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+VIDEO_GAME_PERIPHERAL_SET,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+VIDEO_PROJECTOR,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+VIDEO_PROJECTOR_PART,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+VIDEO_VHS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+VINE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+VINEGAR,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+VIRTUAL_REALITY_HEADSET,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+VITAMIN,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+VIVARIUM,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+VOICE_RECORDER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+Video Game,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+WAIST_CINCHER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+WAIST_PACK,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+WALKER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+WALKING_STICK,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+WALLET,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+WALLPAPER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+WALL_ART,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+WALL_PLATE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+WASHER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+WASHERS,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+WASHER_DRYER_COMBINATION,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+WASTE_BAG,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+WATCH,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+WATCHES,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+WATCH_BAND,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+WATER,replenishable,"repeat, gap and same-product rule",2026-12-23,2021-10-31,interval,kaggle
+WATERCRAFT_PADDLE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+WATERING_CAN,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+WATER_DISPENSER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+WATER_FLOTATION_DEVICE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+WATER_HEATER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+WATER_PLAY_SPRINKLER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+WATER_PUMP,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+WATER_PURIFICATION_UNIT,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+WEAPON_CASE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+WEARABLE_COMPUTER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+WEARABLE_WEIGHT,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+WEATHER_STATION,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+WEATHER_STRIPPING,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+WEBCAM,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+WEED_MOSS_CONTROL_AGENT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+WEIGHTLIFTING_BELT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+WEIGHT_PLATE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+WEIGHT_RACK,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+WEIGH_SCALE,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+WHEEL,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+WHEELCHAIR,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+WHEEL_CUTTER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+WHISK_UTENSIL,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+WHISTLE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+WIG,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+WILDLIFE_FEEDER,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+WINDING_REEL,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+WINDOW_FILM,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+WINDOW_INSULATION_KIT,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+WINDOW_SHADE,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+WINDSHIELD_SNOW_COVER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+WIND_CHIME,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+WIND_SPINNER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+WINE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+WIPER_BLADE,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+WIRE,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+WIRELESS_ACCESSORY,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+WIRELESS_AUDIO_ADAPTER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+WIRELESS_DEVICE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+WIRELESS_LOCKED_PHONE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+WIRELESS_SERVICE_PLAN,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+WIRELESS_SIGNAL_REPEATER,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+WIRE_STRIPPER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+WORKBENCH,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+WOUND_DRESSING,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+WREATH,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+WRENCH,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+WRIST_REST,infrequent,low repeat share rule,2026-12-23,2021-10-31,interval,kaggle
+WRITING_BOARD,holiday-seasonal,holiday index rule,2026-12-23,2021-10-31,interval,kaggle
+WRITING_INSTRUMENT,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+WRITING_PAPER,infrequent,long gap rule,2026-12-23,2021-10-31,interval,kaggle
+Wireless Phone Accessory,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+YARN,other,no rule met,2026-12-23,2021-10-31,interval,kaggle
+YO_YO,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ZENER_DIODE,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle
+ZIPPER_FASTENER,other,fewer than 100 shoppers by 2021-10-31,2026-12-23,2021-10-31,interval,kaggle

@@ -144,7 +144,7 @@ departments:
     patterns: [^APPAREL, ^BRA, ^UNDERGARMENT_, ^SHOE_, ^FASHION]
 
   - name: Sports & Outdoors
-    exact: [SPORTING_GOODS, OUTDOOR_RECREATION_PRODUCT, RECREATION_BALL, DUMBBELL, KETTLEBELL, BARBELL, WEIGHT_PLATE, WEARABLE_WEIGHT,
+    exact: [ROWING_MACHINE, ELLIPTICAL_TRAINER, SPORTING_GOODS, OUTDOOR_RECREATION_PRODUCT, RECREATION_BALL, DUMBBELL, KETTLEBELL, BARBELL, WEIGHT_PLATE, WEARABLE_WEIGHT,
               JUMP_ROPE, PULL_UP_BAR, PUNCHING_BAG, BOXING_GLOVE, TREADMILL, STATIONARY_BICYCLE, ABDOMINAL_EXERCISER, HAND_STRENGTHENER,
               BALANCE_BOARD, SKATEBOARD, ROLLER_SKATE, KICK_SCOOTER, TRAMPOLINE, TENT, SLEEPING_BAG, HAMMOCK, HYDRATION_PACK,
               CARABINER, AIMING_SCOPE_SIGHT, AIR_GUN, AIR_GUN_PROJECTILE, WEAPON_CASE, SNORKELING_SET, SWIM_CAP, PERSONAL_FLOTATION_DEVICE,
@@ -155,13 +155,13 @@ departments:
     patterns: [^SPORT_, ^EXERCISE_, ^FITNESS_, ^BICYCLE, ^CYCLING_, ^FISHING_, ^GUN_, ^GOLF_]
 
   - name: Automotive
-    exact: [OIL_FILTER, SPARK_PLUG, WIPER_BLADE, CARBURETOR, IGNITION_COIL, FUEL_PUMP, SHOCK_ABSORBER, STEERING_WHEEL_COVER,
+    exact: [TONNEAU_COVER, OIL_FILTER, SPARK_PLUG, WIPER_BLADE, CARBURETOR, IGNITION_COIL, FUEL_PUMP, SHOCK_ABSORBER, STEERING_WHEEL_COVER,
               LICENSE_PLATE_ATTACHMENT, TOW_HITCH, JUMP_STARTER, CAR_ELECTRONICS, POWERSPORTS_VEHICLE_PART, TIRE_VALVE_STEM_CAP,
               CUP_HOLDER, TRANSPORT_RACK, CARGO_STRAP, SUSPENSION_LIFT_SUPPORT, WHEEL, FUEL_FILTER, CARGO_NET, LIQUID_FUEL_CONTAINER]
     patterns: [^AUTO_, ^VEHICLE_, ^ENGINE_]
 
   - name: Patio, Lawn & Garden
-    exact: [OUTDOOR_LIVING, PLANTER, PLANT_SEED, SEEDS_AND_PLANTS, SOIL, FERTILIZER, WEED_MOSS_CONTROL_AGENT, GARDEN_SHEAR_SCISSORS,
+    exact: [SWIMMING_POOL, OUTDOOR_LIVING, PLANTER, PLANT_SEED, SEEDS_AND_PLANTS, SOIL, FERTILIZER, WEED_MOSS_CONTROL_AGENT, GARDEN_SHEAR_SCISSORS,
               SHOVEL_SPADE, IRRIGATION_SPRINKLER, WATERING_CAN, HOSE_PIPE_FITTING, LAWN_MOWER, LEAF_BLOWER, STRING_TRIMMER,
               GRILL_SMOKER_COVER, FOOD_SMOKER, FIRE_PIT, WILDLIFE_FEEDER, WIND_CHIME, COMPOST_BIN, SHADE_SAIL, CLIMBING_PLANT_SUPPORT_STRUCTURE,
               WATER_PLAY_SPRINKLER, SPLASH_POOL, SWING, PRESSURE_WASHER, FOUNTAIN, TARP, ANCHOR_STAKE, UTILITY_CART_WAGON, PUMP_SPRAYER,
@@ -214,3 +214,27 @@ departments:
               DUVET_COVER, FACIAL_TISSUE_HOLDER]
     patterns: [^HOME_, ^KITCHEN_, ^PILLOW, ^BED_, ^TOWEL, ^BATH, ^CURTAIN, ^RUG, ^DECORATIVE_, ^STORAGE_, ^FURNITURE, ^VACUUM_,
   ^COOKWARE, ^BAKING_, ^KNIFE_, ^FOOD_, ^DISHWARE_, ^COUNTERTOP_, ^LAUNDRY_]
+
+# Panel categories whose department is a judgment call, listed in
+# reports/department_summary.md for the owner's review (Phase 4).
+review_flags:
+  HEALTH_PERSONAL_CARE: {alternative: "Beauty & Personal Care", reason: "broad label spanning health and personal care"}
+  BEAUTY: {alternative: "Health & Wellness", reason: "broad label; contents unknown"}
+  HOME: {alternative: "Tools & Home Improvement", reason: "broad label; contents unknown"}
+  KITCHEN: {alternative: "Home & Kitchen (kept)", reason: "broad label mixing cookware, appliances and storage"}
+  OUTDOOR_LIVING: {alternative: "Sports & Outdoors", reason: "patio and garden goods, or outdoor recreation"}
+  PAINT: {alternative: "Tools & Home Improvement", reason: "art paint or house paint"}
+  STICKER_DECAL: {alternative: "Toys & Games", reason: "craft supply, toy or decoration"}
+  STRING_LIGHT: {alternative: "Party, Gifting & Seasonal", reason: "everyday lighting or holiday decoration"}
+  CANDLE: {alternative: "Party, Gifting & Seasonal", reason: "home decor or gift"}
+  FIGURINE: {alternative: "Toys & Games", reason: "home decor or collectible toy"}
+  CALENDAR: {alternative: "Party, Gifting & Seasonal", reason: "office supply or seasonal gift"}
+  SCISSORS: {alternative: "Arts, Crafts & Sewing", reason: "office, craft or kitchen scissors"}
+  BACKPACK: {alternative: "Office & School Supplies", reason: "luggage or school supply"}
+  WATCH_BAND: {alternative: "Clothing, Shoes & Jewelry", reason: "smartwatch accessory or jewelry"}
+  BATTERY: {alternative: "Household Supplies", reason: "electronics accessory or household consumable"}
+  POTABLE_WATER_FILTER: {alternative: "Household Supplies", reason: "appliance or replacement consumable"}
+  HVAC_AIR_FILTER: {alternative: "Household Supplies", reason: "home improvement or replacement consumable"}
+  WEIGH_SCALE: {alternative: "Home & Kitchen", reason: "body scale or kitchen scale"}
+  PROTECTIVE_GLOVE: {alternative: "Household Supplies", reason: "work, cleaning or disposable gloves"}
+  DOWNLOADABLE_VIDEO_GAME: {alternative: "Video Games", reason: "digital games or game-store cards"}

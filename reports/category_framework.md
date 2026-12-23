@@ -2,7 +2,7 @@
 
 > **Provisional: based on the Kaggle copy of doi:10.7910/DVN/YGLYDY. The comparison with the Harvard Dataverse original is pending (decision D-031).**
 >
-> Run `8a79a911adb2`, generated 2026-12-23 by `python run_pipeline.py` (stages `core_model` and `category_framework`). Aggregates only.
+> Run `ad8ac63f7c3a`, generated 2026-12-23 by `python run_pipeline.py` (stages `core_model` and `category_framework`). Aggregates only.
 
 ## 1. Category panel on both label versions
 
@@ -20,7 +20,9 @@ Categories entering or leaving the panel when gift cards are relabelled: none.
 | Delivered label | Labels | Records moved | Spending moved | From panel categories |
 | --- | ---: | ---: | ---: | ---: |
 | another gift-card label | 5 | 7,748 | $228,580.95 | – |
-| a non-gift-card label (mislabelled) | 57 | 4,364 | $124,335.60 | 4,302 |
+| a non-gift-card label | 57 | 4,364 | $124,335.60 | 4,302 |
+
+What the 4,364 records under non-gift-card labels are (by title): 3,890 third-party app- and game-store cards (Xbox, Nintendo, PlayStation, Roblox, Riot, Blizzard, Apple, Google Play), of which 3,385 are filed by Amazon under DOWNLOADABLE_VIDEO_GAME: stored value, not mislabels; 238 Amazon gift cards and 236 other brands' gift cards under unrelated labels (books, greeting cards, earrings and similar), which are mislabels.
 
 Gift-card candidates without any delivered label stay uncategorized (no imputation): 2 records.
 
@@ -39,7 +41,7 @@ Panel categories that lose the most records (smaller labels are counted in the t
 | OFFICE_PRODUCTS | 10 | 0.3% | yes | 1.050 | 1.054 |
 | HEADPHONES | 7 | 0.1% | yes | 1.505 | 1.502 |
 | GIFT_WRAP | 7 | 0.4% | yes | 3.744 | 3.703 |
-| TOY_FIGURE | 5 | 0.0% | yes | 3.221 | 3.222 |
+| KITCHEN | 5 | 0.1% | yes | 1.415 | 1.415 |
 
 Raw holiday index: November–December purchase-days per day ÷ January–October purchase-days per day, 2018–2021 pooled.
 
@@ -57,46 +59,69 @@ Eligible: at least 100 distinct shoppers in the 12 calendar months ending on the
 | 2021-10-31 | 595 |
 | 2022-10-31 | 609 |
 
-## 4. Category typology (proposal; not yet frozen)
+## 4. Category typology (frozen)
 
-Measures use purchases up to 2021-10-31 only. Holiday index: seasons 2018, 2019, 2020, divided by the same index pooled over a reference panel built from 2018, 2019, 2020, so no November 2021 or later purchase is used. Gap: median over all gaps between consecutive purchase-days. Categories with fewer than 100 shoppers by 2021-10-31 are "other".
+Measures use purchases up to 2021-10-31 only. Holiday index: seasons 2018, 2019, 2020, divided by the same index pooled over a reference panel built from 2018, 2019, 2020, so no November 2021 or later purchase is used. Categories with fewer than 100 shoppers by 2021-10-31 are "other". Type names (decision D-039): **holiday-seasonal** detects a November–December peak only; **infrequent** means rarely repurchased, which includes long-cycle consumables such as water filters.
 
 Rules, applied in order (amendment A1):
 
-1. **Seasonal:** panel-adjusted holiday index ≥ 1.5.
+1. **Holiday-seasonal:** panel-adjusted holiday index ≥ 1.5.
 2. **Replenishable:** repeat share ≥ 0.4, median gap ≤ 90 days and same-product share of repeats ≥ 0.25.
-3. **Durable:** median gap > 180 days or repeat share ≤ 0.2.
+3. **Infrequent:** median gap > 180 days or repeat share ≤ 0.2.
 4. **Other:** everything else; also GIFT_CARD (fixed in config).
+
+**Gap measure: median over all gaps.** Every gap between consecutive purchase-days counts once, so the measure describes the typical interval in the category's purchase stream, which is what a replenishment policy acts on. It leans toward heavy buyers, who contribute many short gaps. The per-shopper median (each repeat shopper's median gap, then the median across shoppers) weights every shopper equally and is run as a sensitivity check below. With the pooled measure the four replenishable categories named in the specification qualify; with the per-shopper median, skin moisturizer would not.
 
 | Type | Categories | Panel categories | Records | Share of labelled spending |
 | --- | ---: | ---: | ---: | ---: |
-| seasonal | 128 | 35 | 161,042 | 12.10% |
+| holiday-seasonal | 128 | 35 | 161,042 | 12.10% |
 | replenishable | 83 | 39 | 384,474 | 14.69% |
-| durable | 440 | 55 | 231,158 | 22.09% |
+| infrequent | 440 | 55 | 231,158 | 22.09% |
 | other | 1,212 | 173 | 871,667 | 51.12% |
 
 By the rule that assigned the type:
 
 | Type | Assigned by | Categories | Panel categories |
 | --- | --- | ---: | ---: |
-| seasonal | holiday index rule | 128 | 35 |
+| holiday-seasonal | holiday index rule | 128 | 35 |
 | replenishable | repeat, gap and same-product rule | 83 | 39 |
-| durable | low repeat share rule | 292 | 0 |
-| durable | long gap rule | 148 | 55 |
+| infrequent | low repeat share rule | 292 | 0 |
+| infrequent | long gap rule | 148 | 55 |
 | other | fewer than 100 shoppers by 2021-10-31 | 853 | 0 |
 | other | no rule met | 358 | 172 |
 | other | fixed as other in config (not merchandise) | 1 | 1 |
 
+### Sanity checks
+
+| Category | Type | Why | Repeat share | Gap (all gaps) | Gap (per shopper) | Same-product share | Adjusted holiday index |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| PET_FOOD | replenishable | repeat, gap and same-product rule | 0.75 | 23 | 43 | 0.68 | 0.80 |
+| COFFEE | replenishable | repeat, gap and same-product rule | 0.61 | 33 | 61.5 | 0.63 | 0.93 |
+| CALENDAR | holiday-seasonal | holiday index rule | 0.31 | 327 | 342.5 | 0.05 | 4.92 |
+| HEADPHONES | other | no rule met | 0.61 | 133 | 195 | 0.18 | 1.06 |
+
+### Sensitivity: per-shopper median gap
+
+Re-running the rules with the per-shopper median moves 158 categories (100 of them in the panel). Holiday-seasonal categories are unaffected, because that rule does not use the gap.
+
+| Type with all gaps (frozen) | Type with per-shopper median | Categories | Panel categories |
+| --- | --- | ---: | ---: |
+| other | infrequent | 129 | 81 |
+| replenishable | other | 28 | 19 |
+| replenishable | infrequent | 1 | 0 |
+
+Featured categories that change type: SKIN_MOISTURIZER (replenishment): replenishable → other; TOILET_PAPER (replenishment): replenishable → other.
+
 Largest panel categories of each type:
 
-- **seasonal:** SOCKS, TOYS_AND_GAMES, DRINKING_CUP, TOY_FIGURE, HAT, BLANKET, TABLETOP_GAME, STRING_LIGHT
+- **holiday-seasonal:** SOCKS, TOYS_AND_GAMES, DRINKING_CUP, TOY_FIGURE, HAT, BLANKET, TABLETOP_GAME, STRING_LIGHT
 - **replenishable:** HEALTH_PERSONAL_CARE, NUTRITIONAL_SUPPLEMENT, SKIN_MOISTURIZER, MEDICATION, SKIN_CLEANING_AGENT, PET_SUPPLIES, PET_FOOD, GROCERY
-- **durable:** WEIGH_SCALE, INPUT_MOUSE, BACKPACK, BLANK_BOOK, CLEANING_BRUSH, SPEAKERS, HAIR_BRUSH, WALLET
+- **infrequent:** WEIGH_SCALE, INPUT_MOUSE, BACKPACK, BLANK_BOOK, CLEANING_BRUSH, SPEAKERS, HAIR_BRUSH, WALLET
 - **other:** ABIS_BOOK, ELECTRONIC_CABLE, CELLULAR_PHONE_CASE, SHIRT, HEADPHONES, GIFT_CARD, CHARGING_ADAPTER, SHOES
 
-Full measures for every category: [category_typology_proposed.csv](category_typology_proposed.csv).
+Full measures for every category: [category_typology.csv](category_typology.csv). Frozen assignment: `data/reference/category_typology_frozen.csv`.
 
-## 5. Departments (draft for review)
+## 5. Departments (working draft; owner review during Phase 4)
 
 | Department | Categories | Panel categories | Records | Share of labelled spending |
 | --- | ---: | ---: | ---: | ---: |
@@ -111,48 +136,50 @@ Full measures for every category: [category_typology_proposed.csv](category_typo
 | Pet Supplies | 35 | 12 | 80,873 | 4.26% |
 | Books, Music & Movies | 11 | 4 | 98,232 | 3.97% |
 | Gift Cards & Digital | 8 | 2 | 42,079 | 3.41% |
-| Sports & Outdoors | 119 | 6 | 30,068 | 2.85% |
+| Sports & Outdoors | 121 | 6 | 30,196 | 2.93% |
 | Toys & Games | 44 | 7 | 50,593 | 2.84% |
 | Office & School Supplies | 46 | 13 | 49,643 | 2.09% |
 | Household Supplies | 29 | 12 | 53,008 | 2.03% |
-| Patio, Lawn & Garden | 48 | 3 | 22,469 | 1.83% |
+| Patio, Lawn & Garden | 49 | 3 | 22,525 | 1.86% |
 | Video Games | 10 | 3 | 11,452 | 1.64% |
-| Other / unmapped | 442 | 0 | 11,416 | 1.50% |
-| Automotive | 65 | 2 | 17,406 | 1.43% |
+| Automotive | 66 | 2 | 17,450 | 1.46% |
+| Other / unmapped | 438 | 0 | 11,188 | 1.36% |
 | Arts, Crafts & Sewing | 44 | 6 | 33,592 | 1.28% |
 | Baby | 23 | 1 | 10,546 | 0.81% |
 | Party, Gifting & Seasonal | 28 | 6 | 16,941 | 0.78% |
 | Musical Instruments | 12 | 1 | 4,766 | 0.50% |
 
-Every category with its department and the rule that placed it: [department_mapping_draft.csv](department_mapping_draft.csv). Rules: `data/reference/department_rules.yaml`.
+Every category with its department and the rule that placed it: [department_mapping_draft.csv](department_mapping_draft.csv); one-page summary with the uncertain panel categories: [department_summary.md](department_summary.md). Rules: `data/reference/department_rules.yaml`.
 
-## 6. Featured categories (proposal)
+## 6. Featured categories
 
 | Role | Category | Type | Department | Shoppers |
 | --- | --- | --- | --- | ---: |
-| durable goods | VACUUM_CLEANER | durable | Home & Kitchen | 1,205 |
-| durable goods | COFFEE_MAKER | durable | Home & Kitchen | 1,082 |
-| durable goods | MATTRESS | durable | Home & Kitchen | 785 |
-| gifting | TOY_FIGURE | seasonal | Toys & Games | 2,166 |
-| gifting | BOARD_GAME | seasonal | Toys & Games | 1,106 |
-| gifting | GIFT_WRAP | seasonal | Party, Gifting & Seasonal | 852 |
+| durable goods (infrequent type) | VACUUM_CLEANER | infrequent | Home & Kitchen | 1,205 |
+| durable goods (infrequent type) | COFFEE_MAKER | infrequent | Home & Kitchen | 1,082 |
+| durable goods (infrequent type) | MATTRESS | infrequent | Home & Kitchen | 785 |
+| frequent varied purchases (other type) | ABIS_BOOK | other | Books, Music & Movies | 4,180 |
+| gifting | TOY_FIGURE | holiday-seasonal | Toys & Games | 2,166 |
+| gifting | BOARD_GAME | holiday-seasonal | Toys & Games | 1,106 |
+| gifting | GIFT_WRAP | holiday-seasonal | Party, Gifting & Seasonal | 852 |
 | replenishment | NUTRITIONAL_SUPPLEMENT | replenishable | Health & Wellness | 2,691 |
 | replenishment | SKIN_MOISTURIZER | replenishable | Beauty & Personal Care | 2,597 |
 | replenishment | PET_FOOD | replenishable | Pet Supplies | 1,998 |
 | replenishment | COFFEE | replenishable | Grocery & Gourmet Food | 1,450 |
 | replenishment | TOILET_PAPER | replenishable | Household Supplies | 993 |
-| seasonality | SLIPPER | seasonal | Clothing, Shoes & Jewelry | 1,230 |
-| seasonality | HANGING_ORNAMENT | seasonal | Party, Gifting & Seasonal | 823 |
-| seasonality | CALENDAR | seasonal | Office & School Supplies | 785 |
+| seasonality | SLIPPER | holiday-seasonal | Clothing, Shoes & Jewelry | 1,230 |
+| seasonality | HANGING_ORNAMENT | holiday-seasonal | Party, Gifting & Seasonal | 823 |
+| seasonality | CALENDAR | holiday-seasonal | Office & School Supplies | 785 |
 
 ## 7. Automated checks
 
 | Check | Result | Detail |
 | --- | --- | --- |
-| category_framework: 10-15 featured categories (spec Section 8) | pass | 14 |
+| category_framework: 10-15 featured categories (spec Section 8) | pass | 15 |
 | category_framework: eligibility macro and table agree | pass | 0 differences at 2021-10-31 |
 | category_framework: every category has one type and one department | pass | 1,863 typed, 1,863 with a department |
 | category_framework: every named category in dim_category once | pass | 1,863 rows, 1,863 named categories |
-| category_framework: featured categories are panel categories | pass | 14 featured; not in panel: none |
+| category_framework: featured categories are panel categories | pass | 15 featured; not in panel: none |
+| category_framework: frozen typology matches a recomputation | pass | 0 categories would change; re-freeze deliberately if the data changed |
 | category_framework: panel assessed for every category on both label versions | pass | source 1,870 of 1,870, analysis 1,863 of 1,863 |
 | category_framework: types come from the A1 list | pass | 0 unknown types |
