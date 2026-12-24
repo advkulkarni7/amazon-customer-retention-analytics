@@ -31,6 +31,7 @@ from src.db import copy_to_csv_if_changed, run_sql_file, sql_params
 ORIGINS = {
     "harvard": "Harvard Dataverse, doi:10.7910/DVN/YGLYDY (canonical)",
     "kaggle": "Kaggle mirror adarshmajhi/harvard-open-e-commerce-1-0",
+    "github": "Authors' repository github.com/aberke/amazon-study, data/survey-data",
     "fred": "FRED series CPIAUCNS (U.S. BLS CPI-U, all items, NSA)",
 }
 COMPARED_FILES = ("purchases", "survey")  # logical files present in both copies
@@ -53,7 +54,8 @@ def source_files(cfg: dict[str, Any], raw_dir: Path) -> list[SourceFile]:
 
     Only the analysis source's purchases and survey files are required (D-031).
     """
-    folders = {"harvard": raw_dir, "kaggle": raw_dir / cfg["sources"]["kaggle_subdir"]}
+    folders = {"harvard": raw_dir, "kaggle": raw_dir / cfg["sources"]["kaggle_subdir"],
+               "github": raw_dir / cfg["sources"].get("github_subdir", "github")}
     analysis_source = cfg["sources"]["analysis_source"]
     return [
         SourceFile(
@@ -304,6 +306,39 @@ def _compare_copies(ctx: StageContext, logical: str) -> dict[str, Any]:
     return result
 
 
+def _compare_github(ctx: StageContext, logical: str) -> dict[str, Any]:
+    """The authors' repository survey file against the Kaggle survey, as multisets of rows over the shared columns.
+    Rows are compared whole (no column is analysed); differences stay in the local database."""
+    table_a, table_b = f"github_{logical}", "kaggle_survey"
+    cols_a, cols_b = _columns(ctx, table_a), _columns(ctx, table_b)
+    shared = ", ".join('"' + c.replace('"', '""') + '"' for c in cols_a if c in cols_b)
+    only_a = ctx.con.execute(f"SELECT COUNT(*) FROM (SELECT {shared} FROM raw.{table_a} EXCEPT ALL "
+                             f"SELECT {shared} FROM raw.{table_b})").fetchone()[0]
+    only_b = ctx.con.execute(f"SELECT COUNT(*) FROM (SELECT {shared} FROM raw.{table_b} EXCEPT ALL "
+                             f"SELECT {shared} FROM raw.{table_a})").fetchone()[0]
+    hashes = {(s, n): h for s, n, h in ctx.con.execute(
+        "SELECT source, logical_name, sha256 FROM meta.source_files WHERE run_id = ?", [ctx.run_id]).fetchall()}
+    result = {
+        "run_id": ctx.run_id, "github_file": logical, "compared_with": "kaggle survey",
+        "rows_github": ctx.con.execute(f"SELECT COUNT(*) FROM raw.{table_a}").fetchone()[0],
+        "rows_kaggle": ctx.con.execute(f"SELECT COUNT(*) FROM raw.{table_b}").fetchone()[0],
+        "columns_compared": len([c for c in cols_a if c in cols_b]),
+        "columns_only_in_github": len([c for c in cols_a if c not in cols_b]),
+        "columns_only_in_kaggle": len([c for c in cols_b if c not in cols_a]),
+        "rows_only_in_github": only_a, "rows_only_in_kaggle": only_b,
+        "identical_bytes": hashes.get(("github", logical)) is not None
+        and hashes.get(("github", logical)) == hashes.get(("kaggle", "survey")),
+    }
+    ctx.con.execute("CREATE TABLE IF NOT EXISTS meta.github_comparison (run_id VARCHAR, github_file VARCHAR, "
+                    "compared_with VARCHAR, rows_github BIGINT, rows_kaggle BIGINT, columns_compared INTEGER, "
+                    "columns_only_in_github INTEGER, columns_only_in_kaggle INTEGER, rows_only_in_github BIGINT, "
+                    "rows_only_in_kaggle BIGINT, identical_bytes BOOLEAN)")
+    ctx.con.execute("DELETE FROM meta.github_comparison WHERE run_id = ? AND github_file = ?", [ctx.run_id, logical])
+    ctx.con.execute(f"INSERT INTO meta.github_comparison ({', '.join(result)}) VALUES ({', '.join('?' for _ in result)})",
+                    list(result.values()))
+    return result
+
+
 def audit_raw(ctx: StageContext) -> None:
     """Load raw tables, profile the purchase files and compare the two copies."""
     params = sql_params(ctx.cfg)
@@ -335,6 +370,13 @@ def audit_raw(ctx: StageContext) -> None:
             f"value {profile[3]:,.2f}, dates {profile[4]} to {profile[5]}, "
             f"{profile[6]:,} after the window, {profile[7]:,} after collection end, {profile[8]:,} unparseable dates"
         )
+
+    for logical in ("survey", "survey_all"):
+        if ("github", logical) in loaded and ("kaggle", "survey") in loaded:
+            r = _compare_github(ctx, logical)
+            ctx.log(f"  compare github {logical} with kaggle survey: {r['rows_github']:,} vs {r['rows_kaggle']:,} rows on "
+                    f"{r['columns_compared']} shared columns; {r['rows_only_in_github']:,} only in github, "
+                    f"{r['rows_only_in_kaggle']:,} only in kaggle; identical bytes: {r['identical_bytes']}")
 
     for logical in COMPARED_FILES:
         if ("harvard", logical) in loaded and ("kaggle", logical) in loaded:

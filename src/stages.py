@@ -21,6 +21,7 @@ from src.retention import retention_cycles
 from src.customer_value import survey_rfm_value
 from src.predictive import predictive_targeting
 from src.public_figures import public_figures
+from src.published_statistics import published_statistics
 from src.seasonality import seasonality
 from src.snapshots import snapshots_inactivity
 from src.quality import clean_purchases, data_quality_report
@@ -69,6 +70,7 @@ STAGES: tuple[Stage, ...] = (
     Stage("audit_raw", 1, "Load raw tables, profile dates, compare Harvard with Kaggle", audit_raw),
     Stage("clean_purchases", 2, "Typed staging, flags, analysis window, de-duplicated version", clean_purchases),
     Stage("data_quality_report", 2, "Data quality checks, investigations, utilization matrix", data_quality_report),
+    Stage("published_statistics", 2, "Dataset paper statistics recomputed from the analysis copy", published_statistics),
     Stage("core_model", 3, "Dimensions, purchase-day facts and monthly grids", core_model),
     Stage("category_framework", 3, "Category panel, point-in-time eligibility, departments, typology", category_framework),
     Stage("exploratory_analysis", 4, "Trends, decomposition, CPI adjustment, concentration", exploratory_analysis),

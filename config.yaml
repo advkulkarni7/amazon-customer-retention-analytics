@@ -33,9 +33,11 @@ sources:
   # kaggle_subdir. The analysis source's purchases and survey files are required;
   # every other file is optional. Logical name -> expected file name.
   kaggle_subdir: kaggle
+  github_subdir: github           # the authors' repository files (survey only; no purchases)
   acquisition:                                 # recorded in the source register (D-027)
     harvard: manual browser download by the owner
     kaggle: automated download from Kaggle's public endpoint, archive extracted unchanged
+    github: automated download from github.com/aberke/amazon-study (data/survey-data, branch master), unchanged; git blob hashes verified
   files:
     harvard:
       purchases: {file: amazon-purchases.csv}
@@ -45,6 +47,11 @@ sources:
       purchases: {file: amazon-purchases.csv}
       survey: {file: survey.csv}
       state_density: {file: us_state_density_tiers.csv}  # Kaggle-only supplement
+    github:                                    # optional; the repository's /data folder holds no purchase file
+      survey: {file: survey.pub.csv}           # the published survey file (N = 5,027)
+      survey_all: {file: survey.csv}           # every cleaned response, including people who did not share purchases
+      fields: {file: fields.pub.csv}           # question wording for the published survey columns
+      fields_all: {file: fields.csv}
 
 analysis:
   data_start: 2018-01-01          # first date participants were asked to export
@@ -231,7 +238,7 @@ survey:                           # D-022 / A8: the only survey fields loaded be
     - age_group
     - income_bracket
     - education
-  column_names:                   # logical name -> actual column (Kaggle copy, Phase 1; recheck on Harvard)
+  column_names:                   # logical name -> actual column; confirmed against the authors' fields.pub.csv and survey instrument (D-062)
     account_sharing: Q-amazon-use-howmany
     household_size: Q-amazon-use-hh-size
     shopping_frequency: Q-amazon-use-how-oft

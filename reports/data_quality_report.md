@@ -2,7 +2,7 @@
 
 > **Provisional: based on the Kaggle copy of doi:10.7910/DVN/YGLYDY. The comparison with the Harvard Dataverse original is pending (decision D-031).**
 >
-> Run `d7f0e6b8b0a1`, generated 2026-12-24 by `python run_pipeline.py` (stage `data_quality_report`). Aggregates only: no customer identifiers, product titles or record-level values. Specification: Section 6; plan: Phase 2. Category figures use the **original labels** (as delivered); the merged gift-card labels start in Phase 3 (decision D-035). Every other figure does not use category labels.
+> Run `dc15931ac95e`, generated 2026-12-24 by `python run_pipeline.py` (stage `data_quality_report`). Aggregates only: no customer identifiers, product titles or record-level values. Specification: Section 6; plan: Phase 2. Category figures use the **original labels** (as delivered); the merged gift-card labels start in Phase 3 (decision D-035). Every other figure does not use category labels.
 
 ## 1. From raw records to the analytical dataset
 
@@ -224,5 +224,8 @@ Older windows hold more unlabelled records, so category features from older hist
 | survey | 23 | 8 | 15 |
 | state_density | 7 | 3 | 4 |
 | cpi | 2 | 2 | 0 |
+| fields | 2 | 2 | 0 |
+| fields_all | 2 | 2 | 0 |
+| survey_all | 41 | 0 | 41 |
 
-Excluded survey columns (15): `Q-demos-hispanic`, `Q-demos-race`, `Q-demos-gender`, `Q-sexual-orientation`, `Q-substance-use-cigarettes`, `Q-substance-use-marijuana`, `Q-substance-use-alcohol`, `Q-personal-diabetes`, `Q-personal-wheelchair`, `Q-life-changes`, `Q-sell-YOUR-data`, `Q-sell-consumer-data`, `Q-small-biz-use`, `Q-census-use`, `Q-research-society`. Reasons, missingness, privacy, historical availability and leakage for every column: [utilization_matrix.csv](utilization_matrix.csv). `fields.csv` is not available yet (decision D-031).
+Excluded survey columns (15): `Q-demos-hispanic`, `Q-demos-race`, `Q-demos-gender`, `Q-sexual-orientation`, `Q-substance-use-cigarettes`, `Q-substance-use-marijuana`, `Q-substance-use-alcohol`, `Q-personal-diabetes`, `Q-personal-wheelchair`, `Q-life-changes`, `Q-sell-YOUR-data`, `Q-sell-consumer-data`, `Q-small-biz-use`, `Q-census-use`, `Q-research-society`. Reasons, missingness, privacy, historical availability and leakage for every column: [utilization_matrix.csv](utilization_matrix.csv). Harvard's `fields.csv` is unavailable (D-031); the authors' `fields.pub.csv` and survey instrument stand in for it and confirm the seven approved survey fields (D-062).

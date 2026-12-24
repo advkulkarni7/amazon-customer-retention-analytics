@@ -606,3 +606,60 @@ def test_sample_size_matches_cross_checks():
     assert total == arms * per_arm == 3 * per_arm
     # The owner's 11,520 is 3 x 3,840; the pipeline rounds each arm up to whole accounts (3 x 3,841 = 11,523).
     assert abs(3 * exact - x["sample_size_three_arms"]["value"]) <= 3
+
+
+# ---------------------------------------------------------------------------
+# Dataset paper statistics (Scientific Data 11:491), recomputed by stage published_statistics (D-062).
+# ---------------------------------------------------------------------------
+
+PAPER = _latest_mart({
+    "requires": ["published_statistics"],
+    "rows": "SELECT table_ref, statistic, label, value FROM mart.published_statistics",
+})
+paper = pytest.mark.skipif(PAPER is None, reason="published statistics not computed on real data")
+
+
+def _paper(table_ref, statistic, label=""):
+    hits = [v for t, s, lab, v in PAPER["rows"] if (t, s, lab) == (table_ref, statistic, label)]
+    assert len(hits) == 1, (table_ref, statistic, label)
+    return hits[0]
+
+
+@paper
+def test_paper_survey_counts_for_approved_fields():
+    b = BENCHMARKS["dataset_paper"]
+    for table in ("table_2", "table_5"):
+        ref = table.replace("_", " ")
+        assert _paper(ref, "respondents") == b["respondents"]
+        for field, groups in b[table].items():
+            for label, (count, pct) in groups.items():
+                got = _paper(ref, field, label)
+                assert got == count, (field, label, got)
+                assert round(100 * got / b["respondents"], 1) == pct, (field, label)
+
+
+@paper
+def test_paper_distributions():
+    b = BENCHMARKS["dataset_paper"]
+    for table in ("table_7", "table_8", "table_9", "table_12"):
+        for stat, value in b[table].items():
+            got = _paper(table.replace("_", " "), stat)
+            assert round(got, 2) == value, (table, stat, got)
+
+
+@paper
+def test_paper_top_products_and_categories():
+    b = BENCHMARKS["dataset_paper"]
+    for table, key in (("table_10", "product"), ("table_11", "category")):
+        for rank, row in enumerate(b[table], start=1):
+            for measure in ("users", "purchases", "spend"):
+                got = _paper(table.replace("_", " "), f"rank {rank} {measure}", row[key])
+                assert round(got, 2) == row[measure], (table, rank, measure, got)
+
+
+@paper
+def test_paper_gift_card_users_and_users_without_gift_cards():
+    b = BENCHMARKS["dataset_paper"]
+    assert _paper("text", "gift-card users, code rule") == b["gift_card_users_code_rule"]
+    assert _paper("text", "users without gift cards 2018-01-01 to 2022-10-31, text rule") \
+        == b["users_without_gift_cards_text_rule"]

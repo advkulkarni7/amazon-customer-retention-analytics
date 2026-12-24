@@ -12,6 +12,8 @@ Berke, A., et al. (2024). *Open e-commerce 1.0, five years of crowdsourced U.S. 
 
 **License: pending (D-031).** The dataset's license will be recorded from the dataset paper or the Harvard Dataverse page. Neither could be read yet: the Scientific Data article redirects automated requests to a login page and Harvard Dataverse is unavailable. The companion paper (arXiv 2404.13172) states no license for the dataset; the Creative Commons licence on its arXiv page covers the paper, not the data.
 
+**Terms of use.** The dataset paper states: "We are publishing this data for research purposes only; the data may not be used to re-identify study participants." This project uses the data for research and portfolio analysis only and publishes aggregates only: every published group has at least 30 accounts (with complementary suppression), no export contains a participant identifier (each is checked), and raw data, processed data and the database are never committed. Details: [docs/data_sources.md](docs/data_sources.md).
+
 | | Records | Participants | Period |
 |---|---|---|---|
 | **Audited raw** (as published) | 1,850,717<!--fig:raw_records--> | 5,027<!--fig:raw_participants--> | 2018 to 2024 (exports ran until each participant took part) |

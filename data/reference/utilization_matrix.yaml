@@ -103,9 +103,9 @@ datasets:
 
   survey:
     file: survey.csv
-    # Meanings come from the column names and answer labels. The exact question
-    # wording is pending fields.csv (Harvard), or the dataset paper and study
-    # website if the outage lasts (D-031).
+    # Meanings come from the column names and answer labels. The question wording
+    # of the seven approved fields is confirmed from the authors' fields.pub.csv and
+    # survey instrument, standing in for Harvard's fields.csv (D-062).
     columns:
       - variable: Survey ResponseID
         meaning: Participant key
@@ -469,6 +469,421 @@ datasets:
         leakage: None
 
   fields:
+    file: fields.pub.csv
+    status: From the authors' repository (github.com/aberke/amazon-study, data/survey-data), standing in for Harvard's fields.csv (D-062). Harvard Dataverse is unavailable and the Kaggle mirror does not include this file.
+    columns:
+      - variable: ""
+        meaning: Survey column name (the file's unnamed first column)
+        data_type: text
+        transformations: None
+        purpose: Confirms the question wording of the seven approved survey fields (D-029, D-062)
+        exclusion: ""
+        privacy: Public study metadata (no participant data)
+        availability: Fixed
+        leakage: None
+      - variable: "fields"
+        meaning: Question wording or field description
+        data_type: text
+        transformations: None
+        purpose: Confirms the question wording of the seven approved survey fields (D-029, D-062)
+        exclusion: ""
+        privacy: Public study metadata (no participant data)
+        availability: Fixed
+        leakage: None
+
+  fields_all:
     file: fields.csv
-    status: Not available. Harvard Dataverse is down; the Kaggle mirror does not include this file (D-031). If the outage lasts, survey question wording comes from the dataset paper and study website.
-    columns: []
+    status: From the authors' repository; question wording for the full survey (D-062).
+    columns:
+      - variable: ""
+        meaning: Survey column name (the file's unnamed first column)
+        data_type: text
+        transformations: None
+        purpose: "Reference only - question wording for the authors' full survey file"
+        exclusion: ""
+        privacy: Public study metadata (no participant data)
+        availability: Fixed
+        leakage: None
+      - variable: "fields"
+        meaning: Question wording or field description
+        data_type: text
+        transformations: None
+        purpose: "Reference only - question wording for the authors' full survey file"
+        exclusion: ""
+        privacy: Public study metadata (no participant data)
+        availability: Fixed
+        leakage: None
+
+  survey_all:
+    file: survey.csv (authors' repository)
+    status: Every cleaned response, including people who did not share purchases (6,325 rows); used only for the source comparison (D-062).
+    columns:
+      - variable: "Duration (in seconds)"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "RecordedDate"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "ResponseId"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "Q-prolific-mturk"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "q-demos-age"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "Q-demos-hispanic"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "Q-demos-race"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "Q-demos-education"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "Q-demos-income"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "Q-demos-gender"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "Q-sexual-orientation"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "Q-demos-state"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "Q-amazon-use-howmany"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "Q-amazon-use-hh-size"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "Q-amazon-use-how-oft"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "Q-substance-use_1"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "Q-substance-use_2"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "Q-substance-use_3"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "Q-personal_1"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "Q-personal_2"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "Q-life-changes"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "Q-control"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "Q-altruism"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "Q-bonus-05"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "Q-bonus-20"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "Q-bonus-50"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "Q-data-value-05"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "Q-data-value-20"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "Q-data-value-50"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "Q-data-value-100"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "Q-data-value-any"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "Q-data-value-any_1_TEXT"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "Q-sell-YOUR-data"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "Q-sell-consumer-data"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "Q-small-biz-use"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "Q-census-use"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "Q-research-society"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "Q-attn-check"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "showdata"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "incentive"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None
+      - variable: "connect"
+        meaning: Column of the authors' full survey file (see their fields.csv)
+        data_type: text
+        transformations: Loaded unchanged into the raw layer only
+        purpose: Source comparison with the published survey file (whole rows, no column analysed)
+        exclusion: "Authors' full survey file (every cleaned response, including people who did not share purchases): used only for the whole-row source comparison; the analysis uses the published survey file (A8, D-062)"
+        privacy: Never published or exported
+        availability: Fixed
+        leakage: None

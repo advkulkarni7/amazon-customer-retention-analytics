@@ -4,7 +4,9 @@ Status (2026-12-24, Phase 13): **the analysis uses the Kaggle mirror of doi:10.7
 
 **Harvard check, 2026-12-24.** The Dataverse API redirected the dataset request for doi:10.7910/DVN/YGLYDY to its support status page (`support.dataverse.harvard.edu/status`), which is how the service responds during an outage; the home page and the dataset page returned empty responses to automated requests, and the status page refused automated access. The check was made from this machine with no credentials. The owner can confirm in a browser; if the files can be downloaded, the steps below apply and the comparison runs before any public number is final.
 
-**Provisional analysis source (D-031).** Until the Harvard-vs-Kaggle comparison passes, the analysis runs on the Kaggle copy (`sources.analysis_source: kaggle` in `config.yaml`) and every result, report, export and public figure is labelled as based on it. When Harvard returns, its files are downloaded and compared row by row; if they differ, the affected phases are rerun and `docs/public_figures.csv` is regenerated (the public documents are checked against it automatically). Still open: the comparison, the dataset version label, the license (pending, see below) and the `fields.csv` check of the survey mapping. The survey questions documented in the dataset paper and the study website stand in for `fields.csv`.
+**Harvard is not expected back soon (owner, 2026-12-24):** the D-031 fallback stays, and the checks below use the sources that are available: the dataset paper's published statistics, and the authors' repository.
+
+**Provisional analysis source (D-031).** Until the Harvard-vs-Kaggle comparison passes, the analysis runs on the Kaggle copy (`sources.analysis_source: kaggle` in `config.yaml`) and every result, report, export and public figure is labelled as based on it. When Harvard returns, its files are downloaded and compared row by row; if they differ, the affected phases are rerun and `docs/public_figures.csv` is regenerated (the public documents are checked against it automatically). Still open: the Harvard comparison, the dataset version label and the license (pending, see below). The survey mapping is confirmed from the authors' repository (`fields.pub.csv` and the survey instrument stand in for Harvard's `fields.csv`; see below).
 
 ## Sources
 
@@ -38,6 +40,78 @@ Research describing the dataset: Berke et al. (2024), *Open e-commerce 1.0*, Sci
 Kaggle archive: `archive.zip`, 106,055,587 bytes, SHA-256 `8393fe8da024134148c42700a4910689e2b7c6c16760e0949419dea7042a9497`; Kaggle storage path `kaggle-data-sets/10502694/16383316/bundle/archive.zip` (dataset 10502694, version bundle 16383316).
 
 CPI spot checks against published values: October 2020 = 260.388, October 2021 = 276.589, October 2022 = 298.012 (October 2020 → October 2022 inflation 14.4%).
+
+## Dataset paper statistics reproduced (D-062)
+
+The dataset paper (Berke et al., 2024, *Scientific Data* 11:491; full text PMC11091104, read through the Europe PMC and NCBI E-utilities XML services because the PMC web page shows a bot check) publishes exact statistics. Stage `published_statistics` recomputes them from the Kaggle copy with the paper's own definitions; the tests compare them with the published values (`tests/benchmarks.yaml`, `dataset_paper`).
+
+| Published item | Result |
+|---|---|
+| Table 2, approved fields (age, household income, education; 18 rows, count and percent, N = 5,027) | All match exactly |
+| Table 5, account usage (people sharing the account, household size, purchase frequency; 11 rows) | All match exactly |
+| Table 7, purchases per user (mean, SD, min, quartiles, max) | All match exactly |
+| Table 8, total spend per user | All match exactly |
+| Table 9, unit prices | All match exactly |
+| Table 10, top 5 products excluding gift cards (users, purchases, spend) | All match exactly |
+| Table 11, top 5 categories (users, purchases, spend) | All match exactly |
+| Table 12, gift-card purchases per user (count, mean, SD, min, quartiles, 99th percentile, max) | All match exactly, with the gift-card rule in the authors' code |
+| Text: 3,220 users with gift-card purchases | Matches (authors' code rule) |
+| Text: 5,014 users without gift cards, January 2018 – October 2022 | Matches (the paper's stated title rule) |
+| Text: 40,368 gift-card purchases out of 1,850,717 | **Does not match**: 41,665 with the stated title rule, 43,060 with the code rule; 43,060 is what the paper's own Table 12 implies (3,220 users × mean 13.37). Reported, not adjusted |
+
+Not reproduced by design: Table 2's gender rows and Table 5's life-change rows are survey fields this project excludes (A8), so they were not read. Tables 3, 4, 6 and 13 were not requested.
+
+Definitions the reproduction confirms (from the paper's text and the authors' notebook `data-analysis/descriptive-statistics-and-validation.ipynb`, read but not run):
+
+- A "purchase" is a row of the purchase file, over the whole file (every date).
+- Table 8's "total spend per user" is the sum of unit prices, without quantity; Tables 10 and 11 use price × quantity. This project always uses price × quantity.
+- Gift cards: the paper's text defines them by title ("gift card", "gift code", "digital code", "Amazon reload"); the authors' code also counts Category = GIFT_CARD. The paper's 5,014 users follow the title rule and its Table 12 follows the code rule. This project's own gift-card flag (D-032) is a third, separate definition.
+
+Because the 40,368 figure does not reproduce, the D-031 statement above is unchanged (owner's condition: update it only if everything matches).
+
+## Authors' repository (github.com/aberke/amazon-study)
+
+The study website points to the repository's `/data` folder. Checked on 2026-12-24 (branch `master`):
+
+- **`data/survey-data`** holds the survey files: `survey.pub.csv` (the published survey, 5,027 rows), `survey.csv` (every cleaned response, 6,325 rows, including people who did not share purchases), `fields.pub.csv` and `fields.csv` (question wording). **There is no purchase file**: the purchase histories are only on Harvard Dataverse (and the Kaggle mirror).
+- The rest of `/data` is not participant data: census tables, Google mobility, COVID validation data, a prescreen survey and one example Amazon export.
+- The four survey files were downloaded unchanged into `data/raw/github/` (never committed; git blob hashes verified against GitHub) and are in the source register.
+- The repository's MIT license covers its code; it is not stated as the dataset's license.
+
+| File | Rows | Bytes | SHA-256 | Comparison with the Kaggle copy |
+|---|---|---|---|---|
+| `survey.pub.csv` | 5,027 | 1,342,356 | `ac9c733b2948daeeb35638ab2771ae9f3c5055b8a1d224c19308a8d768c7d103` | **Byte-for-byte identical** to the Kaggle `survey.csv`; row by row, 0 differences on all 23 columns |
+| `survey.csv` | 6,325 | 2,344,476 | `a550d9d1cecfc644cc503be572a045197274de65b2cd66506c4c462539c3ed31` | No response-ID column; on the 16 columns it shares with the Kaggle file, every Kaggle row appears in it, and 1,298 rows (the non-sharers) do not appear in the Kaggle file |
+| `fields.pub.csv` | 23 | 2,532 | `efc8cd46cb8508cdeb41b908cf6964ca953755e7d1b339e1ccadc839b62f636e` | Question wording for the published columns |
+| `fields.csv` | 45 | 8,322 | `688f4c3c7808963225f73c8878cbe11cc5953bfb3ca98521576f5e9e88079e5c` | Question wording for the full survey (it lacks the age question) |
+
+The comparison runs in stage `audit_raw` (`meta.github_comparison`), compares whole rows without analysing any column, and leaves the differences in the local database.
+
+### Survey mapping confirmed (substitution for Harvard's `fields.csv`, D-029)
+
+The survey instrument (`instrument/survey-instrument.pdf`, SHA-256 `1dfa140af73a722fb80a8d2449305e839b52c774c700d9a49889c05c4ccd4e40`, kept in `data/raw/github/`) and `fields.pub.csv` stand in for Harvard's `fields.csv`. Both give the same wording for the seven approved fields, and the answer options match the values in the data:
+
+| Field (config) | Column | Question |
+|---|---|---|
+| account sharing | `Q-amazon-use-howmany` | How many people do you share your Amazon account with? i.e. how many people log in and make orders using your account? (1 (just me!), 2, 3, 4+) |
+| household size | `Q-amazon-use-hh-size` | How many people are in your "household"? (1 (just me!), 2, 3, 4+) |
+| shopping frequency | `Q-amazon-use-how-oft` | How often do you (+ anyone you share your account with) order deliveries from Amazon? (less than 5, 5–10, more than 10 times per month) |
+| state | `Q-demos-state` | In 2021 which U.S. State did you live in? (`fields.pub.csv`: "50 States, D.C. and Puerto Rico") |
+| age group | `Q-demos-age` | What is your age group? |
+| income bracket | `Q-demos-income` | What was your total household income before taxes during the past 12 months? |
+| education | `Q-demos-education` | What is the highest level of education you have completed? |
+
+One finding: the state question asks where the respondent lived **in 2021**, not at the time of the survey. Phase 8's state-density check uses it as the respondent's state; read it as 2021 residence.
+
+## Terms of use
+
+The dataset paper states: "We are publishing this data for research purposes only; the data may not be used to re-identify study participants." It states no license (see License). This project meets the terms:
+
+- **Research and portfolio analysis only**; no attempt to identify anyone.
+- **Aggregates only**: no participant-level record, identifier or purchase history is published or committed; raw data, processed data and the database are git-ignored, and a scan of the whole git history finds none (`python -m src.history_scan`).
+- **A 30-account minimum** for every published group, with complementary suppression where a withheld count could be derived from a total, and data-quality groups shown as counts only.
+- **No IDs in any export**: every export is searched for every participant identifier before it is written.
+- Survey use is limited to seven approved fields, never used as model features.
 
 ## License
 

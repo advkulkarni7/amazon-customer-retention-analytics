@@ -208,6 +208,10 @@ Aggregated analysis tables; small-group suppression is applied when they are exp
 | `mart.economics_break_even` | Depth × discount | Break-even treatment rate and lift; discount as a share of the contribution per purchase |
 | `mart.experiment_sizing` / `mart.experiment_detectable_effects` | Sizing / arm size | Accounts per arm and in all arms for each sizing (owner's reference, panel-based, Holm step, contribution outcome); detectable purchase-rate lift and contribution difference at given arm sizes |
 
+## Dataset paper statistics
+
+`mart.published_statistics` (table reference × statistic × label): the statistics published in the dataset paper (Scientific Data 11:491, Tables 2, 5 and 7–12 and the text), recomputed from the analysis copy with the paper's definitions by stage `published_statistics`; survey counts come from `stg.survey` (approved fields only). `meta.github_comparison`: the authors' repository survey files against the Kaggle survey, by run (D-062).
+
 ## Public exports (Phase 12)
 
 Aggregated, suppression-checked CSV files for the Tableau dashboards in `data/public_exports/`, one or more per dashboard view, built by stage `dashboard_exports` from the mart tables above (specifications in `src/dashboard_specs.py`, D-058). `_export_manifest.csv` lists each file's dashboard, grain, label version, group-size field and suppression counts; `_field_definitions.csv` and the generated [tableau_field_reference.md](tableau_field_reference.md) give every field's meaning and aggregation rule. Every row carries the provisional source label; groups under 30 accounts are withheld, with complementary suppression; distinct-account counts have total rows at each reporting level.

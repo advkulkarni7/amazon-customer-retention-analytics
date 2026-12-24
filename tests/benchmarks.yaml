@@ -238,3 +238,47 @@ campaign_economics_cross_checks:
   break_even_treatment_rate_pct: 17.86
   sample_size_per_arm: {value: 3840, approximate: true}
   sample_size_three_arms: {value: 11520, approximate: true}
+
+# Dataset paper: Berke et al. (2024), Scientific Data 11:491 (full text PMC11091104), reproduced
+# from the Kaggle copy with the paper's own definitions (owner's request, D-062). Survey counts
+# use the approved fields only (stg.survey): Table 2's gender rows and Table 5's life-change rows
+# are excluded fields and are not reproduced. Labels are the data's own (the paper typesets
+# them slightly differently, e.g. "$25,000−$49,999"). Each survey entry is [count, percent].
+# Not reproduced (reported, not adjusted): the text's "40,368 of the 1,850,717 total purchases
+# were for GC's"; the text's title rule gives 41,665 and the authors' code rule gives 43,060,
+# which is what Table 12 implies (3,220 users x mean 13.37).
+dataset_paper:
+  respondents: 5027
+  table_2:
+    age_group: {"18 - 24 years": [768, 15.3], "25 - 34 years": [1813, 36.1], "35 - 44 years": [1240, 24.7],
+                "45 - 54 years": [677, 13.5], "55 - 64 years": [374, 7.4], "65 and older": [155, 3.1]}
+    income_bracket: {"Less than $25,000": [685, 13.6], "$25,000 - $49,999": [1189, 23.7],
+                     "$50,000 - $74,999": [1063, 21.1], "$75,000 - $99,999": [761, 15.1],
+                     "$100,000 - $149,999": [790, 15.7], "$150,000 or more": [463, 9.2], "Prefer not to say": [76, 1.5]}
+    education: {"Some high school or less": [46, 0.9], "High school diploma or GED": [1860, 37.0],
+                "Bachelor's degree": [2219, 44.1],
+                "Graduate or professional degree (MA, MS, MBA, PhD, JD, MD, DDS, etc)": [870, 17.3],
+                "Prefer not to say": [32, 0.6]}
+  table_5:
+    account_sharing: {"1 (just me!)": [3546, 70.5], "2": [1096, 21.8], "3": [245, 4.9], "4+": [140, 2.8]}
+    household_size: {"1 (just me!)": [1199, 23.9], "2": [1590, 31.6], "3": [983, 19.6], "4+": [1255, 25.0]}
+    shopping_frequency: {"Less than 5 times per month": [3239, 64.4], "5 - 10 times per month": [1407, 28.0],
+                         "More than 10 times per month": [381, 7.6]}
+  table_7: {mean: 368.16, std: 426.41, min: 1.00, p25: 92.00, p50: 232.00, p75: 489.00, max: 5415.00}
+  table_8: {mean: 8342.06, std: 9148.10, min: 1.84, p25: 2199.39, p50: 5521.61, p75: 11194.19, max: 110556.91}
+  table_9: {mean: 22.66, std: 46.00, min: 0.01, p25: 8.47, p50: 13.99, p75: 23.75, max: 6398.95}
+  table_10:          # top 5 products by distinct users, excluding gift cards; purchases = rows; spend = price x quantity
+    - {product: B07FZ8S74R, users: 377, purchases: 484, spend: 13195.60}
+    - {product: B00LH3DMUO, users: 366, purchases: 571, spend: 6321.26}
+    - {product: B079QHML21, users: 350, purchases: 461, spend: 20670.05}
+    - {product: B00MNV8E0C, users: 305, purchases: 576, spend: 8641.42}
+    - {product: B01MZEEFNX, users: 290, purchases: 353, spend: 8428.02}
+  table_11:          # top 5 categories by distinct users, gift cards included
+    - {category: ABIS_BOOK, users: 4236, purchases: 87619, spend: 1359183.61}
+    - {category: ELECTRONIC_CABLE, users: 3521, purchases: 18268, spend: 222390.71}
+    - {category: CELLULAR_PHONE_CASE, users: 3468, purchases: 15370, spend: 229662.82}
+    - {category: SHIRT, users: 3365, purchases: 27267, spend: 514584.54}
+    - {category: HEADPHONES, users: 3307, purchases: 11394, spend: 546323.79}
+  table_12: {count: 3220, mean: 13.37, std: 42.27, min: 1.00, p25: 2.00, p50: 4.00, p75: 11.00, p99: 167.43, max: 1122.00}
+  gift_card_users_code_rule: 3220
+  users_without_gift_cards_text_rule: 5014     # January 2018 - October 2022

@@ -609,5 +609,5 @@ def render_report(ctx: StageContext, matrix: list[dict[str, Any]], checks: list[
     excluded_survey = [r["variable"] for r in matrix if r["dataset"] == "survey" and r["used"] == "no"]
     add(f"\nExcluded survey columns ({len(excluded_survey)}): {', '.join(f'`{c}`' for c in excluded_survey)}. "
         "Reasons, missingness, privacy, historical availability and leakage for every column: "
-        "[utilization_matrix.csv](utilization_matrix.csv). `fields.csv` is not available yet (decision D-031).\n")
+        "[utilization_matrix.csv](utilization_matrix.csv). Harvard's `fields.csv` is unavailable (D-031); the authors' `fields.pub.csv` and survey instrument stand in for it and confirm the seven approved survey fields (D-062).\n")
     return "\n".join(out)
