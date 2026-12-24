@@ -1,6 +1,12 @@
 # Data sources
 
-Status (2026-12-24, Phase 13): **the analysis uses the Kaggle mirror of doi:10.7910/DVN/YGLYDY, which matches the published totals (1,850,717 records, 5,027 participants); the comparison with the Harvard original is pending.** This is the D-031 fallback statement: Harvard Dataverse was still unavailable when the project reached Phase 13, so the statement replaces the rule that kept numbers out of public materials. Publishing anything still needs the owner's approval.
+Status (2026-12-24): **the analysis uses the Kaggle mirror of doi:10.7910/DVN/YGLYDY, which matches the published totals (1,850,717 records, 5,027 participants).** What is verified:
+
+- **Survey file:** byte-for-byte identical to the authors' published copy on GitHub (github.com/aberke/amazon-study, `data/survey-data/survey.pub.csv`; same SHA-256, 0 row differences).
+- **Purchase file:** reproduces all 121 published values checked from the dataset paper (Scientific Data 11:491): the approved survey fields of Tables 2 and 5, Tables 7–12 and three figures in the text (below; the tally is `paper_values_checked` in `docs/public_figures.csv`).
+- **Pending:** the row-by-row comparison with the Harvard Dataverse purchase file, and the dataset version label. Harvard Dataverse is unavailable.
+
+This is the D-031 fallback statement (updated D-063); publishing anything still needs the owner's approval.
 
 **Harvard check, 2026-12-24.** The Dataverse API redirected the dataset request for doi:10.7910/DVN/YGLYDY to its support status page (`support.dataverse.harvard.edu/status`), which is how the service responds during an outage; the home page and the dataset page returned empty responses to automated requests, and the status page refused automated access. The check was made from this machine with no credentials. The owner can confirm in a browser; if the files can be downloaded, the steps below apply and the comparison runs before any public number is final.
 
@@ -57,7 +63,7 @@ The dataset paper (Berke et al., 2024, *Scientific Data* 11:491; full text PMC11
 | Table 12, gift-card purchases per user (count, mean, SD, min, quartiles, 99th percentile, max) | All match exactly, with the gift-card rule in the authors' code |
 | Text: 3,220 users with gift-card purchases | Matches (authors' code rule) |
 | Text: 5,014 users without gift cards, January 2018 – October 2022 | Matches (the paper's stated title rule) |
-| Text: 40,368 gift-card purchases out of 1,850,717 | **Does not match**: 41,665 with the stated title rule, 43,060 with the code rule; 43,060 is what the paper's own Table 12 implies (3,220 users × mean 13.37). Reported, not adjusted |
+| Text: 40,368 gift-card purchases out of 1,850,717 | Matches when counted with the authors' code rule within January 2018 – October 2022, the paper's analysis window. The sentence mixes this in-window count with all-date totals (1,850,717 purchases, 3,220 users); over every date the code rule gives 43,060, as Table 12 implies (D-063) |
 
 Not reproduced by design: Table 2's gender rows and Table 5's life-change rows are survey fields this project excludes (A8), so they were not read. Tables 3, 4, 6 and 13 were not requested.
 
@@ -67,7 +73,7 @@ Definitions the reproduction confirms (from the paper's text and the authors' no
 - Table 8's "total spend per user" is the sum of unit prices, without quantity; Tables 10 and 11 use price × quantity. This project always uses price × quantity.
 - Gift cards: the paper's text defines them by title ("gift card", "gift code", "digital code", "Amazon reload"); the authors' code also counts Category = GIFT_CARD. The paper's 5,014 users follow the title rule and its Table 12 follows the code rule. This project's own gift-card flag (D-032) is a third, separate definition.
 
-Because the 40,368 figure does not reproduce, the D-031 statement above is unchanged (owner's condition: update it only if everything matches).
+All 121 published values checked reproduce: the 29 survey rows count twice (count and percent), Tables 7–9 seven statistics each, Table 12 nine, Tables 10 and 11 fifteen each, and three figures in the text. On D-062 the 40,368 figure was first reported as a mismatch (counted over every date); D-063 found the window it was counted in, with the single variant the owner allowed.
 
 ## Authors' repository (github.com/aberke/amazon-study)
 

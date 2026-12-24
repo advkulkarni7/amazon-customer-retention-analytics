@@ -2,7 +2,7 @@
 
 > **Provisional: based on the Kaggle copy of doi:10.7910/DVN/YGLYDY. The comparison with the Harvard Dataverse original is pending (decision D-031).**
 >
-> Run `a6e1da72b2f3`, generated 2026-12-24 by `python run_pipeline.py` (stage `public_figures`). Aggregates only; every number comes from the database at run time. Merged gift-card labels unless a table says otherwise (D-046).
+> Run `5fd8f68e02be`, generated 2026-12-24 by `python run_pipeline.py` (stage `public_figures`). Aggregates only; every number comes from the database at run time. Merged gift-card labels unless a table says otherwise (D-046).
 
 ## 1. Gift cards: merged versus original category labels
 

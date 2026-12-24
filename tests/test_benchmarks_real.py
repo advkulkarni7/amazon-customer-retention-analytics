@@ -663,3 +663,21 @@ def test_paper_gift_card_users_and_users_without_gift_cards():
     assert _paper("text", "gift-card users, code rule") == b["gift_card_users_code_rule"]
     assert _paper("text", "users without gift cards 2018-01-01 to 2022-10-31, text rule") \
         == b["users_without_gift_cards_text_rule"]
+    assert _paper("text", "gift-card purchases 2018-01-01 to 2022-10-31, code rule") \
+        == b["gift_card_purchases_code_rule_in_window"]
+
+
+@paper
+def test_paper_values_checked_equals_the_benchmarks():
+    """The pipeline's tally of published values (docs/public_figures.csv, README) is the number the tests check."""
+    b = BENCHMARKS["dataset_paper"]
+    expected = sum(2 * len(groups) for t in ("table_2", "table_5") for groups in b[t].values())
+    expected += sum(len(b[t]) for t in ("table_7", "table_8", "table_9", "table_12"))
+    expected += sum(3 * len(b[t]) for t in ("table_10", "table_11"))
+    expected += 3          # gift-card users, users without gift cards, in-window gift-card purchases
+    con = duckdb.connect(str(DATABASE), read_only=True)
+    try:
+        tally = con.execute("SELECT SUM(published_values) FROM mart.published_statistics").fetchone()[0]
+    finally:
+        con.close()
+    assert tally == expected == 121

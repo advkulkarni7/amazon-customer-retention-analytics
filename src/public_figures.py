@@ -87,6 +87,8 @@ FIGURES: list[Figure] = [
     Figure("analysis_months", "Months in the analysis window", f"SELECT analysis_months FROM {LATEST}", "int", NA),
     Figure("analyzed_spending", "Analyzed spending, nominal dollars",
            f"SELECT valid_spending / 1e6 FROM {LATEST}", "musd2", NA),
+    Figure("paper_values_checked", "Published values from the dataset paper recomputed and checked",
+           "SELECT SUM(published_values) FROM mart.published_statistics", "int", ORIGINAL),
     Figure("panel_categories", "Core panel categories",
            f"SELECT COUNT(*) FROM core.category_panel WHERE label_version = {A} AND is_panel", "int"),
     Figure("missing_rate_first_year", "Records without a category, first year",

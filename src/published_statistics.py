@@ -21,7 +21,11 @@ data-analysis/descriptive-statistics-and-validation.ipynb):
   excludes gift cards, Table 11 does not;
 - gift cards, text rule: a title containing "gift card", "gift code", "digital code" or
   "amazon reload" (case-insensitive); code rule: the same, or Category = GIFT_CARD.
-Both gift-card rules are kept because the paper uses them in different places.
+Both gift-card rules are kept because the paper uses them in different places. The text's
+40,368 gift-card purchases count the code rule within January 2018 - October 2022, beside
+all-date totals (1,850,717 purchases, 3,220 users) in the same sentence (D-063).
+`published_values` says how many published values each statistic stands for (a survey row
+is a count and a percent); their sum is the number of published values checked.
 """
 
 from __future__ import annotations
@@ -38,8 +42,8 @@ def _distribution(table_ref: str, sql: str, quantiles=(0.25, 0.5, 0.75)) -> str:
     """pandas describe(): count, mean, sample standard deviation, min, linear-interpolated quantiles, max."""
     stats = ([("count", "COUNT(v)"), ("mean", "AVG(v)"), ("std", "STDDEV_SAMP(v)"), ("min", "MIN(v)")]
              + [(f"p{round(x * 100)}", f"QUANTILE_CONT(v, {x})") for x in quantiles] + [("max", "MAX(v)")])
-    return "(" + " UNION ALL ".join(f"SELECT '{table_ref}', '{name}', '', CAST({expr} AS DOUBLE) FROM ({sql}) AS t(v)"
-                                    for name, expr in stats) + ")"
+    return "(" + " UNION ALL ".join(f"SELECT '{table_ref}' AS table_ref, '{name}' AS statistic, '' AS label, "
+                                    f"CAST({expr} AS DOUBLE) AS value FROM ({sql}) AS t(v)" for name, expr in stats) + ")"
 
 
 def published_statistics(ctx: StageContext) -> None:
@@ -65,9 +69,11 @@ def published_statistics(ctx: StageContext) -> None:
                       (0.25, 0.5, 0.75, 0.99)),
     ]
     con.execute("CREATE OR REPLACE TABLE mart.published_statistics (table_ref VARCHAR, statistic VARCHAR, "
-                "label VARCHAR, value DOUBLE)")
+                "label VARCHAR, value DOUBLE, published_values INTEGER)")
     for part in parts:
-        con.execute(f"INSERT INTO mart.published_statistics SELECT * FROM {part}")
+        # Tables 7-9 do not print a count; Table 12 does.
+        con.execute(f"INSERT INTO mart.published_statistics SELECT *, CASE WHEN statistic = 'count' AND "
+                    f"table_ref <> 'table 12' THEN 0 ELSE 1 END FROM {part}")
     # Tables 10 and 11: top 5 by distinct users (ties broken by product code or category name).
     tops = {
         "table 10": f"""SELECT product AS key, COUNT(DISTINCT user_id) AS users, COUNT(*) AS purchases,
@@ -81,30 +87,41 @@ def published_statistics(ctx: StageContext) -> None:
         con.execute(f"""
             INSERT INTO mart.published_statistics
             WITH top AS (SELECT *, ROW_NUMBER() OVER (ORDER BY users DESC, key) AS r FROM ({sql}) QUALIFY r <= 5)
-            SELECT '{table_ref}', 'rank ' || r || ' users', key, users FROM top
-            UNION ALL SELECT '{table_ref}', 'rank ' || r || ' purchases', key, purchases FROM top
-            UNION ALL SELECT '{table_ref}', 'rank ' || r || ' spend', key, spend FROM top""")
+            SELECT '{table_ref}', 'rank ' || r || ' users', key, users, 1 FROM top
+            UNION ALL SELECT '{table_ref}', 'rank ' || r || ' purchases', key, purchases, 1 FROM top
+            UNION ALL SELECT '{table_ref}', 'rank ' || r || ' spend', key, spend, 1 FROM top""")
     # Gift-card totals under both rules, and users with a non-gift-card purchase in the analysis window.
+    # Published in the text: 3,220 gift-card users (code rule, every date), 5,014 users without gift cards (title
+    # rule, analysis window) and 40,368 gift-card purchases (code rule, analysis window; D-063).
     for rule, cond in (("text rule", GC_TEXT), ("code rule", GC_CODE)):
+        code = 1 if rule == "code rule" else 0
         con.execute(f"""
             INSERT INTO mart.published_statistics
-            SELECT 'text', 'gift-card purchases, {rule}', '', COUNT(*) FROM paper_purchases WHERE {cond}
+            SELECT 'text', 'gift-card purchases, {rule}', '', COUNT(*), 0 FROM paper_purchases WHERE {cond}
             UNION ALL
-            SELECT 'text', 'gift-card users, {rule}', '', COUNT(DISTINCT user_id) FROM paper_purchases WHERE {cond}
+            SELECT 'text', 'gift-card purchases {start} to {end}, {rule}', '', COUNT(*), {code}
+            FROM paper_purchases WHERE {cond} AND order_date BETWEEN DATE '{start}' AND DATE '{end}'
             UNION ALL
-            SELECT 'text', 'users without gift cards {start} to {end}, {rule}', '', COUNT(DISTINCT user_id)
+            SELECT 'text', 'gift-card users, {rule}', '', COUNT(DISTINCT user_id), {code}
+            FROM paper_purchases WHERE {cond}
+            UNION ALL
+            SELECT 'text', 'users without gift cards {start} to {end}, {rule}', '', COUNT(DISTINCT user_id), {1 - code}
             FROM paper_purchases WHERE NOT {cond} AND order_date BETWEEN DATE '{start}' AND DATE '{end}'""")
     # Survey counts: approved fields only, from the staging table that holds nothing else.
     for table_ref, fields in SURVEY_FIELDS.items():
         for field in fields:
+            # Each survey row is published as a count and a percent.
             con.execute(f"""INSERT INTO mart.published_statistics
-                            SELECT '{table_ref}', '{field}', CAST({field} AS VARCHAR), COUNT(*)
+                            SELECT '{table_ref}', '{field}', CAST({field} AS VARCHAR), COUNT(*), 2
                             FROM stg.survey GROUP BY {field}""")
-        con.execute(f"INSERT INTO mart.published_statistics SELECT '{table_ref}', 'respondents', '', COUNT(*) "
+        con.execute(f"INSERT INTO mart.published_statistics SELECT '{table_ref}', 'respondents', '', COUNT(*), 0 "
                     "FROM stg.survey")
     n = con.execute("SELECT COUNT(*) FROM mart.published_statistics").fetchone()[0]
     for table_ref, statistic, label, value in con.execute(
-            "SELECT * FROM mart.published_statistics WHERE table_ref IN ('table 7', 'table 8', 'text') "
+            "SELECT table_ref, statistic, label, value FROM mart.published_statistics "
+            "WHERE table_ref IN ('table 7', 'table 8', 'text') "
             "ORDER BY table_ref, statistic").fetchall():
         ctx.log(f"  {table_ref:9s} {statistic:55s} {value:,.2f}")
-    ctx.log(f"  {n} statistics written to mart.published_statistics (compared with the paper by the tests)")
+    checked = con.execute("SELECT SUM(published_values) FROM mart.published_statistics").fetchone()[0]
+    ctx.log(f"  {n} statistics written to mart.published_statistics, standing for {checked} published values "
+            "(compared with the paper by the tests)")

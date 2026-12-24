@@ -244,9 +244,10 @@ campaign_economics_cross_checks:
 # use the approved fields only (stg.survey): Table 2's gender rows and Table 5's life-change rows
 # are excluded fields and are not reproduced. Labels are the data's own (the paper typesets
 # them slightly differently, e.g. "$25,000−$49,999"). Each survey entry is [count, percent].
-# Not reproduced (reported, not adjusted): the text's "40,368 of the 1,850,717 total purchases
-# were for GC's"; the text's title rule gives 41,665 and the authors' code rule gives 43,060,
-# which is what Table 12 implies (3,220 users x mean 13.37).
+# The text's "40,368 of the 1,850,717 total purchases were for GC's by 3,220 distinct users"
+# mixes an in-window count with all-date totals: 40,368 is the authors' code rule within
+# January 2018 - October 2022 (the paper's analysis window); 1,850,717 and 3,220 cover every
+# date (D-063). All 121 published values checked reproduce.
 dataset_paper:
   respondents: 5027
   table_2:
@@ -282,3 +283,4 @@ dataset_paper:
   table_12: {count: 3220, mean: 13.37, std: 42.27, min: 1.00, p25: 2.00, p50: 4.00, p75: 11.00, p99: 167.43, max: 1122.00}
   gift_card_users_code_rule: 3220
   users_without_gift_cards_text_rule: 5014     # January 2018 - October 2022
+  gift_card_purchases_code_rule_in_window: 40368   # January 2018 - October 2022 (D-063)
