@@ -13,4 +13,6 @@
 
 The installed Tableau Desktop is 2026.3 (build 20263.26.1214.1327), so this is the matching schema, not just the closest one. `python -m src.tableau_workbook` validates the generated workbook against it (D-064).
 
+**The published schema is not what Tableau checks on load.** Tableau 2026.3 validates a workbook against its own schema, resolving its feature-dependent parts from the workbook's feature manifest. The repository README suggests version `26.3` with `<ManifestByVersion />`; Tableau 2026.3 (build 20263.26.1214.1327) refused a workbook written that way, although this schema accepts it (D-064). The generator therefore writes version `18.1` with an explicit feature manifest, as Tableau itself does. Passing this schema is necessary, not sufficient: opening the workbook in Tableau is the final check.
+
 What the schema does and does not check, in the repository's own words: successful syntactic validation "doesn't guarantee that a workbook will open in Tableau"; the schema does not validate attributes in connection elements, calculated field contents, or references to other named workbook contents. Opening the workbook in Tableau is the semantic check.

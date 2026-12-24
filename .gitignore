@@ -42,6 +42,10 @@ __pycache__/
 *.twbr
 *.hyper
 
+# Local-only diagnostics on the owner's machine, never committed (D-064): e.g. the check against the schema inside
+# the installed Tableau, which may conflict with Tableau's licence terms. The history scan rejects this folder.
+local/
+
 # Excel lock files and OS clutter
 ~$*
 Thumbs.db

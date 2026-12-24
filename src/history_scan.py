@@ -24,7 +24,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FORBIDDEN = [r"^data/raw/(?!\.gitkeep$)", r"^data/processed/(?!\.gitkeep$)", r"^database/(?!\.gitkeep$)",
-             r"\.duckdb(\.wal)?$", r"\.zip$", r"(^|/)kaggle\.json$", r"(^|/)\.env$", r"\.parquet$", r"\.twbx?$"]
+             r"\.duckdb(\.wal)?$", r"\.zip$", r"(^|/)kaggle\.json$", r"(^|/)\.env$", r"\.parquet$", r"\.twbx?$",
+             r"^local/"]
 SIZE_LIMIT = 20 * 1024 * 1024
 RAW_HEADER = b"Order Date,Purchase Price Per Unit,Quantity"
 ID_PATTERN = re.compile(rb"\bR_[0-9A-Za-z]{15}\b")
