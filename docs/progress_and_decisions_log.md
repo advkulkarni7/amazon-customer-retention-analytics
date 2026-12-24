@@ -13,7 +13,8 @@ Read this at the start of every session. Update it at the end of every phase. Sc
 - **Phase 5 (Retention and purchase cycles):** exit check passed provisionally on the Kaggle copy 2026-12-23 (run `20f4e4bc7dea`); the owner's cross-checks are reproduced exactly. Approved with three report notes (department breadth, types defined by repeat behaviour, the pet food gap paradox), added.
 - **Phase 6 (Snapshots and inactivity):** exit check passed provisionally on the Kaggle copy 2026-12-23 (run `af50fd662fb5`). All Section 25 snapshot benchmarks and the owner's cross-checks are reproduced; the unreproduced category-interval figure was retired by the owner and replaced by the specification's rule 5 with a robustness range (D-045). Approved 2026-12-23; reports now label every figure with its label version (D-046).
 - **Phase 7 (Seasonality):** exit check passed provisionally on the Kaggle copy 2026-12-23 (run `82dad82b01be`); all Section 25 seasonality benchmarks and the owner's cross-checks reproduced exactly. Approved 2026-12-23 with one check on the signature chart: calendar and hanging-ornament curves added (calendars rise for last year's holiday buyers; ornaments do not).
-- **Phase 8 (Survey, RFM and customer value):** exit check passed provisionally on the Kaggle copy 2026-12-23 (run `a998b6350044`). Section 25 account-composition benchmarks and all the owner's cross-checks reproduced exactly (D-049). **Stopped for the owner's go-ahead before Phase 9.**
+- **Phase 8 (Survey, RFM and customer value):** exit check passed provisionally on the Kaggle copy 2026-12-23 (run `a998b6350044`). Section 25 account-composition benchmarks and all the owner's cross-checks reproduced exactly (D-049). Approved 2026-12-23 with four points (D-050): less-recent segment names, the lower-density count shown, real dollars for cross-year value comparisons, the calendar curve in the Dashboard 4 export.
+- **Phase 9 (Prediction and targeting):** exit check passed provisionally on the Kaggle copy 2026-12-23 (run `f65f4035548a`). Every Section 25 model benchmark and the owner's holiday and context cross-checks reproduced within tolerance (D-051). **Stopped for the owner's go-ahead before Phase 10.**
 - **Git:** local repository on branch `main`; commits at the end of every phase (D-028); no remote.
 
 ## Phase status
@@ -28,8 +29,8 @@ Read this at the start of every session. Update it at the end of every phase. Sc
 | 5 Retention and purchase cycles | Complete, provisional (D-031) | 2026-12-23 | 2026-12-23 | Passed on the Kaggle copy |
 | 6 Snapshots and inactivity | Complete, provisional (D-031) | 2026-12-23 | 2026-12-23 | Passed on the Kaggle copy |
 | 7 Seasonality | Complete, provisional (D-031) | 2026-12-23 | 2026-12-23 | Passed on the Kaggle copy |
-| 8 Survey, RFM and customer value | Complete, provisional (D-031); awaiting go-ahead | 2026-12-23 | 2026-12-23 | Passed on the Kaggle copy |
-| 9 Prediction and targeting | Not started | | | |
+| 8 Survey, RFM and customer value | Complete, provisional (D-031) | 2026-12-23 | 2026-12-23 | Passed on the Kaggle copy |
+| 9 Prediction and targeting | Complete, provisional (D-031); awaiting go-ahead | 2026-12-23 | 2026-12-23 | Passed on the Kaggle copy |
 | 10 Forecasting | Not started | | | |
 | 11 Campaign economics and experiment | Not started | | | |
 | 12 Dashboard data and Tableau guide | Not started | | | |
@@ -88,6 +89,8 @@ Read this at the start of every session. Update it at the end of every phase. Sc
 | D-047 | 2026-12-23 | **Retail calendar verified.** Promotional dates checked against published sources before use (spec Section 15), recorded with their source URLs in `config.yaml`: Prime Day July 16–17, 2018 (Amazon press release); July 15–16, 2019 (TechCrunch); October 13–14, 2020 (Amazon press release); June 21–22, 2021 (Amazon press release); July 12–13, 2022 (Fortune); Prime Early Access Sale October 11–12, 2022 (TechCrunch). All match the specification. Rule-based holidays (Easter, Mother's Day, Father's Day, Thanksgiving, Black Friday, Cyber Monday) are computed in `src/retail_calendar.py` and tested against a reference list for 2018–2022. Flags explain monthly patterns only (A11). | Spec Section 15; amendment A11; web verification 2026-12-23 |
 | D-048 | 2026-12-23 | **Phase 7 definitions.** Holiday period November–December; index years 2018–2021 pooled; rates are customer-category purchase-days per calendar day. Raw index = Nov–Dec rate ÷ Jan–Oct rate; panel index = the same pooled over the panel categories; panel-adjusted = raw ÷ panel; year-normalized = mean of each year's raw index; counts "≥ 2.0" are over panel categories. Holiday cohorts: each shopper's first Nov–Dec purchase-day in a category during the 2018–2020 seasons; returns in Jan–Feb, Jan–Oct and Nov–Dec of the next year, and in Nov–Dec with no Jan–Oct purchase (seasonal reactivation). Promotion sensitivity drops verified Prime Day dates from Jan–Oct and/or Black Friday to Cyber Monday from Nov–Dec (purchase-days and day counts). Signature chart data: 12-month return rate by 30-day recency band and frozen category type, October snapshots, merged labels. The frozen typology's holiday index used 2018–2020 only (D-037), so it differs slightly from these descriptive indices. | Spec Section 15; owner's cross-check definitions |
 | D-049 | 2026-12-23 | **Phase 8 definitions.** *Composition:* the latest 12 months (2021-11-01 to 2022-10-31), every analysed participant (5,015), with zero purchase-days and spending if no purchase in the window; participants without a survey response form their own group (none in the real data). Density tiers come from the Kaggle-only file, matched on the self-reported survey state (tier 1 Urban = higher, 2 Suburban = medium, 3 Rural = lower); the two participants who did not live in the United States are unmatched. *Multi-state shipping* counts distinct shipping states among the 50 states and DC over valid records: 2,686 (2,688 if Puerto Rico counts, because two shoppers shipped to Puerto Rico and one other state). *RFM:* recency, 12-month purchase-days and 12-month spending in real October 2022 dollars at the primary October snapshots; boundaries are the discrete 20th–80th percentiles of the 2020-10-31 snapshot (A5); a value above a boundary moves up a score (recency the other way), so ties get the same score; segments from `config.yaml` in priority order (first match wins), ending with two recency-only catch-alls so every account is assigned. *Migration:* consecutive October snapshots, with a lapsed destination for accounts with no purchase in the 12 months before the next snapshot. *Customer value:* top decile = the first ceil(10% × accounts) by 12-month spending (ties by account key) among accounts with a purchase in the 12 months; next-year share uses the same accounts' next-year spending as the denominator (32.34%; 32.08% over all accounts); persistence = share still in the top decile of next-year spending among the same accounts; declining = next-year spending below half the base year; A10 variants as in Phase 4. *Latest top decile* (Section 25, 61.95%): the first ceil(10% × 5,015) = 502 participants by spending in the latest 12 months, zero spenders included. *Report suppression:* groups under 30 are hidden; where a row or column total is shown, a line with one hidden cell gets a second hidden cell, chosen to close a rectangle (smallest such cell). | Spec Sections 16–17; owner's cross-check definitions; A5, A8, A10 |
+| D-050 | 2026-12-23 | **Phase 8 approval changes (owner).** (1) RFM segments: "Slipping" renamed "Less recent" and "High spenders at risk" renamed "High spenders, less recent": with quintile cut-offs R ≤ 2 means only 15+ days since the last purchase, and short inactivity windows mislabel customers. (2) The 2 participants not matched to a state are a data-quality count, not an analytical group: their count is shown (so the lower-density count of 370 is shown too), but no figure about them is ever published; the same applies to participants without a survey response. (3) Cross-year value comparisons use real October 2022 dollars, like the RFM scores: Phase 8 next-year share, persistence and declining accounts (declining in the October 2021 decile: 20.1% real, 17.6% nominal), and Phase 4 top-spender persistence (59.9%, 63.3%, 62.5%; nominal was 60.1%, 63.8%, 62.9%). Nominal values stay as the reconciliation basis for the Section 25 figures (296 of 483; 64.90%). (4) The Dashboard 4 export includes the calendar return curve beside the type curves (Phase 12). | Owner, Phase 8 approval |
+| D-051 | 2026-12-23 | **Phase 9 definitions.** *Populations:* relationships in eligible categories inactive for 90+ days at the October snapshot (primary); all eligible relationships as context. *Outcomes:* annual = return to the category in the 12 calendar months after the snapshot (`returned_12m`); holiday = return in the November–December after it. *Features* (history only; each label version's own category labels): behavioral = category recency, 12-month category purchase-days and spending, account recency, account 12-month purchase-days, active category months (distinct months with a category purchase in the 12-month history); category = shoppers, average 12-month purchase-days, repeat share (2+ purchase-days), from the snapshot's own history; extended = earlier 10-month purchase-days and spending; seasonal = November–December purchase-days in the history window, its indicator, a holiday-only indicator, and the category's November–December share of purchase-days. Counts and amounts log1p-transformed; standardized on the training rows. *Models:* logistic regression, L2, C = 1.0 (scikit-learn `alpha = 1/C`), no tuning. *Time design:* the model fitted on 2019 is validated on 2020 and supplies the calibration map; the 2021 figures come from models refitted on 2019 + 2020 (this is the configuration that reproduces every benchmark, including the holiday model's 11.40% mean prediction). *Calibration:* Platt map fitted on the 2019 model's 2020 predictions, with a weak ridge toward the identity (negligible at these sample sizes), applied to the frozen 2019 model and transferred to the refitted model. *Intervals:* 2,000 customer-cluster bootstrap resamples (seed 20221031). *Within-category AUC:* categories with 30+ positives and 30+ negatives for the objective (R8). *Targeting:* rank by likelihood of not returning; one category per account, ties inside an account scored at their average outcome and the concrete pick seeded (A4); volumes 5/10/20% and 500 accounts; baseline = mean over accounts of each account's average non-return; category sets: all eligible, replenishable (frozen 83), replenishable under both gap measures (54, D-042), the four-category benchmark. *Sensitivities:* September snapshots with 12-month models (refit on September 2019 + 2020, evaluated on September 2021); extended-history gain on accounts without uncategorized earlier purchases; performance by account sharing (audit only). | Spec Sections 18–19; implementation plan Phase 9; owner's cross-checks |
 
 ## Validation results
 
@@ -353,7 +356,7 @@ Exit check: "61.95%, 296 of 483 and 64.90% reproduced; every eligible account in
 | Section 25 account composition | Latest top decile 61.95% shared (311 of 502); October 2021 top decile 296 of 483 shared (61.28%), holding 64.90% of the decile's next-year spending: all reproduced exactly |
 | Every eligible account in exactly one segment | 18,834 account-snapshots scored of 18,834 eligible; none unassigned or duplicated |
 | Transition rows sum to 100% | All 18 rows; no account disappears (lapsed state) |
-| Every published demographic group ≥ 30 accounts | All age, income, education, household, sharing and frequency groups have at least 32 accounts; the only smaller group (2 participants not matched to a state) is suppressed, with complementary suppression of the lower-density count in the report |
+| Every published demographic group ≥ 30 accounts | All age, income, education, household, sharing and frequency groups have at least 32 accounts; the only smaller group (2 participants not matched to a state) is suppressed; after the owner's review it is treated as a data-quality count (count shown, no figures; D-050) |
 | Other checks | Composition covers all 5,015 participants and each dimension partitions them; RFM cut-offs from one snapshot, ascending; original nominal base spending reconciles with the snapshot table (8 checks) |
 
 **Owner's cross-checks: all reproduced exactly.** One definition to note: the multi-state count of 2,686 counts the 50 states and DC; including Puerto Rico gives 2,688 (two shoppers shipped to Puerto Rico and one other state), and counting every record regardless of status gives 2,751. The pipeline uses the 50 states and DC (D-049).
@@ -377,9 +380,62 @@ Results (provisional, Kaggle copy; category labels not used unless stated):
 - **Age, income, education (descriptive, ≥ 30 per group):** activity rises with income (median 18 purchase-days under $25,000 to 45 at $150,000+) and from a high-school diploma (22) to a graduate degree (37); by age it peaks at 45–54 (38). The sample under-represents people aged 55 and over.
 - **Density:** median purchase-days 27–28 in every tier; no difference worth reporting at state level.
 - **RFM** (fixed October 2020 boundaries, real dollars): Champions grew from 17.1% of active accounts in October 2019 to 27.7% in October 2021 (27.3% in 2022) as activity rose; in October 2021 they held 59.8% of real spending and 51.0% of them were shared accounts. Champions stayed Champions at 66–73% a year; about 5–7% of Slipping accounts lapsed each year.
-- **Customer value:** the top decile held 37.5%–39.7% of its year's spending and 30.7%–32.3% of the same accounts' next-year spending; 58.5%–62.7% stayed in the top decile. Outlier variants move the base share by at most 0.93 points. Declining top-decile accounts (next year below half) rose from 9–11% to 17.6% for the October 2021 decile (20.1% in real dollars); that next year is the year of the 2022 real spending decline (Phase 4).
+- **Customer value (real dollars, D-050):** the top decile held 37.4%–39.7% of its year's spending and 30.7%–32.3% of the same accounts' next-year spending; 58.3%–62.5% stayed in the top decile. Other variants move the base share by at most 0.91 points. Declining top-decile accounts (next year below half) rose from 10–11% to 20.1% for the October 2021 decile (17.6% in nominal dollars, as first reported); that next year is the year of the 2022 real spending decline (Phase 4).
 
 Hypotheses that did not hold: none tested; this phase is descriptive. The state-density grouping shows no difference, reported as such.
+
+### Phase 9 (2026-12-23): passed provisionally on the Kaggle copy (D-031)
+
+Exit check: "Model AUCs within ±0.010; extended-history gain judged on the paired difference (±0.005, bootstrap interval); top-10% precision within ±1.0 point using expected precision across ties; training code refuses 2021 outcomes; a test confirms no survey field is a model feature."
+
+| Check | Result |
+|---|---|
+| Annual model AUCs (original labels; benchmark → pipeline) | Recency 0.559 → 0.559; category repeat rate 0.657 → 0.657; behavioral 0.650 → 0.650; behavioral + category 0.717 → 0.717; extended history 0.727 → 0.727 |
+| Extended-history gain (paired, A3) | 0.010 → 0.0097, 95% bootstrap interval 0.0085 to 0.0109 (excludes zero) |
+| Within-category AUC | 325 supported categories (exact); about 0.646 → 0.646 and about 0.662 → 0.662 |
+| Top-10% non-return precision | Population 71.23% (exact); recency 76.43% (exact); category repeat rate 88.84% (exact); behavioral + category 91.53% (exact); extended history 92.13% (exact) |
+| Four-category benchmark, 500 accounts | Behavioral 67.4% (exact); extended history 68.2% (exact); recency 61.8% → 62.2% (0.4 points, within tolerance; see below) |
+| Holiday model lift | about 2.93 → 2.94 (26.19% ÷ 8.92%) |
+| Training refuses 2021 outcomes | `check_training_snapshots` raises `LeakageError` (stage check and `tests/test_modeling.py`) |
+| No survey field is a model feature | Feature lists and the feature table hold none (stage check, `tests/test_modeling.py`, `tests/test_predictive.py`) |
+| Other checks | Every snapshot relationship has features (2,237,509); category shopper counts match eligibility; predictions finite and inside (0, 1); one category per account in every list; calibration maps fitted on 2020 predictions only (7 checks) |
+
+**Owner's cross-checks (original labels): all within tolerance.**
+
+| Cross-check | Original | Pipeline |
+|---|---|---|
+| Holiday population | 12,260 of 137,402 (8.92%) | Identical |
+| Holiday AUC (recency / behavioral / + category / seasonal) | 0.540 / 0.652 / 0.709 / 0.722 | 0.540 / 0.652 / 0.709 / 0.722 |
+| Holiday top-10% return rate | 11.75% / 22.23% / 24.72% / 26.17% | 11.73% / 22.20% / 24.73% / 26.19% |
+| Seasonal model mean prediction, uncalibrated | 11.40% | 11.40% |
+| One category per shopper (seasonal model): top 500 / top 1,000 / all 4,717 | 233 (46.60%) / 435 (43.50%) / 1,161 (24.61%) | 233 (46.60%) / 433 (43.30%) / 1,164 (24.68%) |
+| Context models, all eligible (recency / behavioral / + category / with holiday features) | 0.612 / 0.699 / 0.751 / 0.750 | 0.612 / 0.699 / 0.751 / 0.750 |
+
+Differences explained:
+- **Top-10% holiday return rates differ by at most 0.03 points.** Recency has many tied scores; the pipeline counts the tied group at the cut-off in proportion (A4) over exactly 10% of 137,402 (13,740.2 places), which an implementation that cuts at a whole number of rows and orders ties arbitrarily does not reproduce exactly. The model rows differ by similarly small amounts, consistent with solver tolerance.
+- **One category per shopper: top 1,000 differs by 2 returns and all shoppers by 3; the top 500 is exact.** The pick per shopper depends on which of a shopper's categories has the highest predicted probability; where two are nearly equal, tiny numerical differences flip the pick. The rates differ by 0.20 and 0.07 points.
+- **Four-category recency 62.2% against 61.8%.** Several of an account's four categories often share the same last purchase date; the pipeline scores such ties at their average outcome (A4), while the original most likely took one of the tied categories.
+- Found while reproducing: holiday and active-month features must use each label version's own category labels. Built from merged-label days, the original-label seasonal model reached 0.719 and 25.98% instead of 0.722 and 26.19%.
+
+The cross-checks are in `tests/benchmarks.yaml` (`holiday_model_cross_checks_2021`, `context_models_all_eligible_2021`) and, with every Section 25 model benchmark, checked after each real run. Also closed this phase (owner, Phase 8 approval): D-050.
+
+Built: stage `predictive_targeting` (`src/modeling.py`, `src/predictive.py`, sql/22); 4 model tables (customer-level, local only) and 10 mart tables (data dictionary); `reports/predictive_targeting.md`; review CSVs in `data/processed/phase9/` (local only). The stage takes about 15 minutes, mostly the bootstrap. Tests: 196 passed, 1 skipped (10 modeling unit tests, 8 Phase 9 fixture tests, 5 real-data tests, 1 config test).
+
+Results (provisional, Kaggle copy, merged gift-card labels, October 2021, inactive relationships):
+
+- **Annual return:** AUC 0.560 recency, 0.660 category repeat rate, 0.651 behavioral, 0.719 behavioral + category, 0.729 extended history. Top-10% non-return precision 76.4%, 88.8%, 84.5%, 91.6%, 92.2% against a 71.1% base rate. The extended-history gain is 0.0096 (0.0085 to 0.0108) and persists on accounts without uncategorized earlier purchases (0.0079; 0.0049 to 0.0109), so missing categories do not explain it.
+- **Holiday return:** AUC 0.541, 0.656, 0.653, 0.713, 0.720, 0.725 (seasonal); seasonal top-10% holiday return 26.7% against 9.0% (lift 2.98). Holiday features add 0.0122 (0.0102 to 0.0141) to the holiday model.
+- **Calibration:** refitted models over-predict 2021 (annual 34.9% mean prediction against 28.9% observed; holiday 11.4% against 9.0%), because both training years had higher return rates. The 2020 map transferred to the refitted model brings the means to 29.3% and 9.1% and lowers the Brier score for every model.
+- **Account sharing (audit):** AUCs differ by at most 0.007 between shared and individual accounts; after calibration the models over-predict individual accounts slightly more (annual extended history 28.5% predicted against 26.6% observed; shared 32.1% against 31.8%).
+- **Targeting, one category per account, 500 accounts (non-return precision):** all eligible categories: extended history 97.6% against 77.9% for recency; replenishable (frozen 83): 88.2% against 72.1%; replenishable under both gap measures (54): 87.0% against 75.3%; four-category benchmark: 68.2% against 62.2% (+6.0 points, interval +0.9 to +10.7). These are lapse rankings, not evidence that contacting the accounts would change anything.
+- **Holiday targeting, one category per shopper (seasonal model):** 48.2% of the top 500 shoppers and 44.7% of the top 1,000 returned to their recommended category in November–December 2021, against 25.8% across all 4,713.
+- **September vs October:** AUCs within 0.003.
+
+Hypotheses that did not hold:
+- The customer behavioral model was expected to beat the simple category repeat-rate baseline. It does not (annual 0.651 vs 0.660; holiday 0.653 vs 0.656; top-10% 84.5% vs 88.8%): which category matters more than the customer's own history.
+- Holiday features were expected to help the annual objective. They do not (0.719 vs 0.719).
+- In the four-category test, the category repeat rate is no better than the baseline (50.6% vs 50.9%), and adding category features does not beat the behavioral model (67.0% vs 67.6%): with only four categories, category-level features carry little information.
+- Extended history's holiday gain on accounts without uncategorized earlier purchases is not distinguishable from zero (0.0035; −0.0001 to 0.0071).
 
 ## Known limitations
 
@@ -394,6 +450,8 @@ Hypotheses that did not hold: none tested; this phase is descriptive. The state-
 - Category diversity and category coverage rise over time partly because fewer records lack a category in later years (Phases 2 and 4).
 - Survey answers were given between November 2022 and March 2023 and describe the account at that time; they are compared only with the latest 12 months and never used as historical predictors (Phase 8).
 - Self-reported shopping frequency counts orders or visits; the data count purchase-days, so frequency agreement is approximate (Phase 8).
+- Model results are a retrospective benchmark on 2021, not a blind holdout (D-019); the 2019 and 2020 training years ran into the pandemic and had higher return rates, so uncalibrated probabilities run high (Phase 9).
+- Predicted return or lapse probabilities do not measure campaign responsiveness; no incremental effect is estimated (Phases 9 and 11).
 
 ## Risks and open items
 
@@ -411,8 +469,10 @@ Hypotheses that did not hold: none tested; this phase is descriptive. The state-
 | Featured categories (D-038) | Owner | Resolved: approved, 15 with books |
 | Department mapping (D-038) | Owner | Resolved: approved 2026-12-23, flagged categories kept as placed |
 | Later benchmarks (Phases 6, 7, 9) were computed on delivered labels | Analysis | Approved (D-035): reproduce on delivered labels first, then report analysis labels |
-| Phase 9: replenishable targeting also on the 54 categories replenishable under both gap measures | Analysis | Open: Phase 9 (D-042) |
-| RFM segment rules and names (`config.yaml`, D-049) | Owner | Open: for review at the Phase 8 check |
+| Phase 9: replenishable targeting also on the 54 categories replenishable under both gap measures | Analysis | Resolved: run alongside the frozen 83 (Phase 9, D-051) |
+| RFM segment rules and names (`config.yaml`, D-049) | Owner | Resolved: approved, two renamed (D-050) |
+| Dashboard 4 export: calendar return curve beside the type curves | Analysis | Open: Phase 12 (D-050) |
+| Data-quality groups (no survey response, state not matched): counts only, never any figure about them | Analysis | Standing rule (D-050); Phase 12 exports must drop their statistics |
 | Category-interval ranking cross-check (94,406, 68.71%) not reproduced | Owner | Resolved: retired; official figure 94,025.9 (rule 5) with a 17-variant robustness range (D-045) |
 | No Kaggle API key on this machine | Owner | Resolved by manual download (D-027) |
 | Tableau Public not installed | Owner | Open: needed in Phase 12 |

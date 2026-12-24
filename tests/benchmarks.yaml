@@ -190,3 +190,22 @@ account_composition_cross_checks:
     top_accounts: 483
     share_of_spending_pct: 37.45
     share_of_next_year_spending_pct: 32.34
+
+# Owner's Phase 9 cross-checks (2026-12-23), original labels, October 2021.
+# Holiday model: relationships inactive for 90+ days; return in November-December 2021.
+# One category per shopper uses the seasonal holiday model. Context models are
+# trained and evaluated on all eligible relationships (annual return).
+# Returns among the top shoppers are precision-type figures (tolerance: precision_points).
+holiday_model_cross_checks_2021:
+  inactive_relationships: 137402
+  holiday_returners: 12260
+  holiday_return_pct: 8.92
+  auc: {recency: 0.540, behavioral: 0.652, behavioral_category: 0.709, seasonal: 0.722}
+  top_decile_holiday_return_pct: {recency: 11.75, behavioral: 22.23, behavioral_category: 24.72, seasonal: 26.17}
+  seasonal_mean_predicted_uncalibrated_pct: 11.40
+  one_category_per_shopper:
+    - {shoppers: 500, returns: 233, return_pct: 46.60}
+    - {shoppers: 1000, returns: 435, return_pct: 43.50}
+    - {shoppers: 4717, returns: 1161, return_pct: 24.61}
+context_models_all_eligible_2021:
+  auc: {recency: 0.612, behavioral: 0.699, behavioral_category: 0.751, seasonal: 0.750}

@@ -2,7 +2,7 @@
 
 > **Provisional: based on the Kaggle copy of doi:10.7910/DVN/YGLYDY. The comparison with the Harvard Dataverse original is pending (decision D-031).**
 >
-> Run `a998b6350044`, generated 2026-12-24 by `python run_pipeline.py` (stage `seasonality`). Aggregates only; groups under 30 accounts are not shown. Every table states its category-label version (D-046).
+> Run `f65f4035548a`, generated 2026-12-24 by `python run_pipeline.py` (stage `seasonality`). Aggregates only; groups under 30 accounts are not shown. Every table states its category-label version (D-046).
 
 ## 1. Definitions and retail calendar
 

@@ -74,7 +74,11 @@
 |---|---|---|---|---|---|
 | RFM segment | Recency, frequency (purchase-days) and real monetary value scored on fixed October 2020 cut-offs (A5) | Accounts eligible at the snapshot | Segment | Snapshot | Phase 8 |
 | Shared-account share | Accounts used by more than one person ÷ accounts answering | Survey participants (or a stated subgroup) | Share | Survey (Nov 2022 – Mar 2023) | `core.dim_customer` |
-| Model AUC | Area under the ROC curve for non-return | Eligible inactive relationships | Score | 2021 retrospective benchmark (A7) | Phase 9 |
+| Model AUC | Probability that a random returning relationship is scored above a random non-returning one (ties count one half; the same value for the return and non-return directions) | Eligible inactive relationships | Score | 2021 retrospective benchmark (A7) | Phase 9 |
+| Paired AUC gain | AUC of one model minus another on the same relationships, with a customer-cluster bootstrap interval (A3) | Eligible inactive relationships | Score difference | 2021 retrospective benchmark | Phase 9 |
+| Within-category AUC | Mean of per-category AUCs over categories with 30+ positives and 30+ negatives (R8) | Supported categories | Score | 2021 retrospective benchmark | Phase 9 |
+| Top-10% precision (expected across ties) | Positives among the top 10% of a ranking ÷ places, with a tied group at the cut-off counted in proportion (A4) | Ranked relationships or accounts | Share | 2021 retrospective benchmark | Phase 9 |
+| Brier score / mean predicted | Mean squared difference between predicted probability and outcome / mean predicted probability, before and after calibration | Eligible inactive relationships | Score / share | 2021 retrospective benchmark | Phase 9 |
 | Top-k% precision | Non-returners among the top k% ranked ÷ k% of the population (expected precision across ties, A4) | Eligible relationships or accounts | Share | Snapshot | Phase 9 |
 | WAPE / bias | Σ\|actual − forecast\| ÷ Σ actual; Σ(forecast − actual) ÷ Σ actual | Forecast categories | Share | Jan–Oct 2022 | Phase 10 |
 | Incremental contribution | N(p_t − p_c)·V·m − N·p_t·r·d − N·c (labelled assumptions; no claimed savings) | Hypothetical campaign | Dollar | Scenario | Phase 11 |

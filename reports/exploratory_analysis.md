@@ -2,7 +2,7 @@
 
 > **Provisional: based on the Kaggle copy of doi:10.7910/DVN/YGLYDY. The comparison with the Harvard Dataverse original is pending (decision D-031).**
 >
-> Run `a998b6350044`, generated 2026-12-24 by `python run_pipeline.py` (stage `exploratory_analysis`). Aggregates only. Descriptive results: no causal claims. Customer-level figures describe this sample of volunteers who held active accounts in 2022–2023, not Amazon customers in general. Spending, accounts, purchase-days and units do not use category labels; category figures (categories per account, coverage, departments) use the **merged gift-card labels** (D-035, D-046).
+> Run `f65f4035548a`, generated 2026-12-24 by `python run_pipeline.py` (stage `exploratory_analysis`). Aggregates only. Descriptive results: no causal claims. Customer-level figures describe this sample of volunteers who held active accounts in 2022–2023, not Amazon customers in general. Spending, accounts, purchase-days and units do not use category labels; category figures (categories per account, coverage, departments) use the **merged gift-card labels** (D-035, D-046).
 
 ## 1. Purchasing trends (categories per account: merged gift-card labels)
 
@@ -104,13 +104,13 @@ Accounts with a valid purchase in the 12 months ending on each date, ranked by s
 
 ## 5. Top-spender persistence
 
-Share of the top 10% of accounts (by spending over 12 months) still in the top group over the next 12 months.
+Share of the top 10% of accounts (by spending over 12 months, real October 2022 dollars, because the comparison spans years) still in the top group over the next 12 months.
 
 | Base 12 months ending | Next 12 months ending | Top accounts | Still active | Still in the top group | Persistence |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 2019-10-31 | 2020-10-31 | 446 | 445 | 268 | 60.1% |
-| 2020-10-31 | 2021-10-31 | 469 | 469 | 299 | 63.8% |
-| 2021-10-31 | 2022-10-31 | 483 | 483 | 304 | 62.9% |
+| 2019-10-31 | 2020-10-31 | 446 | 445 | 267 | 59.9% |
+| 2020-10-31 | 2021-10-31 | 469 | 469 | 297 | 63.3% |
+| 2021-10-31 | 2022-10-31 | 483 | 483 | 302 | 62.5% |
 
 Every participant held an active account when the data were collected (November 2022 – March 2023), so "still active" is inflated by design (selection bias, decision D-004).
 
@@ -196,7 +196,7 @@ Share of spending by department (largest eight):
 
 | Check | Result | Detail |
 | --- | --- | --- |
-| decomposition multiplies back and contributions sum to the change (nominal and real) | pass | largest relative error 2.64e-15 |
+| decomposition multiplies back and contributions sum to the change (nominal and real) | pass | largest relative error 1.46e-15 |
 | monthly trends reconcile to valid spending | pass | 41258953.83 |
 | inflation adjustment factor shrinks every year toward the base year | pass | 1.187 > 1.166 > 1.152 > 1.100 > 1.022 |
 | base month factor is 1 | pass | 1.0 |

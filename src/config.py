@@ -225,6 +225,14 @@ def validate_config(cfg: dict[str, Any]) -> None:
              "customer_value.top_share and decline_ratio must be in (0, 1)")
     _require(value["shipping_states"] in ("fifty_states_and_dc", "all"),
              "customer_value.shipping_states must be fifty_states_and_dc or all")
+    modeling = cfg["modeling"]
+    _require(modeling["train_snapshot"] < modeling["validation_snapshot"] < modeling["evaluation_snapshot"]
+             and {modeling["train_snapshot"], modeling["validation_snapshot"], modeling["evaluation_snapshot"]}
+             <= set(snapshots["primary"]),
+             "modeling: train < validation < evaluation, all primary snapshots")
+    _require(all(0 < v < 1 for v in modeling["targeting_volumes"]), "modeling.targeting_volumes must be in (0, 1)")
+    _require(int(modeling["benchmark_accounts"]) > 0 and int(modeling["within_category_min_class"]) > 0
+             and int(modeling["bootstrap_resamples"]) > 0, "modeling counts must be positive")
     retention = cfg["retention"]
     from datetime import timedelta
     _require(analysis["data_start"] < retention["adoption_start"] < analysis["end_date"],

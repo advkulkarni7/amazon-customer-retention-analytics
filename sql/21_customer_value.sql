@@ -62,14 +62,17 @@ stats AS (
            AVG(spending)                             AS mean_spending,
            MEDIAN(categories)                        AS median_categories,
            AVG(categories)                           AS mean_categories,
-           COUNT(*) < ${min_accounts_per_group}      AS is_suppressed
+           COUNT(*) < ${min_accounts_per_group}      AS is_suppressed,
+           -- Data-quality groups (no survey response, state not matched) are reported as counts only: no figure
+           -- about them is ever published, and their count needs no complementary suppression (owner, Phase 8).
+           group_value IN ('no survey response', 'not matched to a state') AS is_data_quality_group
     FROM grouped GROUP BY 1, 2
 )
 SELECT *,
-       -- Complementary suppression: if exactly one group of a dimension is suppressed, the smallest other group's
-       -- count is withheld too, so the suppressed count cannot be derived from the total.
+       -- Complementary suppression: if exactly one analytical group of a dimension is suppressed, the smallest
+       -- other group's count is withheld too, so the suppressed count cannot be derived from the total.
        NOT is_suppressed
-       AND SUM(is_suppressed::INT) OVER (PARTITION BY dimension) = 1
+       AND SUM((is_suppressed AND NOT is_data_quality_group)::INT) OVER (PARTITION BY dimension) = 1
        AND participants = MIN(participants) FILTER (WHERE NOT is_suppressed) OVER (PARTITION BY dimension)
                                                      AS count_withheld_complementary
 FROM stats;

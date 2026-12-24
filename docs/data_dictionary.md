@@ -126,6 +126,17 @@ History tables (schema `snap`) read only purchases on or before the snapshot dat
 | `outcome.category_outcome` | Snapshot × label version × customer × category | Return in the category (12 calendar months; 365 days), first return date, holiday-season return |
 | `outcome.category_product_return` | Snapshot × label version × customer × category | Returning relationships: complete product IDs, same product on the first return date or anywhere in the year, return kind |
 
+## Model layer (Phase 9)
+
+Customer-level; local only, never exported.
+
+| Table | Grain | Key columns and notes |
+|---|---|---|
+| `model.relationship_features` | Snapshot × label version × customer × category | Every snapshot relationship: behavioral (category recency, 12-month purchase-days and spending, account recency, account purchase-days, active category months), extended (earlier 10-month purchase-days and spending), seasonal (previous-holiday purchase-days and indicator, holiday-only indicator), category features, `is_inactive` (recency ≥ 90), frozen category type, `replenishable_both_gap_measures`, `account_earlier_uncategorized`. History only; no survey field |
+| `model.category_features` | Snapshot × label version × category | Shoppers, average 12-month purchase-days, repeat share (2+ purchase-days), holiday share of purchase-days, from the snapshot's 12-month history |
+| `model.relationship_predictions` | Snapshot × label version × objective × customer × category × model | 2021 inactive relationships: refitted-model probability and the probability after the transferred 2020 calibration map |
+| `model.targeting_selections` | Label version × category set × approach × volume × rank | One category per account: the accounts selected at each volume (seeded tie-breaks, A4) |
+
 ## Mart layer (Phase 4 onward)
 
 Aggregated analysis tables; small-group suppression is applied when they are exported (Phase 12). Spending is nominal unless the column says real.
@@ -170,6 +181,15 @@ Aggregated analysis tables; small-group suppression is applied when they are exp
 | `mart.rfm_segments` | Snapshot × segment | Accounts, shares, medians, share of real spending, shared share |
 | `mart.rfm_migration` | Base snapshot × base segment × next segment | Accounts and row shares; `Lapsed` when no purchase in the 12 months before the next snapshot |
 | `mart.customer_value` | Evaluated snapshot × value variant | Top-decile share of base and next-year spending, persistence, sharing composition, declining accounts; original nominal and A10 variants |
+| `mart.model_performance` | Label version × objective × population × stage × model | AUC with bootstrap interval, average precision, top-10% return rate and non-return precision (expected across ties) with intervals, mean predicted (refit and calibrated), Brier scores, within-category mean AUC; stages: validation (2019 model on 2020), benchmark (refit on 2019 + 2020, 2021), september |
+| `mart.model_volumes` | Label version × objective × model × target × volume | Precision, recall and lift at 5/10/20% of 2021 inactive relationships, for return and non-return rankings |
+| `mart.model_gains` | Label version × objective × subset × comparison | Paired AUC differences on the same relationships with bootstrap intervals (A3); subset without uncategorized earlier purchases |
+| `mart.model_category_auc` | Label version × objective × category × model | Supported categories only (30+ returners and 30+ non-returners) |
+| `mart.model_calibration` / `mart.model_calibration_maps` | Label version × objective × model × version × decile | Predicted vs observed by decile: refit, refit with the transferred 2020 map, frozen 2019 model with the map; map coefficients and where they were fitted |
+| `mart.model_coefficients` | Label version × objective × model × feature | Standardized coefficients of the refitted models |
+| `mart.model_sharing_audit` | Label version × objective × account group × model | Performance by account sharing (audit only; never a feature) |
+| `mart.targeting_policy` | Label version × category set × policy × approach × volume | Win-back non-return precision with bootstrap intervals, baseline, difference from recency with interval; relationship level and one category per account |
+| `mart.holiday_shopper_targeting` | Label version × approach × volume | One category per shopper with the holiday models: expected holiday returns among the top shoppers |
 
 ## Meta layer
 

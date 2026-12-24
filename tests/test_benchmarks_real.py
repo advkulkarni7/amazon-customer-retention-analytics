@@ -451,3 +451,87 @@ def test_account_composition_cross_checks():
     assert (accounts, top) == (t["accounts"], t["top_accounts"])
     assert round(100 * base_share, 2) == t["share_of_spending_pct"]
     assert round(100 * next_share, 2) == t["share_of_next_year_spending_pct"]
+
+
+# ---------------------------------------------------------------------------
+# Phase 9 prediction and targeting (original labels; tolerances D-020).
+# ---------------------------------------------------------------------------
+
+MODELS9 = _latest_mart({
+    "requires": ["model_performance", "model_gains", "targeting_policy", "holiday_shopper_targeting"],
+    "perf": "SELECT objective, population, model, relationships, positives, auc, top10_return_rate, "
+            "top10_non_return_precision, base_rate, mean_predicted, supported_categories, within_category_mean_auc "
+            "FROM mart.model_performance WHERE label_version = 'source' AND stage = 'benchmark'",
+    "gain": "SELECT auc_gain, ci_low, ci_high FROM mart.model_gains WHERE label_version = 'source' AND objective = 'annual' "
+            "AND subset = 'all relationships' AND model = 'extended_history'",
+    "four": "SELECT approach, precision FROM mart.targeting_policy WHERE label_version = 'source' "
+            "AND category_set = 'four-category benchmark' AND policy = 'one category per account' "
+            "AND volume_label = '500 accounts'",
+    "shoppers": "SELECT accounts, expected_returns, return_rate FROM mart.holiday_shopper_targeting "
+                "WHERE label_version = 'source' AND approach = 'seasonal' ORDER BY accounts",
+})
+phase9 = pytest.mark.skipif(MODELS9 is None, reason="Phase 9 has not run on real data")
+TOL = BENCHMARKS["tolerances"]
+
+
+def _perf(objective, population="inactive"):
+    return {r[2]: r for r in MODELS9["perf"] if r[0] == objective and r[1] == population}
+
+
+def _approx(value, benchmark):
+    """Values marked 'about': within one unit of the last stated decimal place."""
+    target = benchmark["value"]
+    places = len(str(target).split(".")[1]) if "." in str(target) else 0
+    return abs(value - target) <= 10 ** -places + 1e-12
+
+
+@phase9
+def test_annual_models_match_benchmarks():
+    b, p = BENCHMARKS["annual_return_models_2021"], _perf("annual")
+    for model in ("recency", "category_repeat_rate", "behavioral", "behavioral_category", "extended_history"):
+        assert abs(p[model][5] - b[f"auc_{model}"]) <= TOL["auc"], model
+    gain, low, high = MODELS9["gain"][0]
+    assert abs(gain - b["paired_auc_gain_extended_vs_behavioral_category"]) <= TOL["auc_paired_gain"]
+    assert low > 0                                                    # the bootstrap interval excludes zero (A3)
+    assert p["behavioral_category"][10] == b["within_category_supported_categories"]
+    assert _approx(p["behavioral_category"][11], b["within_category_mean_auc_behavioral_category"])
+    assert _approx(p["extended_history"][11], b["within_category_mean_auc_extended_history"])
+
+
+@phase9
+def test_top_decile_precision_matches_benchmarks():
+    b, p = BENCHMARKS["top_decile_non_return_precision_pct"], _perf("annual")
+    assert round(100 * (1 - p["recency"][8]), 2) == b["population_average"]
+    for model in ("recency", "category_repeat_rate", "behavioral_category", "extended_history"):
+        assert abs(100 * p[model][7] - b[model]) <= TOL["precision_points"], model
+
+
+@phase9
+def test_four_category_benchmark():
+    b, four = BENCHMARKS["four_category_500_accounts_non_return_precision_pct"], dict(MODELS9["four"])
+    for approach in ("recency", "behavioral", "extended_history"):
+        assert abs(100 * four[approach] - b[approach]) <= TOL["precision_points"], approach
+
+
+@phase9
+def test_holiday_model_matches_benchmark_and_cross_checks():
+    x, p = BENCHMARKS["holiday_model_cross_checks_2021"], _perf("holiday")
+    seasonal = p["seasonal"]
+    assert (seasonal[3], seasonal[4]) == (x["inactive_relationships"], x["holiday_returners"])
+    assert round(100 * seasonal[8], 2) == x["holiday_return_pct"]
+    for model, value in x["auc"].items():
+        assert abs(p[model][5] - value) <= TOL["auc"], model
+    for model, value in x["top_decile_holiday_return_pct"].items():
+        assert abs(100 * p[model][6] - value) <= TOL["precision_points"], model
+    assert round(100 * seasonal[9], 2) == x["seasonal_mean_predicted_uncalibrated_pct"]
+    assert _approx(seasonal[6] / seasonal[8], BENCHMARKS["other"]["holiday_model_top_decile_lift_uncalibrated"])
+    shoppers = {n: rate for n, _, rate in MODELS9["shoppers"]}
+    for row in x["one_category_per_shopper"]:
+        assert abs(100 * shoppers[row["shoppers"]] - row["return_pct"]) <= TOL["precision_points"], row
+
+
+@phase9
+def test_context_models_on_all_eligible_relationships():
+    x, p = BENCHMARKS["context_models_all_eligible_2021"], _perf("annual", "all")
+    for model, value in x["auc"].items():
+        assert abs(p[model][5] - value) <= TOL["auc"], model

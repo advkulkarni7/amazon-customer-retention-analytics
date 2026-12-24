@@ -2,7 +2,7 @@
 
 > **Provisional: based on the Kaggle copy of doi:10.7910/DVN/YGLYDY. The comparison with the Harvard Dataverse original is pending (decision D-031).**
 >
-> Run `a998b6350044`, generated 2026-12-24 by `python run_pipeline.py` (stage `survey_rfm_value`). Aggregates only; groups under 30 accounts are not shown, with complementary suppression where a hidden count could be derived. Every table states its category-label version (D-046); most tables here use no category labels.
+> Run `f65f4035548a`, generated 2026-12-24 by `python run_pipeline.py` (stage `survey_rfm_value`). Aggregates only; groups under 30 accounts are not shown, with complementary suppression where a hidden count could be derived. Every table states its category-label version (D-046); most tables here use no category labels.
 
 ## 1. Scope and cautions
 
@@ -112,8 +112,10 @@ Tiers from the Kaggle-only density file (higher = its tier 1 'Urban', medium = t
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | higher density | 2,613 | 97.1% | 28.0 | 40.47 | $1,343.75 | $2,272.81 | 36.0 / 48.4 |
 | medium density | 2,030 | 97.0% | 27.0 | 39.58 | $1,313.49 | $2,140.48 | 34.0 / 47.4 |
-| lower density | withheld | 97.0% | 27.5 | 40.79 | $1,328.75 | $2,195.43 | 38.0 / 48.2 |
-| not matched to a state | <30 | suppressed | suppressed | suppressed | suppressed | suppressed | suppressed |
+| lower density | 370 | 97.0% | 27.5 | 40.79 | $1,328.75 | $2,195.43 | 38.0 / 48.2 |
+| not matched to a state | 2 | not reported (data-quality count) | – | – | – | – | – |
+
+Participants not matched to a state answered that they did not live in the United States; they are a data-quality count, and no figure about them is reported.
 
 Median purchase-days range from 27.0 to 28.0 across the tiers shown. A whole state is too coarse a unit to separate urban from rural shopping, so geographic analysis is deferred (spec Section 16).
 
@@ -129,10 +131,10 @@ Median purchase-days range from 27.0 to 28.0 across the tiers shown. A whole sta
 | --- | --- |
 | Champions | R ≥ 4, F ≥ 4, M ≥ 4 |
 | Loyal regulars | R ≥ 3, F ≥ 4 |
-| High spenders at risk | R ≤ 2, M ≥ 4 |
+| High spenders, less recent | R ≤ 2, M ≥ 4 |
 | Recent light buyers | R ≥ 4, F ≤ 2 |
 | Steady | R ≥ 3 |
-| Slipping | R ≤ 2 |
+| Less recent | R ≤ 2 |
 
 | Boundary | Recency (days) | Purchase-days | Real spending |
 | --- | ---: | ---: | ---: |
@@ -141,7 +143,7 @@ Median purchase-days range from 27.0 to 28.0 across the tiers shown. A whole sta
 | 60th percentile | 15 | 32 | $1,800.74 |
 | 80th percentile | 44 | 59 | $3,380.05 |
 
-R ≤ 2 means more than 15 days since the last purchase at the snapshot, often an ordinary gap between orders. Segment names describe RFM position only: 'at risk' and 'slipping' are not churn predictions, and no account is treated as permanently lost.
+R ≤ 2 means more than 15 days since the last purchase at the snapshot, often an ordinary gap between orders, so segments on that side are named 'less recent': segment names describe RFM position only, not a churn prediction, and no account is treated as permanently lost.
 
 Segment mix (category labels not used):
 
@@ -149,10 +151,10 @@ Segment mix (category labels not used):
 | --- | ---: | ---: | ---: | ---: |
 | Champions | 763 (17.1%) | 1,147 (24.5%) | 1,336 (27.7%) | 1,331 (27.3%) |
 | Loyal regulars | 437 (9.8%) | 527 (11.3%) | 619 (12.8%) | 664 (13.6%) |
-| High spenders at risk | 206 (4.6%) | 252 (5.4%) | 320 (6.6%) | 241 (5.0%) |
+| High spenders, less recent | 206 (4.6%) | 252 (5.4%) | 320 (6.6%) | 241 (5.0%) |
 | Recent light buyers | 297 (6.7%) | 276 (5.9%) | 223 (4.6%) | 238 (4.9%) |
 | Steady | 856 (19.2%) | 867 (18.5%) | 761 (15.8%) | 826 (17.0%) |
-| Slipping | 1,900 (42.6%) | 1,613 (34.5%) | 1,567 (32.5%) | 1,567 (32.2%) |
+| Less recent | 1,900 (42.6%) | 1,613 (34.5%) | 1,567 (32.5%) | 1,567 (32.2%) |
 
 Because the boundaries are fixed, segment shares move with real activity: Champions were 17.1% of accounts with a purchase in the 12 months to 2019-10-31 and 27.3% at 2022-10-31.
 
@@ -162,49 +164,49 @@ Profile at 2021-10-31 (real dollars):
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Champions | 1,336 | 59.8% | 51.0% | 2 | 78 | $4,290.01 |
 | Loyal regulars | 619 | 15.1% | 40.2% | 9 | 49 | $2,348.76 |
-| High spenders at risk | 320 | 8.2% | 26.9% | 25 | 37 | $2,718.94 |
+| High spenders, less recent | 320 | 8.2% | 26.9% | 25 | 37 | $2,718.94 |
 | Recent light buyers | 223 | 1.2% | 11.7% | 3 | 11 | $529.15 |
 | Steady | 761 | 8.0% | 21.3% | 7 | 22 | $1,114.32 |
-| Slipping | 1,567 | 7.6% | 15.5% | 54 | 9 | $469.99 |
+| Less recent | 1,567 | 7.6% | 15.5% | 54 | 9 | $469.99 |
 
 **Migration** to the next October snapshot (row shares). Accounts with no purchase in the 12 months before the next snapshot move to the lapsed state, so no account disappears. Lapsed means inactive for a year, not permanently churned.
 
 *Oct 2019 → Oct 2020*
 
-| From \ to | Champions | Loyal regulars | High spenders at risk | Recent light buyers | Steady | Slipping | Lapsed | Accounts |
+| From \ to | Champions | Loyal regulars | High spenders, less recent | Recent light buyers | Steady | Less recent | Lapsed | Accounts |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Champions | 556 (72.9%) | 124 (16.3%) | 43 (5.6%) | <30 | <30 | <30 | <30 | 763 |
 | Loyal regulars | 231 (52.9%) | 116 (26.5%) | 34 (7.8%) | <30 | withheld | <30 | <30 | 437 |
-| High spenders at risk | 59 (28.6%) | 31 (15.0%) | <30 | <30 | 36 (17.5%) | 50 (24.3%) | <30 | 206 |
+| High spenders, less recent | 59 (28.6%) | 31 (15.0%) | <30 | <30 | 36 (17.5%) | 50 (24.3%) | <30 | 206 |
 | Recent light buyers | 38 (12.8%) | <30 | <30 | <30 | 79 (26.6%) | 126 (42.4%) | <30 | 297 |
 | Steady | 153 (17.9%) | withheld | 66 (7.7%) | 44 (5.1%) | 235 (27.5%) | 223 (26.1%) | <30 | 856 |
-| Slipping | 93 (4.9%) | 101 (5.3%) | 60 (3.2%) | 159 (8.4%) | 417 (21.9%) | 935 (49.2%) | 135 (7.1%) | 1,900 |
+| Less recent | 93 (4.9%) | 101 (5.3%) | 60 (3.2%) | 159 (8.4%) | 417 (21.9%) | 935 (49.2%) | 135 (7.1%) | 1,900 |
 
 17 cells hidden (under 30 accounts or complementary).
 
 *Oct 2020 → Oct 2021*
 
-| From \ to | Champions | Loyal regulars | High spenders at risk | Recent light buyers | Steady | Slipping | Lapsed | Accounts |
+| From \ to | Champions | Loyal regulars | High spenders, less recent | Recent light buyers | Steady | Less recent | Lapsed | Accounts |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Champions | 788 (68.7%) | 221 (19.3%) | 75 (6.5%) | <30 | 35 (3.1%) | <30 | <30 | 1,147 |
 | Loyal regulars | 246 (46.7%) | 141 (26.8%) | 41 (7.8%) | <30 | 45 (8.5%) | 54 (10.2%) | <30 | 527 |
-| High spenders at risk | withheld | withheld | 42 (16.7%) | <30 | 44 (17.5%) | withheld | <30 | 252 |
+| High spenders, less recent | withheld | withheld | 42 (16.7%) | <30 | 44 (17.5%) | withheld | <30 | 252 |
 | Recent light buyers | <30 | <30 | <30 | <30 | 73 (26.4%) | 136 (49.3%) | <30 | 276 |
 | Steady | 134 (15.5%) | 114 (13.1%) | withheld | 38 (4.4%) | 207 (23.9%) | 304 (35.1%) | <30 | 867 |
-| Slipping | 73 (4.5%) | 87 (5.4%) | 78 (4.8%) | 138 (8.6%) | 322 (20.0%) | 832 (51.6%) | 83 (5.1%) | 1,613 |
+| Less recent | 73 (4.5%) | 87 (5.4%) | 78 (4.8%) | 138 (8.6%) | 322 (20.0%) | 832 (51.6%) | 83 (5.1%) | 1,613 |
 
 17 cells hidden (under 30 accounts or complementary).
 
 *Oct 2021 → Oct 2022*
 
-| From \ to | Champions | Loyal regulars | High spenders at risk | Recent light buyers | Steady | Slipping | Lapsed | Accounts |
+| From \ to | Champions | Loyal regulars | High spenders, less recent | Recent light buyers | Steady | Less recent | Lapsed | Accounts |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Champions | 878 (65.7%) | 267 (20.0%) | 88 (6.6%) | <30 | 49 (3.7%) | 48 (3.6%) | <30 | 1,336 |
 | Loyal regulars | 245 (39.6%) | 186 (30.0%) | 32 (5.2%) | <30 | 71 (11.5%) | 80 (12.9%) | <30 | 619 |
-| High spenders at risk | 73 (22.8%) | 49 (15.3%) | 34 (10.6%) | <30 | 67 (20.9%) | 82 (25.6%) | <30 | 320 |
+| High spenders, less recent | 73 (22.8%) | 49 (15.3%) | 34 (10.6%) | <30 | 67 (20.9%) | 82 (25.6%) | <30 | 320 |
 | Recent light buyers | <30 | <30 | <30 | <30 | 52 (23.3%) | 120 (53.8%) | <30 | 223 |
 | Steady | 81 (10.6%) | 89 (11.7%) | withheld | 42 (5.5%) | 234 (30.7%) | 265 (34.8%) | <30 | 761 |
-| Slipping | withheld | withheld | 32 (2.0%) | 136 (8.7%) | 334 (21.3%) | 876 (55.9%) | 95 (6.1%) | 1,567 |
+| Less recent | withheld | withheld | 32 (2.0%) | 136 (8.7%) | 334 (21.3%) | 876 (55.9%) | 95 (6.1%) | 1,567 |
 
 15 cells hidden (under 30 accounts or complementary).
 
@@ -212,7 +214,19 @@ Profile at 2021-10-31 (real dollars):
 
 - **Top decile:** the first ceil(10% × accounts) accounts by spending in the 12 months to each October snapshot (ties broken by account key), among accounts with a purchase in those 12 months.
 - **Next-year share:** the decile's share of the same accounts' spending in the following 12 months. **Persistence:** share of the decile still in the top decile of next-year spending among the same accounts. **Declining:** next-year spending below 50% of the base year.
-- **Variants (A10):** original nominal values are the basis for reconciliation; real dollars, records flagged as extreme quantities or abnormal prices set to zero, and record values winsorized at the 99th and 99.9th percentiles (real dollars, all valid records) are sensitivity checks. Category labels are not used.
+- **Dollars:** these measures compare one year with the next, so the main figures use real October 2022 dollars ('original (real)'), like the RFM scores. Original nominal values reproduce the Section 25 figures and are kept for reconciliation. Sensitivity variants (A10): records flagged as extreme quantities or abnormal prices set to zero, and record values winsorized at the 99th and 99.9th percentiles (real dollars, all valid records). Category labels are not used.
+
+**Main figures (real October 2022 dollars):**
+
+| Snapshot | Accounts | Top decile | Share of spending | Share of next-year spending | Persistence | Shared in decile | Shared share of decile's next-year spending | Declining |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2019-10-31 | 4,459 | 446 | 39.71% | 30.67% | 58.3% | 256 (57.40%) | 63.58% | 11.0% |
+| 2020-10-31 | 4,682 | 469 | 38.36% | 31.09% | 62.5% | 281 (59.91%) | 64.67% | 10.2% |
+| 2021-10-31 | 4,826 | 483 | 37.44% | 32.35% | 62.3% | 298 (61.70%) | 65.08% | 20.1% |
+
+The top decile held 37.4%–39.7% of its year's spending and 30.7%–32.3% of the same accounts' next-year spending; 58.3%–62.5% stayed in the top decile; 10.2%–20.1% spent less than half as much the next year. The other variants move the base-year share by at most 0.91 points, so the concentration is not an artefact of a few extreme records.
+
+**Reconciliation and sensitivity (all variants):**
 
 | Snapshot | Variant | Accounts | Top decile | Share of spending | Share of next-year spending | Persistence | Shared in decile | Shared share of decile's next-year spending | Declining |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -231,8 +245,6 @@ Profile at 2021-10-31 (real dollars):
 | 2021-10-31 | excluding flagged records (real) | 4,826 | 483 | 37.42% | 32.37% | 62.5% | 297 (61.49%) | 65.02% | 19.9% |
 | 2021-10-31 | winsorized at p99 (real) | 4,826 | 483 | 36.88% | 32.41% | 66.7% | 303 (62.73%) | 65.84% | 15.9% |
 | 2021-10-31 | winsorized at p99.9 (real) | 4,826 | 483 | 37.20% | 32.24% | 63.8% | 300 (62.11%) | 65.34% | 18.4% |
-
-Original values: the top decile held 37.5%–39.7% of its year's spending and 30.7%–32.3% of the same accounts' next-year spending; 58.5%–62.7% stayed in the top decile. The sensitivity variants move the base-year share by at most 0.93 points, so the concentration is not an artefact of a few extreme records.
 
 **Latest top decile (2021-11-01 to 2022-10-31, all 5,015 participants, zero spenders included):** 311 of 502 accounts shared (61.95%), against 29.47% of all participants, 2.10 times their share. Shared accounts pool several people, so this is composition, not a sign that sharers are better customers; targeting on sharing would be unsupported.
 

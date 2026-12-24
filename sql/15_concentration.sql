@@ -100,11 +100,12 @@ GROUP BY window_end, variant, account_decile
 ORDER BY window_end, variant, account_decile;
 
 -- Top-spender persistence: base-window top accounts still in the next window's top group.
+-- Ranked in real (October 2022) dollars, because it compares different years (owner, Phase 8 approval).
 CREATE OR REPLACE TABLE mart.top_spender_persistence AS
 WITH top AS (
     SELECT window_end, customer_id, rank_desc <= CEIL(${persistence_top_share} * accounts) AS is_top, accounts
     FROM concentration_accounts
-    WHERE variant = 'original (nominal)'
+    WHERE variant = 'original (real)'
 ),
 pairs AS (
     SELECT DISTINCT b.window_end AS base_window_end,

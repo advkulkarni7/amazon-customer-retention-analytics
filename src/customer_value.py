@@ -40,6 +40,7 @@ US_STATE_CODES = (
 )
 DENSITY_LABELS = {"1": "higher density", "2": "medium density", "3": "lower density"}
 LAPSED = "Lapsed (no purchase in the last 12 months)"
+MAIN_VARIANT = "original (real)"      # cross-year value comparisons use real dollars (owner, Phase 8 approval)
 
 
 def write_state_density(ctx: StageContext) -> bool:
@@ -306,8 +307,8 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]], start,
     add("## 2. Shared and individual accounts\n")
     comp = {(d, g): r for d, g, *r in con.execute(
         "SELECT dimension, group_value, participants, active_participants, median_purchase_days, mean_purchase_days, "
-        "median_spending, mean_spending, median_categories, mean_categories, is_suppressed, count_withheld_complementary "
-        "FROM mart.account_composition").fetchall()}
+        "median_spending, mean_spending, median_categories, mean_categories, is_suppressed, count_withheld_complementary, "
+        "is_data_quality_group FROM mart.account_composition").fetchall()}
 
     def comp_rows(dimension: str, order: list[str] | None = None) -> list[list[Any]]:
         groups = [g for d, g in comp if d == dimension]
@@ -315,8 +316,10 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]], start,
                                                                     key=_group_key)
         rows = []
         for g in groups:
-            n, act, mpd, apd, msp, asp, mcat, acat, sup, withheld = comp[(dimension, g)]
-            if sup:
+            n, act, mpd, apd, msp, asp, mcat, acat, sup, withheld, quality = comp[(dimension, g)]
+            if quality:
+                rows.append([g, f"{n:,}"] + ["not reported (data-quality count)"] + ["–"] * 5)
+            elif sup:
                 rows.append([g, f"<{minimum}"] + ["suppressed"] * 6)
             else:
                 rows.append([g, "withheld" if withheld else f"{n:,}", _pct(act / n), _num(mpd, 1), _num(apd, 2),
@@ -374,7 +377,9 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]], start,
         add("Tiers from the Kaggle-only density file (higher = its tier 1 'Urban', medium = tier 2 'Suburban', lower = "
             "tier 3 'Rural'), matched on the self-reported survey state, not the shipping state.\n")
         add(_table(headers, comp_rows("state density tier", ["higher density", "medium density", "lower density"])))
-        tiers = [comp[k][2] for k in comp if k[0] == "state density tier" and not comp[k][8]]
+        add("\nParticipants not matched to a state answered that they did not live in the United States; they are a "
+            "data-quality count, and no figure about them is reported.")
+        tiers = [comp[k][2] for k in comp if k[0] == "state density tier" and not comp[k][8] and not comp[k][10]]
         add(f"\nMedian purchase-days range from {_num(min(tiers), 1)} to {_num(max(tiers), 1)} across the tiers shown. "
             "A whole state is too coarse a unit to separate urban from rural shopping, so geographic analysis is "
             "deferred (spec Section 16).\n" if tiers else "")
@@ -409,8 +414,8 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]], start,
                 for q, r, f, m in zip(cv["rfm_quantiles"], *cut)]))
     r_max = cv["segments"][-1]["r_max"]
     add(f"\nR ≤ {r_max} means more than {_num(cut[0][len(cut[0]) - r_max])} days since the last purchase at the snapshot, "
-        "often an ordinary gap between orders. Segment names describe RFM position only: 'at risk' and 'slipping' are not churn "
-        "predictions, and no account is treated as permanently lost.\n")
+        "often an ordinary gap between orders, so segments on that side are named 'less recent': segment names describe "
+        "RFM position only, not a churn prediction, and no account is treated as permanently lost.\n")
     snaps = [r[0] for r in con.execute("SELECT DISTINCT snapshot_date FROM mart.rfm_segments ORDER BY 1").fetchall()]
     seg_names = [s["name"] for s in cv["segments"]]
     mix = {(d, s): r for d, s, *r in con.execute(
@@ -462,25 +467,37 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]], start,
     add("- **Next-year share:** the decile's share of the same accounts' spending in the following 12 months. "
         "**Persistence:** share of the decile still in the top decile of next-year spending among the same accounts. "
         f"**Declining:** next-year spending below {cv['decline_ratio']:.0%} of the base year.")
-    add("- **Variants (A10):** original nominal values are the basis for reconciliation; real dollars, records flagged as "
-        "extreme quantities or abnormal prices set to zero, and record values winsorized at the 99th and 99.9th "
-        "percentiles (real dollars, all valid records) are sensitivity checks. Category labels are not used.\n")
+    add(f"- **Dollars:** these measures compare one year with the next, so the main figures use real October 2022 "
+        f"dollars ('{MAIN_VARIANT}'), like the RFM scores. Original nominal values reproduce the Section 25 figures and "
+        "are kept for reconciliation. Sensitivity variants (A10): records flagged as extreme quantities or abnormal "
+        "prices set to zero, and record values winsorized at the 99th and 99.9th percentiles (real dollars, all valid "
+        "records). Category labels are not used.\n")
     value = con.execute(
         "SELECT snapshot_date, variant, accounts, top_accounts, top_share_of_base_spending, top_share_of_next_year_spending, "
         "persistence, top_shared, top_shared_share, shared_share_of_top_next_year_spending, top_declining_share "
         "FROM mart.customer_value ORDER BY snapshot_date, variant_order").fetchall()
-    add(_table(["Snapshot", "Variant", "Accounts", "Top decile", "Share of spending", "Share of next-year spending",
-                "Persistence", "Shared in decile", "Shared share of decile's next-year spending", "Declining"],
-               [[f"{d}", v, f"{n:,}", f"{t:,}", _pct(b, 2), _pct(nx, 2), _pct(p), f"{ts:,} ({_pct(tss, 2)})",
-                 _pct(ss, 2), _pct(dc)] for d, v, n, t, b, nx, p, ts, tss, ss, dc in value], "llrrrrrrrr"))
-    orig = [r for r in value if r[1] == "original (nominal)"]
-    if orig:
-        rng = lambda k: f"{_pct(min(r[k] for r in orig))}–{_pct(max(r[k] for r in orig))}"
+    value_headers = ["Snapshot", "Accounts", "Top decile", "Share of spending", "Share of next-year spending",
+                     "Persistence", "Shared in decile", "Shared share of decile's next-year spending", "Declining"]
+
+    def value_row(r, with_variant=False):
+        d, v, n, t, b, nx, p, ts, tss, ss, dc = r
+        return [f"{d}"] + ([v] if with_variant else []) + [f"{n:,}", f"{t:,}", _pct(b, 2), _pct(nx, 2), _pct(p),
+                                                          f"{ts:,} ({_pct(tss, 2)})", _pct(ss, 2), _pct(dc)]
+
+    main = [r for r in value if r[1] == MAIN_VARIANT]
+    add(f"**Main figures (real October 2022 dollars):**\n")
+    add(_table(value_headers, [value_row(r) for r in main]))
+    if main:
+        rng = lambda k: f"{_pct(min(r[k] for r in main))}–{_pct(max(r[k] for r in main))}"
         base_by = {(r[0], r[1]): r[4] for r in value}
-        moves = [abs(base_by[(d, v)] - base_by[(d, "original (nominal)")]) for d, v in base_by if v != "original (nominal)"]
-        add(f"\nOriginal values: the top decile held {rng(4)} of its year's spending and {rng(5)} of the same accounts' "
-            f"next-year spending; {rng(6)} stayed in the top decile. The sensitivity variants move the base-year share by "
-            f"at most {100 * max(moves):.2f} points, so the concentration is not an artefact of a few extreme records.")
+        moves = [abs(base_by[(d, v)] - base_by[(d, MAIN_VARIANT)]) for d, v in base_by if v != MAIN_VARIANT]
+        add(f"\nThe top decile held {rng(4)} of its year's spending and {rng(5)} of the same accounts' next-year "
+            f"spending; {rng(6)} stayed in the top decile; {rng(10)} spent less than half as much the next year. The other "
+            f"variants move the base-year share by at most {100 * max(moves):.2f} points, so the concentration is not an "
+            "artefact of a few extreme records.")
+    add("\n**Reconciliation and sensitivity (all variants):**\n")
+    add(_table(value_headers[:1] + ["Variant"] + value_headers[1:], [value_row(r, True) for r in value],
+               "llrrrrrrrr"))
     tds = con.execute("SELECT participants, top_accounts, top_shared, top_shared_share, base_shared_share, "
                       "over_representation FROM mart.top_decile_sharing").fetchone()
     add(f"\n**Latest top decile ({start.isoformat()} to {end.isoformat()}, all {tds[0]:,} participants, zero spenders "

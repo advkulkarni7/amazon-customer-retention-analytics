@@ -149,12 +149,12 @@ customer_value:                   # Phase 8
   segments:                       # mutually exclusive, assigned in this priority order (first match wins)
     - {name: Champions, r_min: 4, f_min: 4, m_min: 4}
     - {name: Loyal regulars, r_min: 3, f_min: 4}
-    - {name: High spenders at risk, r_max: 2, m_min: 4}
+    - {name: "High spenders, less recent", r_max: 2, m_min: 4}
     - {name: Recent light buyers, r_min: 4, f_max: 2}
     - {name: Steady, r_min: 3}
-    - {name: Slipping, r_max: 2}
+    - {name: "Less recent", r_max: 2}
   top_share: 0.10                 # top spending decile = the first ceil(10% x accounts) by spending
-  decline_ratio: 0.5              # declining high-value account: next-year spending below half of the base year (per value variant)
+  decline_ratio: 0.5              # declining high-value account: next-year real spending below half of the base year's
   shipping_states: fifty_states_and_dc   # multi-state shipping counts the 50 states and DC (Puerto Rico excluded)
 
 modeling:
@@ -166,6 +166,10 @@ modeling:
   bootstrap_resamples: 2000
   random_seed: 20221031
   targeting_volumes: [0.05, 0.10, 0.20]
+  four_category_benchmark: [PET_FOOD, COFFEE, NUTRITIONAL_SUPPLEMENT, SKIN_MOISTURIZER]   # spec Section 19
+  benchmark_accounts: 500          # one category per account, fixed volume of the four-category benchmark
+  holiday_shopper_volumes: [500, 1000]   # one category per shopper with the holiday model (owner's cross-check)
+  within_category_min_class: 30    # supported category: at least 30 returners and 30 non-returners (R8)
 
 publication:
   min_accounts_per_group: 30

@@ -433,8 +433,8 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
         "SELECT base_window_end, next_window_end, base_top_accounts, still_active_next, still_top_next, persistence_share "
         "FROM mart.top_spender_persistence ORDER BY 1"
     ).fetchall()
-    add(f"Share of the top {100 * cfg['exploratory']['persistence_top_share']:g}% of accounts (by spending over 12 months) "
-        "still in the top group over the next 12 months.\n")
+    add(f"Share of the top {100 * cfg['exploratory']['persistence_top_share']:g}% of accounts (by spending over 12 months, "
+        "real October 2022 dollars, because the comparison spans years) still in the top group over the next 12 months.\n")
     add(_table(["Base 12 months ending", "Next 12 months ending", "Top accounts", "Still active", "Still in the top group",
                 "Persistence"], [
         [b, n, _num(t), _num(a), _num(s), f"{100 * p:.1f}%"] for b, n, t, a, s, p in pers
