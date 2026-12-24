@@ -2,7 +2,7 @@
 
 > **Provisional: based on the Kaggle copy of doi:10.7910/DVN/YGLYDY. The comparison with the Harvard Dataverse original is pending (decision D-031).**
 >
-> Generated 2026-12-24 by `python run_pipeline.py` (stage `dashboard_exports`, run `cb66bc248ae1`). Companion to [tableau_build_guide.md](tableau_build_guide.md). The same content is in `data/public_exports/_field_definitions.csv` and `_export_manifest.csv`.
+> Generated 2026-12-24 by `python run_pipeline.py` (stage `dashboard_exports`, run `d7f0e6b8b0a1`). Companion to [tableau_build_guide.md](tableau_build_guide.md). The same content is in `data/public_exports/_field_definitions.csv` and `_export_manifest.csv`.
 
 Aggregation rules: **SUM** additive (safe to sum across the export's rows within one filter context); **NEVER SUM** distinct accounts or overlapping counts (use the `row_type = total` row, or show one row at a time); **DO NOT AGGREGATE** rates, ratios, indices, medians and interval bounds (show per row; set the default aggregation to Attribute or Minimum on a single row); **DIMENSION** keys and labels.
 
@@ -215,7 +215,8 @@ grain: first-observed year × month offset (total row: all participants); 286 ro
 
 ### `d3_inactivity_thresholds.csv`: Inactivity rules from 30 to 270 days
 
-grain: level × snapshot × threshold; 36 rows; labels: merged gift-card labels; group size: `flagged` (accounts or relationships (level)).
+grain: level × snapshot × threshold; 72 rows; labels: merged gift-card labels; group size: `flagged` (accounts or relationships (level)).
+ Account-level rows count any purchase, so they do not depend on category labels.
 
 
 | Field | Aggregation | Meaning |

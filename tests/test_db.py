@@ -38,3 +38,18 @@ def test_sql_params_are_iso_dates():
     assert params["analysis_start"] == "2018-01-01"
     assert params["analysis_end"] == "2022-10-31"
     assert params["collection_end"] == "2023-03-20"
+
+
+def test_replace_if_changed_keeps_identical_files_untouched(tmp_path):
+    import os
+    from src.db import replace_if_changed
+    target = tmp_path / "register.csv"
+    target.write_bytes(b"a,b\n1,2\n")
+    os.utime(target, (1_000_000, 1_000_000))
+    same = tmp_path / "same.tmp"
+    same.write_bytes(b"a,b\n1,2\n")
+    assert replace_if_changed(same, target) is False and not same.exists()
+    assert target.stat().st_mtime == 1_000_000                  # identical content: the file is not rewritten
+    different = tmp_path / "different.tmp"
+    different.write_bytes(b"a,b\n1,3\n")
+    assert replace_if_changed(different, target) is True and target.read_bytes() == b"a,b\n1,3\n"

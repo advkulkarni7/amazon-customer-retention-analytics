@@ -1,8 +1,10 @@
 # Data sources
 
-Status (2026-12-23): **Phase 1 closed provisionally on the Kaggle copy (decision D-031).** The Kaggle copy and the CPI series are stored, registered and audited; the Kaggle copy reproduces the raw benchmarks exactly. The canonical Harvard files cannot be downloaded yet: Harvard Dataverse is down for everyone (its status page reads "Service Temporarily Unavailable" and says it will run at reduced capacity over the winter break once restored).
+Status (2026-12-24, Phase 13): **the analysis uses the Kaggle mirror of doi:10.7910/DVN/YGLYDY, which matches the published totals (1,850,717 records, 5,027 participants); the comparison with the Harvard original is pending.** This is the D-031 fallback statement: Harvard Dataverse was still unavailable when the project reached Phase 13, so the statement replaces the rule that kept numbers out of public materials. Publishing anything still needs the owner's approval.
 
-**Provisional analysis source.** Until the Harvard-vs-Kaggle comparison passes, the analysis runs on the Kaggle copy (`sources.analysis_source: kaggle` in `config.yaml`) and every result is labelled as based on it. When Harvard returns, its files are downloaded and compared row by row; if they differ, the affected phases are rerun. Still open: the comparison, the dataset version label, the license and the `fields.csv` check of the survey mapping. If the outage lasts, the survey questions documented in the dataset paper and the study website stand in for `fields.csv` (the substitution will be noted here), and the license is taken from the dataset paper if it states one.
+**Harvard check, 2026-12-24.** The Dataverse API redirected the dataset request for doi:10.7910/DVN/YGLYDY to its support status page (`support.dataverse.harvard.edu/status`), which is how the service responds during an outage; the home page and the dataset page returned empty responses to automated requests, and the status page refused automated access. The check was made from this machine with no credentials. The owner can confirm in a browser; if the files can be downloaded, the steps below apply and the comparison runs before any public number is final.
+
+**Provisional analysis source (D-031).** Until the Harvard-vs-Kaggle comparison passes, the analysis runs on the Kaggle copy (`sources.analysis_source: kaggle` in `config.yaml`) and every result, report, export and public figure is labelled as based on it. When Harvard returns, its files are downloaded and compared row by row; if they differ, the affected phases are rerun and `docs/public_figures.csv` is regenerated (the public documents are checked against it automatically). Still open: the comparison, the dataset version label, the license and the `fields.csv` check of the survey mapping. The survey questions documented in the dataset paper and the study website stand in for `fields.csv`.
 
 ## Sources
 
@@ -39,7 +41,7 @@ CPI spot checks against published values: October 2020 = 260.388, October 2021 =
 
 ## Dataset version
 
-Harvard Dataverse was down on 2026-12-23: every request, from the browser as well as from scripts, was redirected to its status page ("Service Temporarily Unavailable"; reduced capacity over the winter break once restored). The dataset version, license text and published MD5 checksums will be recorded from the dataset page when it returns.
+Harvard Dataverse was down on 2026-12-23: every request, from the browser as well as from scripts, was redirected to its status page ("Service Temporarily Unavailable"; reduced capacity over the winter break once restored). The dataset version, license text and published MD5 checksums will be recorded from the dataset page when it returns. Checked again on 2026-12-24: still unavailable to automated requests (the API redirects to the status page).
 
 ## How the raw files are loaded and compared
 

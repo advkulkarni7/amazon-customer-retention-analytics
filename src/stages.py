@@ -20,6 +20,7 @@ from src.forecasting import forecasting
 from src.retention import retention_cycles
 from src.customer_value import survey_rfm_value
 from src.predictive import predictive_targeting
+from src.public_figures import public_figures
 from src.seasonality import seasonality
 from src.snapshots import snapshots_inactivity
 from src.quality import clean_purchases, data_quality_report
@@ -79,6 +80,7 @@ STAGES: tuple[Stage, ...] = (
     Stage("forecasting", 10, "Baseline monthly forecasts and backtests", forecasting),
     Stage("campaign_economics", 11, "Financial scenario calculator and experiment sizing", campaign_economics),
     Stage("dashboard_exports", 12, "Aggregated, suppression-checked Tableau exports", dashboard_exports),
+    Stage("public_figures", 13, "Public figures file, document check, sensitivity and evaluation reports", public_figures),
 )
 
 

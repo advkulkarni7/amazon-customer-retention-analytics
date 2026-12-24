@@ -186,8 +186,10 @@ def exports(cfg: dict) -> list[Export]:
         "level × snapshot × threshold",
         f"""SELECT level, snapshot_date, threshold_days, eligible, nonreturners, flagged, flagged_returned,
                    flagged_nonreturned, precision, recall, prevalence, lift
-            FROM mart.inactivity_thresholds WHERE label_version = {A} ORDER BY level, snapshot_date, threshold_days""",
-        ["level", "snapshot_date", "threshold_days"], "flagged", size_unit="accounts or relationships (level)"))
+            FROM mart.inactivity_thresholds WHERE label_version = {A} OR level = 'account'
+            ORDER BY level, snapshot_date, threshold_days""",
+        ["level", "snapshot_date", "threshold_days"], "flagged", size_unit="accounts or relationships (level)",
+        note="Account-level rows count any purchase, so they do not depend on category labels."))
     add(Export(
         "d3_active_elsewhere", DASHBOARDS["3"], "Headline 1: inactive in a category, active elsewhere (account level)",
         "snapshot",

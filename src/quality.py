@@ -28,7 +28,7 @@ import yaml
 from src.calendar_windows import months_spanned, trailing_window
 from src.config import APPROVED_SURVEY_FIELDS, PROJECT_ROOT, resolve_path, source_label
 from src.context import StageContext, StageError
-from src.db import run_sql_file, sql_literal, sql_params
+from src.db import replace_if_changed, run_sql_file, sql_literal, sql_params
 
 UTILIZATION_MATRIX_SPEC = PROJECT_ROOT / "data" / "reference" / "utilization_matrix.yaml"
 REPORT_PATH = PROJECT_ROOT / "reports" / "data_quality_report.md"
@@ -363,10 +363,12 @@ def data_quality_report(ctx: StageContext) -> None:
 def write_matrix_csv(matrix: list[dict[str, Any]], path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fields = ["dataset", "file", "variable", "used", "missingness", *MATRIX_FIELDS, "source_copy"]
-    with path.open("w", newline="", encoding="utf-8") as handle:
+    temporary = path.with_name(path.name + ".tmp")
+    with temporary.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=fields)
         writer.writeheader()
         writer.writerows({f: row[f] for f in fields} for row in matrix)
+    replace_if_changed(temporary, path)          # identical content keeps the committed file untouched
 
 
 # --------------------------------------------------------------------------

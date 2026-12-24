@@ -1,44 +1,91 @@
 # Amazon Customer Retention, Churn and Seasonality Analytics
 
-**Status: in development (Phase 12 of 13).** No findings are published yet; results are added only after the pipeline reproduces them and the source check below is complete.
+**How can an e-commerce retailer tell customers who are genuinely disengaging from customers who are following normal purchasing cycles, seasonal habits or one-time purchases?** This project tests a hypothetical 90-day inactivity rule against five years of crowdsourced U.S. Amazon purchase histories, and builds a reproducible SQL and Python pipeline (DuckDB, pandas, scikit-learn, statsmodels, lifelines), an Excel campaign calculator and validated Tableau exports to answer it.
 
-How can an e-commerce retailer tell customers who are genuinely disengaging from customers who are following normal purchasing cycles, seasonal behavior or one-time purchasing patterns? This project tests a hypothetical 90-day inactivity policy against five years of crowdsourced U.S. Amazon purchase histories, using SQL (DuckDB), Python, Tableau Public and Excel.
+> **Data source status (D-031).** The analysis uses the Kaggle mirror of doi:10.7910/DVN/YGLYDY, which matches the published totals (1,850,717<!--fig:raw_records--> records, 5,027<!--fig:raw_participants--> participants). The row-by-row comparison with the Harvard Dataverse original is pending: Harvard Dataverse was unavailable throughout the project. Every figure below is labelled accordingly in the pipeline outputs.
 
-## Setup (Windows PowerShell)
+> **Dashboards: placeholder.** The six Tableau dashboards are specified in [docs/tableau_build_guide.md](docs/tableau_build_guide.md) and their data is validated in `data/public_exports/`, but they have not been built or published yet. Screenshots and the Tableau Public link will be added here after the owner builds and approves them.
+
+## Data
+
+Berke, A., et al. (2024). *Open e-commerce 1.0, five years of crowdsourced U.S. Amazon purchase histories with user demographics.* Scientific Data. Dataset: Harvard Dataverse, doi:10.7910/DVN/YGLYDY.
+
+| | Records | Participants | Period |
+|---|---|---|---|
+| **Audited raw** (as published) | 1,850,717<!--fig:raw_records--> | 5,027<!--fig:raw_participants--> | 2018 to 2024 (exports ran until each participant took part) |
+| **Analyzed** | 1,737,058<!--fig:analyzed_records--> | 5,015<!--fig:analyzed_shoppers--> shoppers | January 2018 – October 2022, 58<!--fig:analysis_months--> months, $41.26 million<!--fig:analyzed_spending--> |
+
+Participants volunteered their histories and had to hold an active account when the data were collected, so results describe this sample, not Amazon's customers (selection bias). The raw files are never committed and never modified; the pipeline fingerprints them in [data/reference/source_register.csv](data/reference/source_register.csv). Full provenance: [docs/data_sources.md](docs/data_sources.md).
+
+## Findings
+
+Provisional (Kaggle copy); merged gift-card labels; October 2021 snapshot unless stated. The full write-up is in the [case study](docs/case_study.md) and the [executive memo](docs/executive_memo.md).
+
+1. **A 90-day category rule fires almost everywhere.** It flags 98.1%<!--fig:h1_flagged_share--> of eligible accounts (4,713<!--fig:h1_flagged_accounts--> of 4,803<!--fig:h1_eligible_accounts-->), and 89.8%<!--fig:h1_active_elsewhere_share--> of those were buying in another category in the same 90 days, about the same as the 90.0%<!--fig:h1_active_overall_share--> of all eligible accounts active overall. A customer-level 90-day rule flags only 10.0%<!--fig:h1_customer_rule_share-->. Category inactivity mostly reflects purchase cycles, not disengagement.
+2. **Seasonality changes what "inactive" means.** Calendars sell at 4.7<!--fig:calendar_adjusted_index--> times their usual rate in November–December relative to the panel. Of 84<!--fig:calendar_next_holiday_returners--> calendar holiday buyers who bought again the next holiday, 76<!--fig:calendar_skipped_jan_oct--> bought nothing in the category in between: a 90-day rule would have labelled them lost for most of the year.
+3. **Shared accounts dominate the top of the value distribution.** Shared accounts are 62.0%<!--fig:top_decile_shared_share--> of the latest top spending decile against 29.5%<!--fig:all_shared_share--> of all participants (2.1<!--fig:shared_over_representation--> times over-represented), partly because more people use them. Sharing was asked after the period it describes.
+4. **Older history matters descriptively, less predictively.** Lapsed relationships with one recent purchase-day return within 12 months at 39.1%<!--fig:history_return_with--> when there is earlier category history and 20.2%<!--fig:history_return_without--> when there is none (1.9<!--fig:history_return_ratio--> times), but adding that history to a model raises the AUC by only 0.0096<!--fig:extended_auc_gain-->.
+5. **Returning shoppers mostly buy something different.** Only 14.8%<!--fig:exact_product_share--> of returners rebought a product from their history, which shapes the proposed test of product reminders against category recommendations.
+
+**Targeting (replenishable categories lead, D-052).** Among accounts with a lapsed replenishable category, picking each account's category least likely to return and taking the top 500 accounts, an extended-history model identifies non-returning relationships with 88.2%<!--fig:tgt_rep_extended--> precision against 72.1%<!--fig:tgt_rep_recency--> for a recency rule and a 64.9%<!--fig:tgt_rep_population--> population average. That identifies lapsed relationships; it does not show that contacting them would change anything.
+
+**Campaign economics (simulated, labelled assumptions).** At the observed $16.91<!--fig:purchase_value--> per purchase and an assumed 30% margin, a reminder without a discount breaks even with a lift of +0.99 pts<!--fig:be_reminder--> in the purchase rate, a $2 coupon needs +3.81 pts<!--fig:be_coupon2-->, and a $5 coupon takes 99%<!--fig:coupon5_share--> of a purchase's contribution, so it cannot break even. A three-arm test sized for 10% vs 12% needs 3,841<!--fig:experiment_per_arm--> accounts per arm ([experiment design](reports/experiment_design.md)).
+
+**Forecasting.** Across 315<!--fig:forecast_categories--> categories, an equal blend of the previous-year month and a 3-month moving average reaches 15.2%<!--fig:forecast_blend_wape--> WAPE for January–October 2022; choosing a method per category type on 2021 brings it to 14.4%<!--fig:forecast_type_wape-->.
+
+### Hypotheses that did not hold
+
+- The customer behavioral model did not beat a simple category repeat-rate baseline (AUC 0.651<!--fig:auc_behavioral--> against 0.660<!--fig:auc_repeat_rate-->): which category it is matters more than the customer's own history.
+- The blended forecast was not the most accurate in 2020: the previous month reached 21.2%<!--fig:forecast_prev_month_wape_2020--> WAPE against the blend's 25.0%<!--fig:forecast_blend_wape_2020-->, because the pandemic shifted the level.
+- A discount large enough to look attractive does not pay at the observed purchase value: a $5 coupon cannot break even at any lift.
+
+Every number in this README, the memo, the case study and the resume bullets is generated by the pipeline into [docs/public_figures.csv](docs/public_figures.csv), and a test checks each quoted figure against that file.
+
+## How it works
+
+| Layer | What it does |
+|---|---|
+| Raw → staging | Loads the source files unchanged, profiles them, flags repeated rows, gift cards and extreme values (flags never delete rows) |
+| Core | Purchase-day facts at customer, category and product grain; complete monthly grids; a frozen category typology (holiday-seasonal, replenishable, infrequent, other) |
+| Snapshots | History and outcome tables physically separated, so no feature can see the future |
+| Marts | Retention and Kaplan–Meier curves, inactivity rules, seasonality indices, RFM, return models with bootstrap intervals, forecasts, campaign economics |
+| Exports | Suppression-checked aggregates for Tableau (no group under 30 accounts, complementary suppression, total rows for distinct counts) |
+
+Methods: [docs/methodology.md](docs/methodology.md). Sensitivity checks: [reports/sensitivity_analysis.md](reports/sensitivity_analysis.md). Model and forecast evaluation: [reports/model_and_forecast_evaluation.md](reports/model_and_forecast_evaluation.md).
+
+## Run it (Windows PowerShell)
 
 ```powershell
 py -3 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
+python -m pytest                     # automated tests (synthetic fixtures; no real data needed)
+python run_pipeline.py --dry-run     # list the pipeline stages
+python run_pipeline.py --fixtures    # run end to end on synthetic data
+python run_pipeline.py               # run on the real data placed in data/raw/
 ```
 
-## Running
+The real data is not in the repository: follow [docs/data_sources.md](docs/data_sources.md) to download it. All analytical parameters are in [config.yaml](config.yaml).
 
-```powershell
-python -m pytest                     # automated tests (synthetic data only)
-python run_pipeline.py --dry-run     # list pipeline stages and their status
-python run_pipeline.py --fixtures    # run the pipeline on synthetic test data
-python run_pipeline.py               # run on the real data in data/raw/
-```
+## Outputs
 
-## Data
+| Output | Where |
+|---|---|
+| Phase reports (data quality, exploratory, retention, inactivity, seasonality, customer value, prediction, forecasting, economics) | [reports/](reports/) |
+| Executive memo, recommendations, case study, resume bullets, walkthrough script | [docs/](docs/) |
+| Experiment design (proposal; no outcomes) | [reports/experiment_design.md](reports/experiment_design.md) |
+| Excel campaign calculator (live formulas, checked against Python to the cent) | [excel/campaign_economics.xlsx](excel/campaign_economics.xlsx) |
+| Tableau exports, field definitions, build guide | [data/public_exports/](data/public_exports/), [docs/tableau_build_guide.md](docs/tableau_build_guide.md) |
+| Data and KPI dictionaries | [docs/data_dictionary.md](docs/data_dictionary.md), [docs/kpi_dictionary.md](docs/kpi_dictionary.md) |
 
-The source data is not included in this repository. It comes from:
+## Limitations and rules this project follows
 
-Berke, A., et al. (2024). *Open e-commerce 1.0, five years of crowdsourced U.S. Amazon purchase histories with user demographics.* Scientific Data. Dataset: Harvard Dataverse, doi:10.7910/DVN/YGLYDY.
-
-The files are placed unchanged in the project:
-
-- Harvard Dataverse files (canonical), downloaded **manually in a browser** in original format: `data/raw/amazon-purchases.csv`, `data/raw/survey.csv`, `data/raw/fields.csv`
-- Kaggle mirror, downloaded from Kaggle's public download endpoint and extracted unchanged: `data/raw/kaggle/`
-
-**Provisional source.** Harvard Dataverse was unavailable when the analysis started, so the pipeline currently runs on the Kaggle mirror (`sources.analysis_source` in `config.yaml`). Every result is labelled as provisional until the row-by-row comparison with the Harvard original passes.
-
-The pipeline never modifies them. It records each file's SHA-256, MD5, size, timestamp, columns and row count in [data/reference/source_register.csv](data/reference/source_register.csv). The CPI-U series used for inflation adjustment is downloaded once from FRED and stored in `data/reference/cpi/`. Full steps and source details: [docs/data_sources.md](docs/data_sources.md).
+- Inactivity is not churn: permanent churn is never observed, and participants held active accounts at collection.
+- A predicted probability of lapsing is not evidence that a campaign would work; the experiment design is how that would be measured.
+- Simulated campaign results use labelled assumptions and are not savings.
+- The 2021 model results are a retrospective benchmark, not a blind holdout: they were seen while the specification was written.
+- Only aggregates are published; groups under 30 accounts are withheld.
 
 ## Project documents
 
-- [Specification](docs/requirements.md)
-- [Implementation plan](docs/implementation_plan.md)
-- [Progress and decisions log](docs/progress_and_decisions_log.md)
-- [Data sources](docs/data_sources.md)
+[Specification](docs/requirements.md) · [Implementation plan](docs/implementation_plan.md) · [Progress and decisions log](docs/progress_and_decisions_log.md) · [Data sources](docs/data_sources.md)

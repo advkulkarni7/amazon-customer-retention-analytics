@@ -74,3 +74,24 @@ def sql_params(cfg: dict[str, Any]) -> dict[str, str]:
 def sql_list(values) -> str:
     """Numbers as a SQL list, for example (11, 12)."""
     return "(" + ", ".join(str(int(v)) for v in values) + ")"
+
+
+def replace_if_changed(new: Path, target: Path) -> bool:
+    """Move `new` over `target` only if the bytes differ; otherwise delete `new`. Committed files rewritten with
+    identical content keep their timestamp, so a run that changes nothing leaves nothing for git to report."""
+    new, target = Path(new), Path(target)
+    if target.is_file() and target.read_bytes() == new.read_bytes():
+        new.unlink()
+        return False
+    new.replace(target)
+    return True
+
+
+def copy_to_csv_if_changed(con: duckdb.DuckDBPyConnection, select_sql: str, target: Path,
+                           params: list | None = None) -> bool:
+    """COPY a query to CSV (with header), replacing `target` only when its content changes."""
+    target = Path(target)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = target.with_name(target.name + ".tmp")
+    con.execute(f"COPY ({select_sql}) TO '{temporary.as_posix()}' (HEADER)", params or [])
+    return replace_if_changed(temporary, target)

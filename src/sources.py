@@ -26,7 +26,7 @@ from typing import Any
 
 from src.config import ANALYSIS_FILES, PROJECT_ROOT, project_path, resolve_path
 from src.context import StageContext, StageError
-from src.db import run_sql_file, sql_params
+from src.db import copy_to_csv_if_changed, run_sql_file, sql_params
 
 ORIGINS = {
     "harvard": "Harvard Dataverse, doi:10.7910/DVN/YGLYDY (canonical)",
@@ -219,12 +219,10 @@ def register_sources(ctx: StageContext) -> None:
         )
     if ctx.is_real:  # the register holds file metadata only, so it is committed
         export = PROJECT_ROOT / "data" / "reference" / "source_register.csv"
-        ctx.con.execute(
-            f"COPY (SELECT * EXCLUDE (run_id) FROM meta.source_files WHERE run_id = ? "
-            f"ORDER BY source, logical_name) TO '{_sql_path(export)}' (HEADER)",
-            [ctx.run_id],
-        )
-        ctx.log(f"  wrote {_display_path(export)}")
+        changed = copy_to_csv_if_changed(
+            ctx.con, "SELECT * EXCLUDE (run_id) FROM meta.source_files WHERE run_id = ? ORDER BY source, logical_name",
+            export, [ctx.run_id])
+        ctx.log(f"  {'wrote' if changed else 'unchanged:'} {_display_path(export)}")
 
 
 # --------------------------------------------------------------------------

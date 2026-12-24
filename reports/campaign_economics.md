@@ -2,7 +2,7 @@
 
 > **Provisional: based on the Kaggle copy of doi:10.7910/DVN/YGLYDY. The comparison with the Harvard Dataverse original is pending (decision D-031).**
 >
-> Run `cb66bc248ae1`, generated 2026-12-24 by `python run_pipeline.py` (stage `campaign_economics`). Aggregates only. Observed inputs use merged gift-card labels (D-046).
+> Run `d7f0e6b8b0a1`, generated 2026-12-24 by `python run_pipeline.py` (stage `campaign_economics`). Aggregates only. Observed inputs use merged gift-card labels (D-046).
 
 **Simulated results, not realized savings.** Every financial figure below is what a campaign *would* earn if the labelled assumptions held. Margin, contact cost, discount, redemption and treatment effect are assumptions; only the control purchase rate and the purchase value are observed, with no new intervention. A high predicted lapse probability is not evidence that a reminder or coupon would change behaviour: the experiment design (`reports/experiment_design.md`) is how the treatment effect would be measured. Money is shown **per 1,000 targeted accounts**, because totals on a research panel of a few thousand accounts say little about a retailer's scale.
 

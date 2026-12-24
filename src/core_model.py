@@ -27,7 +27,7 @@ import yaml
 
 from src.config import CATEGORY_TYPE_ORDER, PROJECT_ROOT, project_path, resolve_path, source_label
 from src.context import StageContext, StageError
-from src.db import run_sql_file, sql_list, sql_literal, sql_params
+from src.db import copy_to_csv_if_changed, run_sql_file, sql_list, sql_literal, sql_params
 
 REPORT_PATH = PROJECT_ROOT / "reports" / "category_framework.md"
 DEPARTMENT_DRAFT_PATH = PROJECT_ROOT / "reports" / "department_mapping_draft.csv"
@@ -436,15 +436,17 @@ def write_review_files(ctx: StageContext) -> None:
     # Committed review files follow the publication rule: counts for groups under the
     # minimum number of accounts are suppressed.
     minimum = int(ctx.cfg["publication"]["min_accounts_per_group"])
-    ctx.con.execute(
-        f"COPY (SELECT category, department, department_rule, category_type, is_panel, "
+    copy_to_csv_if_changed(
+        ctx.con,
+        f"SELECT category, department, department_rule, category_type, is_panel, "
         f"CASE WHEN shoppers >= {minimum} THEN CAST(shoppers AS VARCHAR) ELSE '<{minimum}' END AS shoppers, "
         f"CASE WHEN shoppers >= {minimum} THEN CAST(valid_records AS VARCHAR) ELSE 'suppressed' END AS valid_records, "
-        f"'{label}' AS source_copy FROM core.dim_category ORDER BY department, dim_category.valid_records DESC) "
-        f"TO '{DEPARTMENT_DRAFT_PATH.as_posix()}' (HEADER)"
+        f"'{label}' AS source_copy FROM core.dim_category ORDER BY department, dim_category.valid_records DESC, category",
+        DEPARTMENT_DRAFT_PATH,
     )
-    ctx.con.execute(
-        f"""COPY (
+    copy_to_csv_if_changed(
+        ctx.con,
+        f"""
             SELECT t.category, t.category_type, t.type_basis, g.category_type AS category_type_per_shopper_gap,
                    d.is_panel, m.shoppers, m.repeat_shoppers,
                    ROUND(m.repeat_share, 4) AS repeat_share, m.median_gap_interval, m.median_gap_customer,
@@ -456,8 +458,8 @@ def write_review_files(ctx: StageContext) -> None:
             JOIN core.dim_category AS d USING (category)
             LEFT JOIN core.category_types_gap_sensitivity AS g USING (category)
             LEFT JOIN core.category_type_metrics AS m USING (category)
-            ORDER BY t.category_type, m.shoppers DESC NULLS LAST
-        ) TO '{TYPOLOGY_PROPOSAL_PATH.as_posix()}' (HEADER)"""
+            ORDER BY t.category_type, m.shoppers DESC NULLS LAST, t.category""",
+        TYPOLOGY_PROPOSAL_PATH,
     )
 
 
