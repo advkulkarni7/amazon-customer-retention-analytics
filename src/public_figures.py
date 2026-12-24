@@ -35,7 +35,8 @@ EVALUATION_PATH = PROJECT_ROOT / "reports" / "model_and_forecast_evaluation.md"
 PUBLIC_DOCUMENTS = ["README.md", "docs/executive_memo.md", "docs/case_study.md", "docs/resume_bullets.md",
                     "docs/methodology.md",
                     "docs/recommendations.md", "docs/walkthrough_script.md"]
-MERGED, ORIGINAL, NA = "merged gift-card labels", "original labels", "not applicable"
+MERGED, ORIGINAL, NA = "merged gift-card labels", "original labels", "no category labels"
+PRESENCE = "label presence only (the same under both label versions)"
 A = "'analysis'"
 SNAP = "DATE '{snapshot}'"
 
@@ -91,11 +92,11 @@ FIGURES: list[Figure] = [
     Figure("missing_rate_first_year", "Records without a category, first year",
            "SELECT missing_category_rate FROM (SELECT YEAR(month_start) AS y, SUM(missing_category_records)::DOUBLE / "
            "SUM(records) AS missing_category_rate FROM mart.forecast_labelling WHERE records > 0 GROUP BY 1) ORDER BY y "
-           "LIMIT 1", "pct2", NA),
+           "LIMIT 1", "pct2", PRESENCE),
     Figure("missing_rate_last_year", "Records without a category, last (partial) year",
            "SELECT missing_category_rate FROM (SELECT YEAR(month_start) AS y, SUM(missing_category_records)::DOUBLE / "
            "SUM(records) AS missing_category_rate FROM mart.forecast_labelling WHERE records > 0 GROUP BY 1) ORDER BY y "
-           "DESC LIMIT 1", "pct2", NA),
+           "DESC LIMIT 1", "pct2", PRESENCE),
     Figure("spend_change_nominal", "January–October 2022 vs 2021 spending, nominal",
            "SELECT nominal_change_pct / 100 FROM mart.period_trends WHERE period_type = 'January-October' AND year = 2022",
            "signed_pct2", NA),

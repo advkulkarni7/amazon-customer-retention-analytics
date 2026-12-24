@@ -4,7 +4,7 @@ Status (2026-12-24, Phase 13): **the analysis uses the Kaggle mirror of doi:10.7
 
 **Harvard check, 2026-12-24.** The Dataverse API redirected the dataset request for doi:10.7910/DVN/YGLYDY to its support status page (`support.dataverse.harvard.edu/status`), which is how the service responds during an outage; the home page and the dataset page returned empty responses to automated requests, and the status page refused automated access. The check was made from this machine with no credentials. The owner can confirm in a browser; if the files can be downloaded, the steps below apply and the comparison runs before any public number is final.
 
-**Provisional analysis source (D-031).** Until the Harvard-vs-Kaggle comparison passes, the analysis runs on the Kaggle copy (`sources.analysis_source: kaggle` in `config.yaml`) and every result, report, export and public figure is labelled as based on it. When Harvard returns, its files are downloaded and compared row by row; if they differ, the affected phases are rerun and `docs/public_figures.csv` is regenerated (the public documents are checked against it automatically). Still open: the comparison, the dataset version label, the license and the `fields.csv` check of the survey mapping. The survey questions documented in the dataset paper and the study website stand in for `fields.csv`.
+**Provisional analysis source (D-031).** Until the Harvard-vs-Kaggle comparison passes, the analysis runs on the Kaggle copy (`sources.analysis_source: kaggle` in `config.yaml`) and every result, report, export and public figure is labelled as based on it. When Harvard returns, its files are downloaded and compared row by row; if they differ, the affected phases are rerun and `docs/public_figures.csv` is regenerated (the public documents are checked against it automatically). Still open: the comparison, the dataset version label, the license (pending, see below) and the `fields.csv` check of the survey mapping. The survey questions documented in the dataset paper and the study website stand in for `fields.csv`.
 
 ## Sources
 
@@ -38,6 +38,16 @@ Research describing the dataset: Berke et al. (2024), *Open e-commerce 1.0*, Sci
 Kaggle archive: `archive.zip`, 106,055,587 bytes, SHA-256 `8393fe8da024134148c42700a4910689e2b7c6c16760e0949419dea7042a9497`; Kaggle storage path `kaggle-data-sets/10502694/16383316/bundle/archive.zip` (dataset 10502694, version bundle 16383316).
 
 CPI spot checks against published values: October 2020 = 260.388, October 2021 = 276.589, October 2022 = 298.012 (October 2020 → October 2022 inflation 14.4%).
+
+## License
+
+**Pending (D-031).** Rule: the license comes from the dataset paper if it states one; otherwise it stays pending until the Harvard Dataverse page can be read. Checked on 2026-12-24:
+
+- **Dataset paper** (Berke et al., 2024, *Open e-commerce 1.0*, Scientific Data): not readable by automated requests (redirected to a login page), so whether it states a license is unknown.
+- **Companion paper** (arXiv 2404.13172, published in PACM HCI / CSCW): its text gives no license or terms of use for the dataset; its data availability section points to the dataset and the code repository without naming terms. The Creative Commons Attribution licence shown on its arXiv page applies to the paper itself, not to the data.
+- **Harvard Dataverse dataset page:** unavailable (see the Harvard check above).
+
+Next step: read the license from the Scientific Data article or the Dataverse page in a browser and record it here and in the README.
 
 ## Dataset version
 

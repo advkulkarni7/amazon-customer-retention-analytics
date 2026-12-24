@@ -18,6 +18,7 @@ Stage
 
 from __future__ import annotations
 
+import re
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -28,11 +29,12 @@ import pandas as pd
 
 from src.config import PROJECT_ROOT, resolve_path, source_label
 from src.context import StageContext, StageError
-from src.dashboard_specs import DIM, FIELDS, NEVER, NOAGG, SUM, Export, exports
+from src.dashboard_specs import CHARTS, DIM, FIELDS, NEVER, NOAGG, SUM, Export, exports
 
 PROVENANCE = ["analysis_source", "source_status", "provisional_note", "label_version"]
 STRUCTURE = ["row_type", "is_suppressed", "is_complementary"]
 FIELD_REFERENCE = PROJECT_ROOT / "docs" / "tableau_field_reference.md"
+BUILD_GUIDE = PROJECT_ROOT / "docs" / "tableau_build_guide.md"
 CROSSCHECK = PROJECT_ROOT / "excel" / "dashboard_crosscheck.xlsx"
 IDENTIFIER_COLUMNS = {"customer_id", "survey_responseid", "survey response id", "responseid"}
 
@@ -365,6 +367,30 @@ def export_checks(ctx: StageContext, results: list[dict], workbook: dict | None,
     checks.append(("data-quality groups carry a count and no figures (D-050)", not dq_bad,
                    "account composition" + (f"; figures found: {dq_bad}" if dq_bad else "")))
 
+    frames = {r["spec"].name: r["published"] for r in results}
+    chart_issues = chart_problems(frames)
+    uncovered = sorted(guide_exports() - {c.export for c in CHARTS}) if BUILD_GUIDE.is_file() else []
+    if ctx.is_real or not chart_issues:
+        checks.append(("every build-guide chart finds its fields, rows and published values",
+                       not chart_issues and not uncovered,
+                       f"{len(CHARTS)} charts over {len({c.export for c in CHARTS})} exports"
+                       + (f"; {len(chart_issues)} problems, first: {chart_issues[0]}" if chart_issues else "")
+                       + (f"; guide exports without chart requirements: {uncovered}" if uncovered else "")))
+    else:                                   # the synthetic fixtures are too small to fill most charts
+        checks.append(("build-guide charts on the synthetic fixtures (not required)", True,
+                       f"{len(CHARTS) - len({p.split(':')[0] for p in chart_issues})} of {len(CHARTS)} charts filled"))
+
+    duplicate_keys = []
+    for r in results:
+        spec, pub = r["spec"], r["published"]
+        if spec.keys:
+            groups = pub[pub["row_type"] == "group"]
+            dup = groups.duplicated(subset=spec.keys).sum()
+            if dup:
+                duplicate_keys.append(f"{spec.name} ({dup})")
+    checks.append(("export keys are unique", not duplicate_keys,
+                   f"{len(results)} exports" + (f"; duplicates: {', '.join(duplicate_keys)}" if duplicate_keys else "")))
+
     if workbook is not None:
         if not workbook["recalculated"]:
             checks.append(("Excel cross-check sheets agree with DuckDB", False, workbook["message"]))
@@ -523,3 +549,57 @@ def render_field_reference(ctx: StageContext, results: list[dict]) -> str:
     out.append("Every file also has `analysis_source`, `source_status`, `provisional_note`, `label_version`, "
                "`row_type`, `is_suppressed` and `is_complementary`.\n")
     return "\n".join(out) + "\n"
+
+
+# --------------------------------------------------------------------------
+# Build guide against exports (also used by tests/test_dashboard_exports.py)
+# --------------------------------------------------------------------------
+
+def _norm(value: Any) -> str | None:
+    """Cell values compared the same way whether they come from DuckDB or from the CSV files."""
+    if value is None or (not isinstance(value, str) and pd.isna(value)):
+        return None
+    if isinstance(value, (bool, np.bool_)) or (isinstance(value, str) and value in ("True", "False")):
+        return str(value).lower()
+    if isinstance(value, (pd.Timestamp, datetime)):
+        return value.strftime("%Y-%m-%d")
+    if hasattr(value, "isoformat") and not isinstance(value, str):
+        return value.isoformat()
+    try:
+        return repr(float(value))
+    except (TypeError, ValueError):
+        return str(value)
+
+
+def chart_problems(frames: dict[str, pd.DataFrame]) -> list[str]:
+    """Every chart in the build guide finds its fields, the rows its filters select, and published values in them."""
+    problems = []
+    for chart in CHARTS:
+        df = frames.get(chart.export)
+        label = f"Dashboard {chart.dashboard} – {chart.name} ({chart.export})"
+        if df is None:
+            problems.append(f"{label}: export missing")
+            continue
+        missing = [f for f in chart.fields + chart.measures if f not in df.columns]
+        missing += [c for c, _ in chart.rows if c not in df.columns]
+        if missing:
+            problems.append(f"{label}: fields missing {sorted(set(missing))}")
+            continue
+        base = df[df["row_type"] == chart.row_type]
+        subsets = [(None, base)] if not chart.rows else [
+            (f"{col} = {value}", base[base[col].map(_norm) == _norm(value)]) for col, values in chart.rows for value in values]
+        for where, sub in subsets:
+            if sub.empty:
+                problems.append(f"{label}: no {chart.row_type} rows" + (f" where {where}" if where else ""))
+                continue
+            for measure in chart.measures:
+                if sub[measure].notna().sum() == 0:
+                    problems.append(f"{label}: {measure} has no published value" + (f" where {where}" if where else ""))
+    return problems
+
+
+def guide_exports(path: Path = BUILD_GUIDE) -> set[str]:
+    """Export files named in the dashboard section of the build guide."""
+    text = path.read_text(encoding="utf-8")
+    section = text[text.index("## 6. Dashboards"):text.index("## 7.")]
+    return set(re.findall(r"`((?:d[1-6]|m)_[a-z0-9_]+)`", section))

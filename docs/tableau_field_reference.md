@@ -2,7 +2,7 @@
 
 > **Provisional: based on the Kaggle copy of doi:10.7910/DVN/YGLYDY. The comparison with the Harvard Dataverse original is pending (decision D-031).**
 >
-> Generated 2026-12-24 by `python run_pipeline.py` (stage `dashboard_exports`, run `d7f0e6b8b0a1`). Companion to [tableau_build_guide.md](tableau_build_guide.md). The same content is in `data/public_exports/_field_definitions.csv` and `_export_manifest.csv`.
+> Generated 2026-12-24 by `python run_pipeline.py` (stage `dashboard_exports`, run `5f3dc5cc91e6`). Companion to [tableau_build_guide.md](tableau_build_guide.md). The same content is in `data/public_exports/_field_definitions.csv` and `_export_manifest.csv`.
 
 Aggregation rules: **SUM** additive (safe to sum across the export's rows within one filter context); **NEVER SUM** distinct accounts or overlapping counts (use the `row_type = total` row, or show one row at a time); **DO NOT AGGREGATE** rates, ratios, indices, medians and interval bounds (show per row; set the default aggregation to Attribute or Minimum on a single row); **DIMENSION** keys and labels.
 
@@ -16,7 +16,7 @@ Set their default aggregation to **Attribute** (or Minimum) when you connect eac
 
 ### `d1_monthly_trend.csv`: Monthly activity and spending
 
-grain: month (total row: whole window); 59 rows; labels: not applicable (account level); group size: `active_accounts` (accounts); 1 total rows.
+grain: month (total row: whole window); 59 rows; labels: no category labels (account level); group size: `active_accounts` (accounts); 1 total rows.
 
 
 | Field | Aggregation | Meaning |
@@ -37,7 +37,7 @@ grain: month (total row: whole window); 59 rows; labels: not applicable (account
 
 ### `d1_period_trends.csv`: Calendar years and comparable January–October periods
 
-grain: period type × year (total row per period type); 12 rows; labels: not applicable (account level); group size: `active_accounts` (accounts); 2 total rows.
+grain: period type × year (total row per period type); 12 rows; labels: no category labels (account level); group size: `active_accounts` (accounts); 2 total rows.
 
 
 | Field | Aggregation | Meaning |
@@ -60,7 +60,7 @@ grain: period type × year (total row per period type); 12 rows; labels: not app
 
 ### `d1_spending_decomposition.csv`: January–October spending change in four factors
 
-grain: comparison × basis × variant × factor; 80 rows; labels: not applicable (account level).
+grain: comparison × basis × variant × factor; 80 rows; labels: no category labels (account level).
 
 
 | Field | Aggregation | Meaning |
@@ -96,7 +96,7 @@ grain: year × department (total row per year); 125 rows; labels: merged gift-ca
 
 ### `d1_concentration_curve.csv`: Cumulative share of spending by account decile
 
-grain: 12-month window × variant × account decile; 80 rows; labels: not applicable (account level).
+grain: 12-month window × variant × account decile; 80 rows; labels: no category labels (account level).
  Each decile is 10% of the window's active accounts (over 400 accounts).
 
 
@@ -155,6 +155,8 @@ grain: group × day since first purchase; 5,721 rows; labels: merged gift-card l
 | Field | Aggregation | Meaning |
 | --- | --- | --- |
 | `group_name` | DIMENSION | Category group (all panel categories, a category type, a department or a category) |
+| `department` | DIMENSION | Department of the category (approved mapping, D-038) |
+| `category_type` | DIMENSION | Frozen category type (holiday-seasonal, replenishable, infrequent, other) |
 | `day` | DIMENSION | Days since the first purchase in the category |
 | `at_risk` | NEVER SUM | Adoptions still at risk on the day |
 | `repeat_events` | NEVER SUM | Repeat purchases observed |
@@ -169,6 +171,8 @@ grain: group; 16 rows; labels: merged gift-card labels; group size: `adopters` (
 | Field | Aggregation | Meaning |
 | --- | --- | --- |
 | `group_name` | DIMENSION | Category group (all panel categories, a category type, a department or a category) |
+| `department` | DIMENSION | Department of the category (approved mapping, D-038) |
+| `category_type` | DIMENSION | Frozen category type (holiday-seasonal, replenishable, infrequent, other) |
 | `adopters` | NEVER SUM | Category adoptions |
 | `repeat_events` | NEVER SUM | Repeat purchases observed |
 | `censored` | NEVER SUM | Adoptions censored before a repeat |
@@ -197,7 +201,7 @@ grain: scope × category (total row: accounts with a repeat in any category); 1,
 
 ### `d2_customer_cohorts.csv`: Annual first-observed customer cohorts (supplementary)
 
-grain: first-observed year × month offset (total row: all participants); 286 rows; labels: not applicable (account level); group size: `cohort_size` (accounts); 57 rows withheld, 57 complementary; 1 total rows.
+grain: first-observed year × month offset (total row: all participants); 286 rows; labels: no category labels (account level); group size: `cohort_size` (accounts); 57 rows withheld, 57 complementary; 1 total rows.
  The 2018 cohort is left-censored: its members may have bought before 2018.
 
 
@@ -260,12 +264,14 @@ grain: snapshot; 7 rows; labels: merged gift-card labels; group size: `eligible_
 ### `d3_overdue_rules.csv`: Overdue rules 1–7 at their own volume and at the 90-day rule's volume
 
 grain: snapshot × rule; 66 rows; labels: merged gift-card labels; group size: `flagged` (relationships).
+ Each rule at its own volume. Rule 2 has one row per fixed threshold; Rule 6 has a 4+ purchase-day sensitivity row.
 
 
 | Field | Aggregation | Meaning |
 | --- | --- | --- |
 | `snapshot_date` | DIMENSION | Snapshot date (end of the history window) |
 | `rule_order` | DIMENSION | Overdue rule number (1 = fixed 90 days) |
+| `rule_sort` | DIMENSION | Display order within the rule (thresholds, sensitivity rows) |
 | `rule` | DIMENSION | Overdue rule |
 | `is_in_sample` | DIMENSION | True when the rule's thresholds were chosen on this snapshot (in-sample) |
 | `eligible` | NEVER SUM | Eligible accounts or relationships (see level) |
@@ -275,6 +281,19 @@ grain: snapshot × rule; 66 rows; labels: merged gift-card labels; group size: `
 | `precision` | DO NOT AGGREGATE | Share of flagged that did not return |
 | `recall` | DO NOT AGGREGATE | Share of non-returners flagged |
 | `prevalence` | DO NOT AGGREGATE | Non-returners ÷ eligible |
+
+### `d3_overdue_rules_matched.csv`: Ranking rules at the 90-day rule's volume (expected precision across ties)
+
+grain: snapshot × ranking rule; 30 rows; labels: merged gift-card labels; group size: `matched_volume` (relationships).
+ Every ranking rule flags the same number of relationships as the fixed 90-day rule, so precisions compare like for like. Rule 5 here is the official category-interval figure (D-045).
+
+
+| Field | Aggregation | Meaning |
+| --- | --- | --- |
+| `snapshot_date` | DIMENSION | Snapshot date (end of the history window) |
+| `rule_order` | DIMENSION | Overdue rule number (1 = fixed 90 days) |
+| `rule` | DIMENSION | Overdue rule |
+| `is_in_sample` | DIMENSION | True when the rule's thresholds were chosen on this snapshot (in-sample) |
 | `matched_volume` | NEVER SUM | Relationships flagged by the 90-day rule (the matched volume) |
 | `precision_at_90_day_volume` | DO NOT AGGREGATE | Expected precision at the 90-day rule's volume (ties shared) |
 
@@ -326,6 +345,7 @@ grain: category × month of year, pooled over 2018, 2019, 2020, 2021 (total row 
 | `category` | DIMENSION | Named category (merged gift-card labels unless stated) |
 | `department` | DIMENSION | Department of the category (approved mapping, D-038) |
 | `category_type` | DIMENSION | Frozen category type (holiday-seasonal, replenishable, infrequent, other) |
+| `panel_adjusted_index` | DO NOT AGGREGATE | Raw index ÷ panel index |
 | `month` | DIMENSION | Month number (1–12) |
 | `purchase_days` | SUM | Customer(-category) purchase-days: an account buying on a day counts once |
 | `shoppers` | NEVER SUM | Distinct accounts buying in the category (or group) in the period |
@@ -478,7 +498,7 @@ grain: category × month × method; 8,160 rows; labels: merged gift-card labels;
 
 ### `d5_rfm_segments.csv`: RFM segments (fixed real-dollar cut-offs, A5)
 
-grain: snapshot × segment (total row per snapshot); 28 rows; labels: not applicable (account level); group size: `accounts` (accounts); 4 total rows.
+grain: snapshot × segment (total row per snapshot); 28 rows; labels: no category labels (account level); group size: `accounts` (accounts); 4 total rows.
  Segment names describe recency; none implies churn (D-050).
 
 
@@ -497,7 +517,7 @@ grain: snapshot × segment (total row per snapshot); 28 rows; labels: not applic
 
 ### `d5_rfm_migration.csv`: RFM migration with a lapsed state
 
-grain: base snapshot × base segment × next segment (total row per base segment); 136 rows; labels: not applicable (account level); group size: `accounts` (accounts); 32 rows withheld, 6 complementary; 18 total rows.
+grain: base snapshot × base segment × next segment (total row per base segment); 136 rows; labels: no category labels (account level); group size: `accounts` (accounts); 32 rows withheld, 6 complementary; 18 total rows.
  Each base-segment row partitions that segment's accounts, so its total is a sum over disjoint cells.
 
 
@@ -514,7 +534,7 @@ grain: base snapshot × base segment × next segment (total row per base segment
 
 ### `d5_customer_value.csv`: Top-decile value persistence and declining high-value accounts
 
-grain: snapshot × value variant; 15 rows; labels: not applicable (account level); group size: `top_accounts` (accounts).
+grain: snapshot × value variant; 15 rows; labels: no category labels (account level); group size: `top_accounts` (accounts).
  Main figures: the 'original (real)' variant (D-050).
 
 
@@ -538,7 +558,7 @@ grain: snapshot × value variant; 15 rows; labels: not applicable (account level
 
 ### `d5_top_decile_sharing.csv`: Shared accounts in the latest top spending decile
 
-grain: one row; 1 rows; labels: not applicable (account level); group size: `top_accounts` (accounts).
+grain: one row; 1 rows; labels: no category labels (account level); group size: `top_accounts` (accounts).
  Sharing was asked after the period it describes (November 2022 – March 2023).
 
 
@@ -553,7 +573,7 @@ grain: one row; 1 rows; labels: not applicable (account level); group size: `top
 
 ### `d5_account_composition.csv`: Spending, purchase frequency and category diversity by survey group
 
-grain: dimension × group (total row per dimension); 45 rows; labels: not applicable (account level); group size: `participants` (accounts); 0 rows withheld, 2 complementary; 9 total rows.
+grain: dimension × group (total row per dimension); 45 rows; labels: no category labels (account level); group size: `participants` (accounts); 0 rows withheld, 2 complementary; 9 total rows.
  Latest 12 months. Data-quality groups (no survey response, state not matched) show a count only (D-050).
 
 
@@ -766,7 +786,7 @@ grain: depth × discount; 15 rows; labels: merged gift-card labels; group size: 
 
 ### `m_data_lineage.csv`: Audited raw records to analyzed records
 
-grain: measure; 14 rows; labels: not applicable.
+grain: measure; 14 rows; labels: no category labels.
  Public materials distinguish audited raw records from analyzed records.
 
 
@@ -779,7 +799,7 @@ grain: measure; 14 rows; labels: not applicable.
 
 ### `m_missing_categories.csv`: Records without a category by year
 
-grain: year; 5 rows; labels: not applicable.
+grain: year; 5 rows; labels: no category labels.
 
 
 | Field | Aggregation | Meaning |

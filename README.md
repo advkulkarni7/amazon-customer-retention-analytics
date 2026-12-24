@@ -10,6 +10,8 @@
 
 Berke, A., et al. (2024). *Open e-commerce 1.0, five years of crowdsourced U.S. Amazon purchase histories with user demographics.* Scientific Data. Dataset: Harvard Dataverse, doi:10.7910/DVN/YGLYDY.
 
+**License: pending (D-031).** The dataset's license will be recorded from the dataset paper or the Harvard Dataverse page. Neither could be read yet: the Scientific Data article redirects automated requests to a login page and Harvard Dataverse is unavailable. The companion paper (arXiv 2404.13172) states no license for the dataset; the Creative Commons licence on its arXiv page covers the paper, not the data.
+
 | | Records | Participants | Period |
 |---|---|---|---|
 | **Audited raw** (as published) | 1,850,717<!--fig:raw_records--> | 5,027<!--fig:raw_participants--> | 2018 to 2024 (exports ran until each participant took part) |
@@ -19,7 +21,7 @@ Participants volunteered their histories and had to hold an active account when 
 
 ## Findings
 
-Provisional (Kaggle copy); merged gift-card labels; October 2021 snapshot unless stated. The full write-up is in the [case study](docs/case_study.md) and the [executive memo](docs/executive_memo.md).
+Provisional (Kaggle copy); October 2021 snapshot unless stated. Category-based figures use merged gift-card labels; account-level figures such as spending and account sharing use no category labels. The full write-up is in the [case study](docs/case_study.md) and the [executive memo](docs/executive_memo.md).
 
 1. **A 90-day category rule fires almost everywhere.** It flags 98.1%<!--fig:h1_flagged_share--> of eligible accounts (4,713<!--fig:h1_flagged_accounts--> of 4,803<!--fig:h1_eligible_accounts-->), and 89.8%<!--fig:h1_active_elsewhere_share--> of those were buying in another category in the same 90 days, about the same as the 90.0%<!--fig:h1_active_overall_share--> of all eligible accounts active overall. A customer-level 90-day rule flags only 10.0%<!--fig:h1_customer_rule_share-->. Category inactivity mostly reflects purchase cycles, not disengagement.
 2. **Seasonality changes what "inactive" means.** Calendars sell at 4.7<!--fig:calendar_adjusted_index--> times their usual rate in November–December relative to the panel. Of 84<!--fig:calendar_next_holiday_returners--> calendar holiday buyers who bought again the next holiday, 76<!--fig:calendar_skipped_jan_oct--> bought nothing in the category in between: a 90-day rule would have labelled them lost for most of the year.

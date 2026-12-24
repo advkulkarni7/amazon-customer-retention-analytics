@@ -109,3 +109,46 @@ def test_no_export_query_returns_an_identifier_column(db):
         for sql in filter(None, (spec.sql, spec.totals_sql)):
             columns = [d[0].lower() for d in db.execute(sql).description]
             assert "customer_id" not in columns and all(c in FIELDS for c in columns), (spec.name, columns)
+
+
+EXPORT_DIR = load_config()["paths"]["public_exports_dir"]
+
+
+def _committed_exports():
+    from pathlib import Path
+    from src.config import PROJECT_ROOT
+    folder = PROJECT_ROOT / EXPORT_DIR
+    return {spec.name: pd.read_csv(folder / f"{spec.name}.csv") for spec in exports(load_config())
+            if (folder / f"{spec.name}.csv").is_file()}
+
+
+def test_every_build_guide_chart_finds_its_rows_and_fields():
+    """The committed exports carry every field, filter value and published row the build guide's charts use."""
+    from src.dashboard_exports import chart_problems
+    frames = _committed_exports()
+    assert len(frames) == len(exports(load_config()))
+    problems = chart_problems(frames)
+    assert problems == [], "\n".join(problems)
+
+
+def test_every_export_named_in_the_build_guide_has_chart_requirements():
+    from src.dashboard_exports import guide_exports
+    from src.dashboard_specs import CHARTS
+    named = guide_exports()
+    assert named and named <= {c.export for c in CHARTS}, sorted(named - {c.export for c in CHARTS})
+    assert {c.export for c in CHARTS} <= {s.name for s in exports(load_config())}
+
+
+def test_committed_export_keys_are_unique():
+    for spec in exports(load_config()):
+        df = _committed_exports()[spec.name]
+        if spec.keys:
+            assert not df[df["row_type"] == "group"].duplicated(subset=spec.keys).any(), spec.name
+
+
+def test_chart_check_catches_a_missing_level():
+    """The Dashboard 3 gap of Phase 12 (account-level rows missing) fails the chart check."""
+    from src.dashboard_exports import chart_problems
+    frames = _committed_exports()
+    frames["d3_inactivity_thresholds"] = frames["d3_inactivity_thresholds"].query("level != 'account'")
+    assert any("level = account" in p for p in chart_problems(frames))

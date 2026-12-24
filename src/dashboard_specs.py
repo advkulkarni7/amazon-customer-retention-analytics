@@ -79,7 +79,7 @@ def exports(cfg: dict) -> list[Export]:
                              SUM(spending) AS spending_nominal,
                              (SELECT SUM(spending_real) FROM mart.monthly_trends) AS spending_real
                       FROM core.fact_customer_day""",
-        label_version="not applicable (account level)",
+        label_version="no category labels (account level)",
         excel_sum_cols=["purchase_days", "spending_nominal", "spending_real"]))
     add(Export(
         "d1_period_trends", DASHBOARDS["1"], "Calendar years and comparable January–October periods",
@@ -98,14 +98,14 @@ def exports(cfg: dict) -> list[Export]:
                        SELECT 'January-October', COUNT(DISTINCT customer_id), COUNT(*), SUM(spending),
                               (SELECT SUM(spending_real) FROM mart.period_trends WHERE period_type = 'January-October')
                        FROM core.fact_customer_day WHERE MONTH(order_date) <= {last_month}""",
-        label_version="not applicable (account level)"))
+        label_version="no category labels (account level)"))
     add(Export(
         "d1_spending_decomposition", DASHBOARDS["1"], "January–October spending change in four factors",
         "comparison × basis × variant × factor",
         """SELECT comparison, base_year, compare_year, basis, variant, factor_order, factor, is_headline, value_base,
                   value_compare, change_pct, log_points, dollar_contribution
            FROM mart.spending_decomposition ORDER BY comparison, basis, variant, factor_order""",
-        ["comparison", "basis", "variant", "factor_order"], label_version="not applicable (account level)"))
+        ["comparison", "basis", "variant", "factor_order"], label_version="no category labels (account level)"))
     add(Export(
         "d1_department_contribution", DASHBOARDS["1"], "January–October spending by department",
         "year × department (total row per year)",
@@ -122,7 +122,7 @@ def exports(cfg: dict) -> list[Export]:
         "12-month window × variant × account decile",
         """SELECT window_end, variant, account_decile, cumulative_spending_share
            FROM mart.concentration_curve ORDER BY window_end, variant, account_decile""",
-        ["window_end", "variant", "account_decile"], label_version="not applicable (account level)",
+        ["window_end", "variant", "account_decile"], label_version="no category labels (account level)",
         note="Each decile is 10% of the window's active accounts (over 400 accounts)."))
 
     # ------------------------------------------------------------ 2 Retention
@@ -147,14 +147,18 @@ def exports(cfg: dict) -> list[Export]:
     add(Export(
         "d2_kaplan_meier", DASHBOARDS["2"], "Kaplan–Meier probability of a second purchase in the category",
         "group × day since first purchase",
-        f"""SELECT group_name, day, at_risk, repeat_events, survival, 1 - survival AS repeat_probability
-            FROM mart.kaplan_meier_curve WHERE label_version = {A} ORDER BY group_name, day""",
+        f"""SELECT k.group_name, dc.department, dc.category_type, k.day, k.at_risk, k.repeat_events, k.survival,
+                   1 - k.survival AS repeat_probability
+            FROM mart.kaplan_meier_curve AS k LEFT JOIN core.dim_category AS dc ON dc.category = k.group_name
+            WHERE k.label_version = {A} ORDER BY k.group_name, k.day""",
         ["group_name", "day"], "at_risk", size_unit="relationships",
         keep_complementary_rates=False, note="Points with fewer than 30 relationships at risk are withheld."))
     add(Export(
         "d2_time_to_second_purchase", DASHBOARDS["2"], "Median days to a second purchase (Kaplan–Meier)", "group",
-        f"""SELECT group_name, adopters, repeat_events, censored, km_median_days
-            FROM mart.time_to_second_purchase WHERE label_version = {A} ORDER BY group_name""",
+        f"""SELECT t.group_name, dc.department, dc.category_type, t.adopters, t.repeat_events, t.censored,
+                   t.km_median_days
+            FROM mart.time_to_second_purchase AS t LEFT JOIN core.dim_category AS dc ON dc.category = t.group_name
+            WHERE t.label_version = {A} ORDER BY t.group_name""",
         ["group_name"], "adopters", size_unit="relationships"))
     add(Export(
         "d2_purchase_cycles", DASHBOARDS["2"], "Purchase-cycle distributions (gaps between purchase-days)",
@@ -177,7 +181,7 @@ def exports(cfg: dict) -> list[Export]:
         ["cohort_year", "month_offset"], "cohort_size",
         totals_sql="SELECT COUNT(*) AS cohort_size FROM core.dim_customer WHERE has_valid_purchase",
         additive_cols=["cohort_size", "observable_members", "active_members"], partition_by=["month_offset"],
-        label_version="not applicable (account level)",
+        label_version="no category labels (account level)",
         note="The 2018 cohort is left-censored: its members may have bought before 2018."))
 
     # ------------------------------------------------------------ 3 Churn
@@ -207,14 +211,21 @@ def exports(cfg: dict) -> list[Export]:
     add(Export(
         "d3_overdue_rules", DASHBOARDS["3"], "Overdue rules 1–7 at their own volume and at the 90-day rule's volume",
         "snapshot × rule",
-        f"""SELECT o.snapshot_date, o.rule_order, o.rule, o.is_in_sample, o.eligible, o.nonreturners, o.flagged,
-                   o.flagged_nonreturned, o.precision, o.recall, o.prevalence, m.volume AS matched_volume,
-                   m.expected_precision AS precision_at_90_day_volume
-            FROM mart.overdue_rules AS o
-            LEFT JOIN mart.overdue_rules_matched_volume AS m
-                   ON m.snapshot_date = o.snapshot_date AND m.label_version = o.label_version AND m.rule_order = o.rule_order
-            WHERE o.label_version = {A} ORDER BY o.snapshot_date, o.rule_order""",
-        ["snapshot_date", "rule_order"], "flagged", size_unit="relationships"))
+        f"""SELECT snapshot_date, rule_order, rule_sort, rule, is_in_sample, eligible, nonreturners, flagged,
+                   flagged_nonreturned, precision, recall, prevalence
+            FROM mart.overdue_rules WHERE label_version = {A} ORDER BY snapshot_date, rule_order, rule_sort""",
+        ["snapshot_date", "rule_order", "rule"], "flagged", size_unit="relationships",
+        note="Each rule at its own volume. Rule 2 has one row per fixed threshold; Rule 6 has a 4+ purchase-day "
+             "sensitivity row."))
+    add(Export(
+        "d3_overdue_rules_matched", DASHBOARDS["3"], "Ranking rules at the 90-day rule's volume (expected precision "
+        "across ties)", "snapshot × ranking rule",
+        f"""SELECT snapshot_date, rule_order, rule, is_in_sample, volume AS matched_volume,
+                   expected_precision AS precision_at_90_day_volume
+            FROM mart.overdue_rules_matched_volume WHERE label_version = {A} ORDER BY snapshot_date, rule_order""",
+        ["snapshot_date", "rule_order"], "matched_volume", size_unit="relationships",
+        note="Every ranking rule flags the same number of relationships as the fixed 90-day rule, so precisions compare "
+             "like for like. Rule 5 here is the official category-interval figure (D-045)."))
     add(Export(
         "d3_same_product_returns", DASHBOARDS["3"], "What returning shoppers rebuy", "snapshot",
         f"""SELECT snapshot_date, returners, returners_complete_ids, exact_first_return, exact_any, identical_only,
@@ -252,11 +263,13 @@ def exports(cfg: dict) -> list[Export]:
                       FROM d GROUP BY 1, 2),
             rates AS (SELECT c.*, c.purchase_days::DOUBLE / days.calendar_days AS purchase_days_per_day
                       FROM cells AS c JOIN days USING (month))
-            SELECT r.category, dc.department, dc.category_type, r.month, r.purchase_days, r.shoppers,
-                   r.purchase_days_per_day,
+            SELECT r.category, dc.department, dc.category_type, hi.panel_adjusted_index, r.month, r.purchase_days,
+                   r.shoppers, r.purchase_days_per_day,
                    r.purchase_days_per_day / (SUM(r.purchase_days) OVER (PARTITION BY r.category)
                        / (SELECT SUM(calendar_days) FROM days)) AS monthly_index
-            FROM rates AS r {DIMS.format(alias='r')} ORDER BY r.category, r.month""",
+            FROM rates AS r {DIMS.format(alias='r')}
+            LEFT JOIN mart.holiday_indices AS hi ON hi.label_version = {A} AND hi.category = r.category
+            ORDER BY r.category, r.month""",
         ["category", "month"], "shoppers",
         totals_sql=f"""SELECT MONTH(d.order_date) AS month, COUNT(*) AS purchase_days,
                               COUNT(DISTINCT d.customer_id) AS shoppers
@@ -362,7 +375,7 @@ def exports(cfg: dict) -> list[Export]:
         ["snapshot_date", "segment_order"], "accounts",
         totals_sql="SELECT snapshot_date, COUNT(DISTINCT customer_id) AS accounts FROM snap.rfm_scores GROUP BY 1",
         additive_cols=["accounts", "share_of_accounts", "share_of_real_spending"], partition_by=["snapshot_date"],
-        label_version="not applicable (account level)", excel_sum_cols=["accounts"],
+        label_version="no category labels (account level)", excel_sum_cols=["accounts"],
         note="Segment names describe recency; none implies churn (D-050)."))
     add(Export(
         "d5_rfm_migration", DASHBOARDS["5"], "RFM migration with a lapsed state",
@@ -374,7 +387,7 @@ def exports(cfg: dict) -> list[Export]:
         totals_sql="""SELECT base_snapshot, next_snapshot, base_segment_order, base_segment, SUM(accounts) AS accounts
                       FROM mart.rfm_migration GROUP BY 1, 2, 3, 4""",
         additive_cols=["accounts", "row_share"], partition_by=["base_snapshot", "base_segment_order"],
-        label_version="not applicable (account level)", excel_sum_cols=["accounts"],
+        label_version="no category labels (account level)", excel_sum_cols=["accounts"],
         note="Each base-segment row partitions that segment's accounts, so its total is a sum over disjoint cells."))
     add(Export(
         "d5_customer_value", DASHBOARDS["5"], "Top-decile value persistence and declining high-value accounts",
@@ -383,13 +396,13 @@ def exports(cfg: dict) -> list[Export]:
                   top_share_of_base_spending, top_share_of_next_year_spending, persistence, top_shared, top_shared_share,
                   shared_share_of_top_next_year_spending, top_declining, top_declining_share
            FROM mart.customer_value ORDER BY snapshot_date, variant_order""",
-        ["snapshot_date", "variant_order"], "top_accounts", label_version="not applicable (account level)",
+        ["snapshot_date", "variant_order"], "top_accounts", label_version="no category labels (account level)",
         note="Main figures: the 'original (real)' variant (D-050)."))
     add(Export(
         "d5_top_decile_sharing", DASHBOARDS["5"], "Shared accounts in the latest top spending decile", "one row",
         """SELECT participants, top_accounts, top_shared, top_shared_share, base_shared_share, over_representation
            FROM mart.top_decile_sharing""",
-        [], "top_accounts", label_version="not applicable (account level)",
+        [], "top_accounts", label_version="no category labels (account level)",
         note="Sharing was asked after the period it describes (November 2022 – March 2023)."))
     add(Export(
         "d5_account_composition", DASHBOARDS["5"], "Spending, purchase frequency and category diversity by survey group",
@@ -403,7 +416,7 @@ def exports(cfg: dict) -> list[Export]:
                       FROM core.dim_customer AS c CROSS JOIN (SELECT DISTINCT dimension FROM mart.account_composition) AS d
                       WHERE c.has_valid_purchase GROUP BY 1""",
         additive_cols=["participants", "active_participants"], partition_by=["dimension"],
-        dq_col="is_data_quality_group", label_version="not applicable (account level)",
+        dq_col="is_data_quality_group", label_version="no category labels (account level)",
         excel_sum_cols=["participants"],
         note="Latest 12 months. Data-quality groups (no survey response, state not matched) show a count only (D-050)."))
 
@@ -515,14 +528,14 @@ def exports(cfg: dict) -> list[Export]:
            UNION ALL SELECT 13, 'analyzed', 'customer purchase-days', customer_purchase_days FROM s
            UNION ALL SELECT 14, 'sensitivity', 'records after removing repeated rows', dedup_records FROM s
            ORDER BY step""",
-        ["step"], label_version="not applicable",
+        ["step"], label_version="no category labels",
         note="Public materials distinguish audited raw records from analyzed records."))
     add(Export(
         "m_missing_categories", DASHBOARDS["M"], "Records without a category by year", "year",
         """SELECT YEAR(month_start) AS year, SUM(records) AS records, SUM(missing_category_records) AS missing_category_records,
                   SUM(missing_category_records)::DOUBLE / SUM(records) AS missing_category_rate
            FROM mart.forecast_labelling WHERE records > 0 GROUP BY 1 ORDER BY 1""",
-        ["year"], label_version="not applicable", excel_sum_cols=["records", "missing_category_records"]))
+        ["year"], label_version="no category labels", excel_sum_cols=["records", "missing_category_records"]))
     return out
 
 
@@ -564,6 +577,7 @@ FIELDS: dict[str, tuple[str, str]] = {
     "horizon_days": ("Days after the first purchase", DIM), "day": ("Days since the first purchase in the category", DIM),
     "level": ("account or relationship (account × category)", DIM), "threshold_days": ("Inactivity threshold (days)", DIM),
     "rule_order": ("Overdue rule number (1 = fixed 90 days)", DIM), "rule": ("Overdue rule", DIM),
+    "rule_sort": ("Display order within the rule (thresholds, sensitivity rows)", DIM),
     "is_in_sample": ("True when the rule's thresholds were chosen on this snapshot (in-sample)", DIM),
     "series_kind": ("category type or single category", DIM), "series": ("Curve name", DIM),
     "recency_bucket_start": ("Start of the 30-day band of days since the last purchase", DIM),
@@ -738,3 +752,169 @@ FIELDS: dict[str, tuple[str, str]] = {
         "discount_share_of_unit_contribution": "Redeemed discount ÷ contribution per purchase",
     }.items()},
 }
+
+
+# --------------------------------------------------------------------------
+# What each chart in docs/tableau_build_guide.md needs from its export
+# --------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Chart:
+    """A build-guide chart: the fields it uses must exist; for each filter column, every listed value must have rows
+    of `row_type`; among those rows each measure must have at least one published (non-blank) value."""
+    dashboard: str
+    name: str
+    export: str
+    fields: tuple[str, ...]
+    rows: tuple[tuple[str, tuple], ...] = ()
+    measures: tuple[str, ...] = ()
+    row_type: str = "group"
+
+
+OCTOBERS = ("2019-10-31", "2020-10-31", "2021-10-31")
+TYPES = ("holiday-seasonal", "replenishable", "infrequent", "other")
+METHOD_NAMES = ("previous month", "previous-year month", "3-month moving average",
+                "blend (previous-year month and moving average)")
+
+CHARTS: list[Chart] = [
+    # 1 Executive Overview
+    Chart("1", "KPI tiles: raw and analyzed counts", "m_data_lineage", ("stage", "measure", "value"),
+          (("stage", ("audited raw", "analyzed")),), ("value",)),
+    Chart("1", "KPI tiles: spending totals", "d1_period_trends", ("period_type", "spending_nominal", "spending_real"),
+          (("period_type", ("calendar year", "January-October")),), ("spending_nominal", "spending_real"), "total"),
+    Chart("1", "KPI tiles: January–October change", "d1_period_trends",
+          ("period_type", "year", "nominal_change_pct", "real_change_pct"),
+          (("year", (2022,)),), ("nominal_change_pct", "real_change_pct")),
+    Chart("1", "KPI tiles: Headline 1", "d3_active_elsewhere",
+          ("snapshot_date", "flagged_account_share", "active_elsewhere_share_of_flagged", "active_overall_share"),
+          (("snapshot_date", ("2021-10-31",)),), ("flagged_account_share",)),
+    Chart("1", "Monthly trend", "d1_monthly_trend", ("month_start", "spending_nominal", "spending_real", "active_accounts"),
+          (), ("spending_nominal", "spending_real", "active_accounts")),
+    Chart("1", "Decomposition", "d1_spending_decomposition", ("factor", "dollar_contribution", "basis", "is_headline"),
+          (("is_headline", (True,)), ("basis", ("nominal", "real"))), ("dollar_contribution",)),
+    Chart("1", "Department contribution", "d1_department_contribution",
+          ("year", "department", "spending", "change_pct", "shoppers"), (("year", (2021, 2022)),), ("spending",)),
+    Chart("1", "Department contribution: year totals", "d1_department_contribution", ("year", "shoppers"),
+          (("year", (2021, 2022)),), ("shoppers",), "total"),
+    Chart("1", "Concentration curve", "d1_concentration_curve", ("variant", "account_decile", "cumulative_spending_share"),
+          (("variant", ("original (real)",)),), ("cumulative_spending_share",)),
+    # 2 Retention and purchase cycles
+    Chart("2", "Retention heatmap", "d2_cohort_heatmap",
+          ("group_name", "cohort_year", "month_offset", "retention_rate", "is_unobservable"),
+          (("group_name", ("all panel categories",) + tuple(f"type: {t}" for t in TYPES)),), ("retention_rate",)),
+    Chart("2", "Repeat-rate curves", "d2_repeat_rates",
+          ("scope", "group_name", "horizon_days", "repeat_rate", "department", "category_type"),
+          (("scope", ("category type", "category")),), ("repeat_rate",)),
+    Chart("2", "Repeat-rate curves: type and department filters", "d2_repeat_rates", ("category_type", "department"),
+          (("category_type", TYPES),), ("repeat_rate",)),
+    Chart("2", "Kaplan–Meier curves", "d2_kaplan_meier",
+          ("group_name", "day", "repeat_probability", "category_type", "department"),
+          (("group_name", ("all panel categories", "CALENDAR", "PET_FOOD")),), ("repeat_probability",)),
+    Chart("2", "Kaplan–Meier curves: type filter", "d2_kaplan_meier", ("category_type",),
+          (("category_type", TYPES),), ("repeat_probability",)),
+    Chart("2", "Kaplan–Meier median labels", "d2_time_to_second_purchase",
+          ("group_name", "km_median_days", "category_type", "department"),
+          (("group_name", ("all panel categories",)),), ("km_median_days",)),
+    Chart("2", "Purchase-cycle distributions", "d2_purchase_cycles",
+          ("scope", "category", "category_type", "department", "repeat_customers", "interval_p25", "interval_median",
+           "interval_p75"), (("scope", ("category",)), ("category_type", TYPES)), ("interval_median",)),
+    Chart("2", "Customer cohorts", "d2_customer_cohorts", ("cohort_year", "month_offset", "retention_rate",
+                                                         "is_left_censored"),
+          (("cohort_year", (2018, 2019, 2020, 2021)),), ("retention_rate",)),
+    # 3 Churn and inactivity
+    Chart("3", "Headline 1 band", "d3_active_elsewhere",
+          ("snapshot_date", "flagged_account_share", "active_elsewhere_share_of_flagged", "active_overall_share",
+           "accounts_with_inactive_category", "eligible_accounts", "accounts_inactive_category_active_elsewhere",
+           "accounts_active_recently"), (("snapshot_date", OCTOBERS),), ("flagged_account_share", "eligible_accounts")),
+    Chart("3", "Threshold views", "d3_inactivity_thresholds",
+          ("level", "snapshot_date", "threshold_days", "precision", "recall", "prevalence"),
+          (("level", ("account", "relationship")), ("snapshot_date", OCTOBERS), ("threshold_days", (30, 90, 270))),
+          ("precision", "recall", "prevalence")),
+    Chart("3", "Overdue rules at their own volume", "d3_overdue_rules",
+          ("snapshot_date", "rule_order", "rule", "precision", "is_in_sample"),
+          (("snapshot_date", OCTOBERS), ("rule_order", (1, 2, 3, 4, 6, 7))), ("precision",)),
+    Chart("3", "Overdue rules at the 90-day volume", "d3_overdue_rules_matched",
+          ("snapshot_date", "rule", "precision_at_90_day_volume"),
+          (("snapshot_date", OCTOBERS), ("rule_order", (1, 4, 5, 6, 7))), ("precision_at_90_day_volume",)),
+    Chart("3", "What returners rebuy", "d3_same_product_returns",
+          ("snapshot_date", "identical_only", "mixed", "different_only", "returners_complete_ids"),
+          (("snapshot_date", OCTOBERS),), ("identical_only", "different_only")),
+    Chart("3", "Return curves by type", "d4_return_curves",
+          ("series_kind", "series", "snapshot", "recency_bucket_start", "return_rate"),
+          (("series_kind", ("category type",)), ("series", TYPES), ("snapshot", OCTOBERS)), ("return_rate",)),
+    # 4 Seasonality and demand planning
+    Chart("4", "Seasonal heatmap", "d4_category_month_of_year",
+          ("category", "month", "monthly_index", "panel_adjusted_index", "category_type", "department"),
+          (("month", tuple(range(1, 13))), ("category_type", TYPES)), ("monthly_index", "panel_adjusted_index")),
+    Chart("4", "Seasonal heatmap: calendar months", "d4_category_month",
+          ("category", "year", "month", "purchase_days", "shoppers", "category_type", "department"),
+          (("year", (2018, 2019, 2020, 2021, 2022)),), ("purchase_days",)),
+    Chart("4", "Cycle vs seasonality scatter", "d4_category_profile",
+          ("category", "interval_median", "panel_adjusted_index", "category_type", "category_shoppers"),
+          (("category_type", TYPES),), ("interval_median", "panel_adjusted_index")),
+    Chart("4", "Signature curves: types (pooled)", "d4_return_curves", ("series_kind", "series", "snapshot", "return_rate"),
+          (("series", TYPES), ("snapshot", ("pooled",))), ("return_rate",)),
+    Chart("4", "Signature curves: calendars and ornaments", "d4_return_curves",
+          ("series_kind", "series", "snapshot", "return_rate"),
+          (("series", ("CALENDAR", "HANGING_ORNAMENT")), ("snapshot", ("pooled",))), ("return_rate",)),
+    Chart("4", "Holiday cohorts", "d4_holiday_cohorts", ("category", "cohort", "next_holiday_rate", "jan_oct_rate"),
+          (("cohort", ("2018", "2019", "2020", "pooled")),), ("next_holiday_rate",)),
+    Chart("4", "Holiday cohorts: totals", "d4_holiday_cohorts", ("cohort", "eligible"),
+          (("cohort", ("2018", "2019", "2020", "pooled")),), ("eligible",), "total"),
+    Chart("4", "Forecast comparison lines", "d4_forecast_monthly", ("month_start", "method", "actual_total", "forecast_total"),
+          (("method", METHOD_NAMES),), ("actual_total", "forecast_total")),
+    Chart("4", "Forecast accuracy table", "d4_forecast_accuracy", ("scope", "period", "method", "wape", "mae", "bias"),
+          (("period", ("2020", "2021", "January–October 2022")), ("method", METHOD_NAMES)), ("wape", "mae", "bias")),
+    Chart("4", "Forecast method per type", "d4_forecast_type_choice",
+          ("scope", "chosen_method", "evaluation_wape", "evaluation_wape_blend", "evaluation_best_method"),
+          (("scope", ("all panel categories",)),), ("evaluation_wape", "evaluation_wape_blend")),
+    Chart("4", "Forecasts by category", "d4_forecast_category", ("category", "month_start", "method", "actual", "forecast",
+                                                                "category_type", "department"),
+          (("method", METHOD_NAMES),), ("actual", "forecast")),
+    # 5 Segmentation and value
+    Chart("5", "RFM mix", "d5_rfm_segments", ("snapshot_date", "segment", "share_of_accounts"),
+          (("snapshot_date", OCTOBERS),), ("share_of_accounts",)),
+    Chart("5", "RFM migration", "d5_rfm_migration", ("base_snapshot", "base_segment", "next_segment", "row_share", "accounts"),
+          (("next_segment", ("Lapsed (no purchase in the last 12 months)",)),), ("row_share",)),
+    Chart("5", "Value persistence and declining accounts", "d5_customer_value",
+          ("snapshot_date", "variant", "top_share_of_base_spending", "top_share_of_next_year_spending", "persistence",
+           "top_declining_share"), (("variant", ("original (real)",)),),
+          ("top_share_of_base_spending", "persistence", "top_declining_share")),
+    Chart("5", "Account sharing in the top decile", "d5_top_decile_sharing",
+          ("top_shared_share", "base_shared_share", "over_representation"), (), ("top_shared_share",)),
+    Chart("5", "Survey groups", "d5_account_composition",
+          ("dimension", "group_value", "median_spending", "median_purchase_days", "median_categories",
+           "is_data_quality_group"), (("dimension", ("age group", "income bracket", "education")),),
+          ("median_spending", "median_purchase_days", "median_categories")),
+    # 6 Targeting and economics
+    Chart("6", "Break-even band", "d6_break_even", ("depth", "discount", "break_even_lift", "is_unreachable"),
+          (("discount", (0, 2, 5)),), ("break_even_lift",)),
+    Chart("6", "Targeting precision", "d6_targeting_policy",
+          ("set_order", "category_set", "approach", "volume_label", "precision", "ci_low", "ci_high", "baseline",
+           "baseline_ci_low", "baseline_ci_high"),
+          (("set_order", (1, 2, 3, 4)), ("volume_label", ("500 accounts", "top 10% of accounts"))),
+          ("precision", "ci_low", "baseline", "baseline_ci_low")),
+    Chart("6", "Model comparison", "d6_model_comparison", ("objective", "stage", "model", "auc", "auc_ci_low", "auc_ci_high"),
+          (("stage", ("benchmark",)), ("objective", ("annual", "holiday"))), ("auc", "auc_ci_low")),
+    Chart("6", "Lift by decile", "d6_lift_by_decile", ("objective", "model", "version", "decile", "observed_rate",
+                                                      "mean_predicted"),
+          (("version", ("refit, uncalibrated", "refit, 2020 map transferred")),), ("observed_rate", "mean_predicted")),
+    Chart("6", "Category-type mix", "d6_category_mix", ("category_set", "approach", "volume_label", "category_type", "share"),
+          (("volume_label", ("500 accounts",)),), ("share",)),
+    Chart("6", "Sharing audit", "d6_sharing_audit", ("objective", "account_group", "model", "auc"),
+          (("account_group", ("shared", "individual")),), ("auc",)),
+    Chart("6", "Simulator: observed control rates", "d6_control_rates",
+          ("depth", "control_rate", "ci_low", "ci_high", "purchases", "accounts"),
+          (("depth", (0.05, 0.10, 0.20, 0.50, 1.00)),), ("control_rate", "ci_low", "purchases")),
+    Chart("6", "Simulator: parameter defaults", "d6_simulator_parameters", ("kind", "name", "value"),
+          (("name", ("contact cost per account", "contribution margin", "coupon redemption rate",
+                     "purchase value: mean spending per category purchase-day")),), ("value",)),
+    Chart("6", "Simulator: validation row", "d6_profit_sensitivity",
+          ("discount", "depth", "assumed_effect", "net_contribution_per_1000_accounts"),
+          (("discount", (2,)), ("depth", (0.10,)), ("assumed_effect", (0.02,))), ("net_contribution_per_1000_accounts",)),
+    # Methodology and data quality
+    Chart("M", "Lineage", "m_data_lineage", ("step", "stage", "measure", "value"),
+          (("stage", ("audited raw", "excluded", "analyzed")),), ("value",)),
+    Chart("M", "Missing categories", "m_missing_categories", ("year", "missing_category_rate"),
+          (("year", (2018, 2019, 2020, 2021, 2022)),), ("missing_category_rate",)),
+]
