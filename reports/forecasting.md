@@ -2,7 +2,7 @@
 
 > **Provisional: based on the Kaggle copy of doi:10.7910/DVN/YGLYDY. The comparison with the Harvard Dataverse original is pending (decision D-031).**
 >
-> Run `fbf5a26b53f5`, generated 2026-12-24 by `python run_pipeline.py` (stage `forecasting`). Aggregates only. Every table states its category-label version (D-046): merged gift-card labels for the main figures, original labels as the basis of the reproduction checks.
+> Run `161b682e40d1`, generated 2026-12-24 by `python run_pipeline.py` (stage `forecasting`). Aggregates only. Every table states its category-label version (D-046): merged gift-card labels for the main figures, original labels as the basis of the reproduction checks.
 
 ## 1. Design and cautions
 
@@ -108,7 +108,17 @@ As a sensitivity, every month a forecast uses is rescaled to the forecast month'
 | Blend | -18.76% → -17.90% | -6.85% → -5.53% | 0.54% → 1.94% |
 
 Blend: 2020: -18.76% as measured, -17.90% adjusted (+0.86 points); 2021: -6.85% as measured, -5.53% adjusted (+1.32 points); January–October 2022: 0.54% as measured, 1.94% adjusted (+1.40 points).
-After the adjustment the blend still under-forecasts in 2020, 2021 (most in 2020, -17.90%): that remainder is growth in this sample's purchasing, not labelling. It includes participants whose first observed purchase came after 2018, so it is not growth per customer either.
+After the adjustment the blend still under-forecasts in 2020, 2021 (most in 2020, -17.90%).
+
+**What the remaining under-forecast reflects.** The data support two reasons, and neither is market demand. First, the surge in purchasing in 2020–21: panel purchase-days rose +46.9% in 2020 and +15.0% in 2021, against +20.9% in 2019 (merged gift-card labels; full years). Second, the panel's structure: accounts join over time but few leave. 734 participants were first observed after 2018, while only 194 of 5,015 (3.9%) made no purchase in 2022, because every participant still held an active account when the data were collected. Forecasts built from earlier months therefore under-forecast partly by design. **This describes the panel, not market demand.**
+
+| Year | Accounts active | Panel purchase-days |
+| --- | ---: | ---: |
+| 2018 | 4,281 | 134,143 |
+| 2019 | 4,520 | 162,117 |
+| 2020 | 4,723 | 238,140 |
+| 2021 | 4,862 | 273,747 |
+| 2022 (January–October) | 4,821 | 224,187 |
 
 ## 6. Monthly errors (merged gift-card labels)
 
@@ -168,6 +178,16 @@ Full detail by method: `data/processed/phase10/forecast_monthly.csv` (local).
 | other (178) | 2021 | 20.8% | 23.0% | 19.6% | 17.0% | -7.7% |
 | other (178) | January–October 2022 | 19.3% | 17.6% | 19.2% | 15.4% | 0.4% |
 
+**A method per type, chosen on 2021 and judged on January–October 2022** (owner, Phase 10 approval; D-054). Each type's method is the one with the lowest WAPE in 2021; the January–October 2022 column is then an honest test. The last column, the best method within January–October 2022 itself, is picked on the test period and is description only.
+
+| Scope | Method chosen on 2021 (WAPE then) | January–October 2022: WAPE (bias) | January–October 2022: blend WAPE (bias) | Best within January–October 2022 (description only) |
+| --- | --- | --- | --- | --- |
+| **all panel categories** | each type's chosen method (16.03%) | 14.40% (0.16%) | 15.17% (0.54%) | Blend (15.17%) |
+| holiday-seasonal | Previous-year month (22.15%) | 19.85% (-0.12%) | 26.56% (10.15%) | Previous-year month (19.85%) |
+| replenishable | 3-month moving average (9.14%) | 8.20% (-0.88%) | 8.83% (-2.88%) | 3-month moving average (8.20%) |
+| infrequent | Blend (22.06%) | 21.62% (2.34%) | 21.62% (2.34%) | Blend (21.62%) |
+| other | Blend (17.04%) | 15.44% (0.37%) | 15.44% (0.37%) | Blend (15.44%) |
+
 ## 8. Most accurate method per category (merged gift-card labels)
 
 Number of categories for which each method has the lowest WAPE within the period (ties go to the simpler method).
@@ -188,7 +208,7 @@ Number of categories for which each method has the lowest WAPE within the period
 - **November–December 2020:** lowest WAPE previous month (20.60%); moving-average bias -18.81%, previous-year-month bias -25.42%.
 - **November–December 2021:** lowest WAPE previous-year month (15.38%); moving-average bias -18.18%, previous-year-month bias -4.49%: the moving average lags the holiday rise.
 - **Hypothesis that did not hold:** the previous-year month is the best forecast for the holiday months. It is not in November–December 2020 (it is in November–December 2021).
-- **By category type, January–October 2022:** lowest WAPE holiday-seasonal previous-year month (19.8%); replenishable 3-month moving average (8.2%); infrequent blend (21.6%); other blend (15.4%). No single baseline is best for every type.
+- **A method per category type**, chosen on 2021 (holiday-seasonal previous-year month; replenishable 3-month moving average; infrequent blend; other blend), reaches 14.40% WAPE in January–October 2022 against 15.17% for the blend everywhere (-0.76 points): it beats the blend on a period it was not chosen on. The best method within January–October 2022 for each type is picked on the test period itself and is description only.
 - **Promotion months:** blend bias October 2020 (Prime Day) -21.9%; June 2021 (Prime Day) -10.0%; July 2022 (Prime Day) -17.2%; October 2022 (Prime Early Access Sale) -4.6%. Promotions are not modelled by any baseline.
 
 ## 10. Phase 10 checks

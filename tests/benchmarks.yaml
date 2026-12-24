@@ -220,3 +220,21 @@ forecast_cross_checks:
     "2020": {previous_month: 21.19, previous_year_month: 35.52, moving_average: 22.14, blend: 24.95}
     "2021": {previous_month: 20.28, previous_year_month: 22.19, moving_average: 19.45, blend: 16.66}
     "2022_jan_oct": {previous_month: 18.98, previous_year_month: 17.48, moving_average: 18.72, blend: 15.55}
+
+# Phase 11 cross-checks supplied by the owner (with the Phase 10 approval). Worked
+# example: 4,000 accounts, $0.05 contact cost, $40 purchase value, 30% margin, $5
+# coupon, 10% control vs 12% treatment purchase rate, full redemption. Sample size:
+# 10% vs 12%, 80% power, two-sided 5%; three equal arms.
+campaign_economics_cross_checks:
+  worked_example:
+    control_purchases: 400
+    treatment_purchases: 480
+    incremental_purchases: 80
+    incremental_spending: 3200.00
+    contribution_before_costs: 960.00
+    coupon_cost: 2400.00
+    contact_cost_total: 200.00
+    net_contribution: -1640.00
+  break_even_treatment_rate_pct: 17.86
+  sample_size_per_arm: {value: 3840, approximate: true}
+  sample_size_three_arms: {value: 11520, approximate: true}

@@ -570,3 +570,39 @@ def test_forecast_cross_checks():
         for method, value in methods.items():
             got = 100 * wape[(FORECAST_PERIODS[period], FORECAST_METHODS[method])]
             assert round(got, 2) == value, (period, method, got)
+
+
+# ---------------------------------------------------------------------------
+# Phase 11 campaign economics (owner's cross-checks; money to the cent).
+# ---------------------------------------------------------------------------
+
+ECONOMICS11 = _latest_mart({
+    "requires": ["economics_scenarios", "experiment_sizing"],
+    "worked": "SELECT control_purchases, treatment_purchases, incremental_purchases, incremental_spending, "
+              "contribution_before_costs, coupon_cost, contact_cost_total, net_contribution, break_even_rate "
+              "FROM mart.economics_scenarios WHERE scenario_order = 1",
+    "sizing": "SELECT accounts_per_arm_exact, accounts_per_arm, accounts_all_arms, arms FROM mart.experiment_sizing "
+              "WHERE sizing_order = 1",
+})
+phase11 = pytest.mark.skipif(ECONOMICS11 is None, reason="Phase 11 has not run on real data")
+
+
+@phase11
+def test_worked_example_matches_cross_checks():
+    x = BENCHMARKS["campaign_economics_cross_checks"]
+    keys = ["control_purchases", "treatment_purchases", "incremental_purchases", "incremental_spending",
+            "contribution_before_costs", "coupon_cost", "contact_cost_total", "net_contribution"]
+    row = dict(zip(keys + ["break_even_rate"], ECONOMICS11["worked"][0]))
+    for key in keys:
+        assert abs(row[key] - x["worked_example"][key]) < 0.005, key
+    assert round(100 * row["break_even_rate"], 2) == x["break_even_treatment_rate_pct"]
+
+
+@phase11
+def test_sample_size_matches_cross_checks():
+    x = BENCHMARKS["campaign_economics_cross_checks"]
+    exact, per_arm, total, arms = ECONOMICS11["sizing"][0]
+    assert _approx(exact, x["sample_size_per_arm"])              # 3,840.8 exact: "about 3,840"
+    assert total == arms * per_arm == 3 * per_arm
+    # The owner's 11,520 is 3 x 3,840; the pipeline rounds each arm up to whole accounts (3 x 3,841 = 11,523).
+    assert abs(3 * exact - x["sample_size_three_arms"]["value"]) <= 3

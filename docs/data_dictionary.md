@@ -136,6 +136,7 @@ Customer-level; local only, never exported.
 | `model.category_features` | Snapshot × label version × category | Shoppers, average 12-month purchase-days, repeat share (2+ purchase-days), holiday share of purchase-days, from the snapshot's 12-month history |
 | `model.relationship_predictions` | Snapshot × label version × objective × customer × category × model | 2021 inactive relationships: refitted-model probability and the probability after the transferred 2020 calibration map |
 | `model.targeting_selections` | Label version × category set × approach × volume × rank | One category per account: the accounts selected at each volume (seeded tie-breaks, A4) |
+| `model.economics_ranking` | Account | Phase 11: each replenishable candidate account's category least likely to return (extended-history model), its lapse rank, and whether it returned within the outcome window and within 12 months |
 
 ## Mart layer (Phase 4 onward)
 
@@ -197,6 +198,15 @@ Aggregated analysis tables; small-group suppression is applied when they are exp
 | `mart.fact_forecast` | Label version × category × month × method | Rolling one-step-ahead forecasts for the evaluation months (2020-01 to 2022-10): actual purchase-days and shoppers, forecast, error (positive = over-forecast), absolute error, labelling-adjusted forecast. Category-month shopper counts can be under 30: suppress before any category-level export (Phase 12) |
 | `mart.forecast_accuracy` | Label version × scope × period × method | WAPE, MAE, bias, and labelling-adjusted WAPE and bias; scope = all panel categories or a frozen category type; periods: 2020, 2021, January–October 2022, each period's November–December and comparable January–October months |
 | `mart.forecast_monthly` | Label version × month × method | Monthly totals, WAPE, bias and labelling-adjusted bias over all panel categories, with the month's missing-category rate |
+| `mart.forecast_type_choice` | Label version × scope | A method per frozen category type chosen on 2021 (lowest WAPE) and judged on January–October 2022, the combined forecast, the blend, and the evaluation period's own best method (description only; D-054) |
+| `mart.panel_structure` | Year | Accounts first and last observed, accounts active, and panel purchase-days by label version: accounts join the panel over time and few leave (D-054) |
+| `mart.economics_inputs` | Input | Every simulator input, labelled `observed` (no new intervention) or `assumption`, with unit and note (D-055) |
+| `mart.economics_control_rates` | Targeting depth | Phase 9 replenishable backtest: accounts targeted, accounts returning within the experiment's outcome window (60 days), control rate, rate among accounts added since the previous depth, 12-month return rate, mean predicted return |
+| `mart.economics_purchase_value` | One row | Spending per customer-category purchase-day in replenishable categories over the 12 months before the 2021 snapshot: mean, SD, median |
+| `mart.economics_scenarios` | Test scenario | Inputs and every calculator output (owner's worked example first) |
+| `mart.economics_sensitivity` | Discount × depth × assumed effect | Incremental purchases and spending, contribution, coupon and contact cost, net contribution (total and per account), ROI, break-even rate and lift, coupon cost per incremental purchase |
+| `mart.economics_break_even` | Depth × discount | Break-even treatment rate and lift; discount as a share of the contribution per purchase |
+| `mart.experiment_sizing` / `mart.experiment_detectable_effects` | Sizing / arm size | Accounts per arm and in all arms for each sizing (owner's reference, panel-based, Holm step, contribution outcome); detectable purchase-rate lift and contribution difference at given arm sizes |
 
 ## Meta layer
 

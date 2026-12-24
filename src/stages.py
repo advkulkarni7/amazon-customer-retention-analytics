@@ -12,6 +12,7 @@ from dataclasses import dataclass
 
 from src.config import source_label
 from src.context import StageContext, StageError
+from src.campaign import campaign_economics
 from src.core_model import category_framework, core_model
 from src.exploratory import exploratory_analysis
 from src.forecasting import forecasting
@@ -75,7 +76,7 @@ STAGES: tuple[Stage, ...] = (
     Stage("survey_rfm_value", 8, "Account composition, RFM snapshots, customer value", survey_rfm_value),
     Stage("predictive_targeting", 9, "Return models, calibration, bootstrap, targeting policy", predictive_targeting),
     Stage("forecasting", 10, "Baseline monthly forecasts and backtests", forecasting),
-    Stage("campaign_economics", 11, "Financial scenario calculator and experiment sizing"),
+    Stage("campaign_economics", 11, "Financial scenario calculator and experiment sizing", campaign_economics),
     Stage("dashboard_exports", 12, "Aggregated, suppression-checked Tableau exports"),
 )
 

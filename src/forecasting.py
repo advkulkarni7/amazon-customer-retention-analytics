@@ -33,7 +33,8 @@ from src.db import run_sql_file, sql_list, sql_literal, sql_params
 
 REPORT_PATH = PROJECT_ROOT / "reports" / "forecasting.md"
 REVIEW_DIR = PROJECT_ROOT / "data" / "processed" / "phase10"
-REVIEW_TABLES = ("forecast_panel", "forecast_labelling", "forecast_accuracy", "forecast_monthly", "fact_forecast")
+REVIEW_TABLES = ("forecast_panel", "forecast_labelling", "forecast_accuracy", "forecast_monthly", "fact_forecast",
+                 "forecast_type_choice", "panel_structure")
 LABEL_NAMES = {"analysis": "merged gift-card labels", "source": "original labels"}
 METHODS = ["previous month", "previous-year month", "3-month moving average",
            "blend (previous-year month and moving average)"]
@@ -91,6 +92,8 @@ def forecasting(ctx: StageContext) -> None:
         "blend_weight": repr(float(f["blend_seasonal_weight"])),
         "evaluation_start": periods[0]["start"].isoformat(),
         "evaluation_end": periods[-1]["end"].isoformat(),
+        "choose_on": str(f["type_method_choice"]["choose_on"]).replace("'", "''"),
+        "evaluate_on": str(f["type_method_choice"]["evaluate_on"]).replace("'", "''"),
     })
     for version, n in con.execute("SELECT label_version, COUNT(*) FROM mart.forecast_panel GROUP BY 1 "
                                   "ORDER BY 1 DESC").fetchall():
@@ -385,9 +388,36 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
         if under:
             worst = min(under, key=lambda pc: pc[1]["bias_labelling_adjusted"])
             add(f"After the adjustment the blend still under-forecasts in {', '.join(p for p, _ in under)} (most in "
-                f"{worst[0]}, {_p(worst[1]['bias_labelling_adjusted'], 2)}): that remainder is growth in this sample's "
-                "purchasing, not labelling. It includes participants whose first observed purchase came after 2018, "
-                "so it is not growth per customer either.")
+                f"{worst[0]}, {_p(worst[1]['bias_labelling_adjusted'], 2)}).")
+        add("")
+    structure = con.execute(
+        "SELECT year, first_observed, last_observed, active_accounts, panel_purchase_days_merged "
+        "FROM mart.panel_structure ORDER BY year").fetchall()
+    if len(structure) >= 2:
+        first_year, last_year = structure[0][0], structure[-1][0]
+        joined_later = sum(r[1] for r in structure[1:])
+        left_early = sum(r[2] for r in structure[:-1])
+        accounts = sum(r[1] for r in structure)
+        days = {r[0]: r[4] for r in structure}
+        growth = {y: days[y] / days[y - 1] - 1 for y in sorted(days) if y - 1 in days and days[y - 1]}
+        full_years = sorted({q["start"].year for q in f["evaluation_periods"]
+                             if (q["start"].month, q["start"].day, q["end"].month, q["end"].day) == (1, 1, 12, 31)})
+        before = [y for y in growth if full_years and y < full_years[0]]
+        surge_years = [y for y in full_years if y in growth]
+        add("**What the remaining under-forecast reflects.** The data support two reasons, and neither is market "
+            f"demand. First, the surge in purchasing in {surge_years[0]}–{str(surge_years[-1])[-2:]}: panel "
+            "purchase-days rose " + " and ".join(f"{_pts(growth[y], 1)}% in {y}" for y in surge_years)
+            + (f", against {_pts(growth[before[-1]], 1)}% in {before[-1]}" if before else "")
+            + f" ({merged}; full years). Second, the panel's "
+            f"structure: accounts join over time but few leave. {joined_later:,} participants were first observed after "
+            f"{first_year}, while only {left_early:,} of {accounts:,} ({_p(left_early / accounts, 1)}) made no purchase "
+            f"in {last_year}, because every participant still held an active account when the data were collected. "
+            "Forecasts built from earlier months therefore under-forecast partly by design. **This describes the panel, "
+            "not market demand.**\n")
+        end = cfg["analysis"]["end_date"]
+        add(_table(["Year", "Accounts active", "Panel purchase-days"],
+                   [[f"{y} (January–{end:%B})" if y == end.year and end.month != 12 else str(y), _n(a), _n(d)]
+                    for y, _, _, a, d in structure]))
         add("")
 
     add(f"## 6. Monthly errors ({merged})\n")
@@ -425,6 +455,29 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
     add(_table(["Type (categories)", "Period", "WAPE previous month", "WAPE previous-year month",
                 "WAPE moving average", "WAPE blend", "Bias blend"], body, "llrrrrr"))
     add("")
+    choice_cols = ["scope_order", "scope", "chosen_on", "chosen_method", "choice_wape", "evaluated_on",
+                   "evaluation_wape", "evaluation_bias", "evaluation_wape_blend", "evaluation_bias_blend",
+                   "evaluation_best_method", "evaluation_best_wape"]
+    choice = [dict(zip(choice_cols, r)) for r in con.execute(
+        f"SELECT {', '.join(choice_cols)} FROM mart.forecast_type_choice WHERE label_version = 'analysis' "
+        "ORDER BY scope_order, scope").fetchall()]
+    if choice:
+        chosen_on, evaluated_on = choice[0]["chosen_on"], choice[0]["evaluated_on"]
+        order = {t: i for i, t in enumerate(types)}
+        rows = sorted(choice, key=lambda r: (r["scope_order"], order.get(r["scope"], len(order)), r["scope"]))
+        add(f"**A method per type, chosen on {chosen_on} and judged on {evaluated_on}** (owner, Phase 10 approval; "
+            f"D-054). Each type's method is the one with the lowest WAPE in {chosen_on}; the {evaluated_on} column is "
+            f"then an honest test. The last column, the best method within {evaluated_on} itself, is picked on the test "
+            "period and is description only.\n")
+        add(_table(["Scope", f"Method chosen on {chosen_on} (WAPE then)", f"{evaluated_on}: WAPE (bias)",
+                    f"{evaluated_on}: blend WAPE (bias)", f"Best within {evaluated_on} (description only)"],
+                   [[r["scope"] if r["scope_order"] else f"**{r['scope']}**",
+                     f"{SHORT.get(r['chosen_method'], r['chosen_method'])} ({_p(r['choice_wape'], 2)})",
+                     f"{_p(r['evaluation_wape'], 2)} ({_p(r['evaluation_bias'], 2)})",
+                     f"{_p(r['evaluation_wape_blend'], 2)} ({_p(r['evaluation_bias_blend'], 2)})",
+                     f"{SHORT.get(r['evaluation_best_method'], r['evaluation_best_method'])} "
+                     f"({_p(r['evaluation_best_wape'], 2)})"] for r in rows], "lllll"))
+        add("")
 
     add(f"## 8. Most accurate method per category ({merged})\n")
     wins = con.execute("""
@@ -451,7 +504,7 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
     add(f"## 9. What the results show ({merged})\n")
     promo_bias = [(f"{month:%B %Y}", by_month[month][4][2], ", ".join(events[(month.year, month.month)]))
                   for month in by_month if (month.year, month.month) in events and 4 in by_month[month]]
-    for line in _findings(cell, main_periods, holiday_periods, types, promo_bias):
+    for line in _findings(cell, main_periods, holiday_periods, types, promo_bias, choice):
         add(line)
     add("")
 
@@ -463,7 +516,7 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
 
 
 def _findings(cell, main_periods: list[str], holiday_periods: list[str], types: list[str],
-              promo_bias: list[tuple[str, float, str]]) -> list[str]:
+              promo_bias: list[tuple[str, float, str]], choice: list[dict]) -> list[str]:
     """Data-driven statements, including hypotheses that did not hold."""
     lines: list[str] = []
     blend, seasonal_method = METHODS[3], METHODS[1]
@@ -508,18 +561,19 @@ def _findings(cell, main_periods: list[str], holiday_periods: list[str], types: 
         lines.append("- **Hypothesis that did not hold:** the previous-year month is the best forecast for the holiday "
                      f"months. It is not in {', '.join(seasonal_not)}"
                      + (f" (it is in {', '.join(seasonal_best)})" if seasonal_best else "") + ".")
-    if main_periods:
-        latest = main_periods[-1]
-        by_type, winners = [], set()
-        for t in types:
-            cs = {m: cell("analysis", latest, m, t) for m in METHODS}
-            if all(cs.values()):
-                best = min(METHODS, key=lambda m: cs[m]["wape"])
-                winners.add(best)
-                by_type.append(f"{t} {SHORT[best].lower()} ({_p(cs[best]['wape'], 1)})")
-        if by_type:
-            lines.append(f"- **By category type, {latest}:** lowest WAPE " + "; ".join(by_type) + "."
-                         + (" No single baseline is best for every type." if len(winners) > 1 else ""))
+    total = next((r for r in choice if r["scope_order"] == 0), None)
+    typed = [r for r in choice if r["scope_order"] == 1 and r["scope"] in types]
+    if total and typed:
+        picks = "; ".join(f"{r['scope']} {SHORT.get(r['chosen_method'], r['chosen_method']).lower()}"
+                          for r in sorted(typed, key=lambda r: types.index(r["scope"])))
+        diff = total["evaluation_wape"] - total["evaluation_wape_blend"]
+        verdict = ("beats the blend" if diff < -0.0005 else "does no better than the blend" if diff > 0.0005
+                   else "matches the blend")
+        lines.append(f"- **A method per category type**, chosen on {total['chosen_on']} ({picks}), reaches "
+                     f"{_p(total['evaluation_wape'], 2)} WAPE in {total['evaluated_on']} against "
+                     f"{_p(total['evaluation_wape_blend'], 2)} for the blend everywhere ({_pts(diff, 2)} points): it "
+                     f"{verdict} on a period it was not chosen on. The best method within {total['evaluated_on']} for "
+                     "each type is picked on the test period itself and is description only.")
     if promo_bias:
         lines.append("- **Promotion months:** blend bias " + "; ".join(f"{m} ({e}) {_p(b, 1)}" for m, b, e in promo_bias)
                      + ". Promotions are not modelled by any baseline.")

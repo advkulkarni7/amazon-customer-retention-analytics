@@ -34,6 +34,7 @@ REQUIRED_SECTIONS = (
     "customer_value",
     "modeling",
     "forecasting",
+    "economics",
     "publication",
     "survey",
     "sensitivity",
@@ -244,6 +245,28 @@ def validate_config(cfg: dict[str, Any]) -> None:
              "forecasting.evaluation_periods must be ordered and must not overlap")
     _require(all(p["start"].year == p["end"].year for p in periods),
              "forecasting.evaluation_periods must each lie within one calendar year")
+    labels = [str(p["label"]) for p in periods]
+    choice = forecasting["type_method_choice"]
+    _require(str(choice["choose_on"]) in labels and str(choice["evaluate_on"]) in labels
+             and labels.index(str(choice["choose_on"])) < labels.index(str(choice["evaluate_on"])),
+             "forecasting.type_method_choice: choose_on must be an evaluation period before evaluate_on")
+    econ = cfg["economics"]
+    _require(int(econ["outcome_window_days"]) > 0, "economics.outcome_window_days must be positive")
+    _require(all(0 < float(x) <= 1 for x in econ["depths"]) and list(econ["depths"]) == sorted(set(econ["depths"])),
+             "economics.depths must be ascending shares in (0, 1]")
+    _require(econ["targeting_category_type"] in CATEGORY_TYPE_ORDER, "economics.targeting_category_type must be a category type")
+    a = econ["assumptions"]
+    _require(0 < float(a["contribution_margin"]) <= 1 and 0 <= float(a["redemption_rate"]) <= 1
+             and float(a["contact_cost"]) >= 0 and all(float(d) >= 0 for d in a["discounts"])
+             and all(0 < float(e) < 1 for e in a["treatment_effects"]),
+             "economics.assumptions: margin in (0, 1], redemption in [0, 1], costs and discounts >= 0, effects in (0, 1)")
+    x = econ["experiment"]
+    _require(0 < float(x["alpha"]) < 1 and 0 < float(x["power"]) < 1 and int(x["arms"]) >= 2
+             and float(x["design_depth"]) in [float(v) for v in econ["depths"]],
+             "economics.experiment: alpha and power in (0, 1), at least 2 arms, design_depth one of economics.depths")
+    for t in econ["test_scenarios"]:
+        _require(0 <= float(t["control_rate"]) <= 1 and 0 <= float(t["treatment_rate"]) <= 1 and float(t["accounts"]) > 0,
+                 f"economics.test_scenarios: rates in [0, 1] and positive accounts ({t.get('name')})")
     _require(analysis["start_date"] <= periods[0]["start"] and periods[-1]["end"] <= analysis["end_date"],
              "forecasting.evaluation_periods must lie inside the analysis window")
     panel_end = max(int(y) for y in cfg["eligibility"]["forecast_panel_years"])

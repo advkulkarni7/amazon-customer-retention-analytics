@@ -2,7 +2,7 @@
 
 > **Provisional: based on the Kaggle copy of doi:10.7910/DVN/YGLYDY. The comparison with the Harvard Dataverse original is pending (decision D-031).**
 >
-> Run `fbf5a26b53f5`, generated 2026-12-24 by `python run_pipeline.py` (stages `core_model` and `category_framework`). Aggregates only.
+> Run `161b682e40d1`, generated 2026-12-24 by `python run_pipeline.py` (stages `core_model` and `category_framework`). Aggregates only.
 
 ## 1. Category panel on both label versions
 
@@ -41,7 +41,7 @@ Panel categories that lose the most records (smaller labels are counted in the t
 | OFFICE_PRODUCTS | 10 | 0.3% | yes | 1.050 | 1.054 |
 | GIFT_WRAP | 7 | 0.4% | yes | 3.744 | 3.703 |
 | HEADPHONES | 7 | 0.1% | yes | 1.505 | 1.502 |
-| TOY_FIGURE | 5 | 0.0% | yes | 3.221 | 3.222 |
+| KITCHEN | 5 | 0.1% | yes | 1.415 | 1.415 |
 
 Raw holiday index: November–December purchase-days per day ÷ January–October purchase-days per day, 2018–2021 pooled.
 

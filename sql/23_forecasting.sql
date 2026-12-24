@@ -21,8 +21,13 @@
 -- across categories in proportion to their purchase-days. Sensitivity only.
 --
 -- Both label versions ('source' = original labels, 'analysis' = merged gift-card labels).
+-- Method by category type (owner, Phase 10 approval): each type's method is chosen on
+-- one period (choose_on) and judged on a later one (evaluate_on); the evaluation
+-- period's own per-type winners are kept as description only.
+--
 -- Parameters: forecast_panel_years (SQL list), panel_year_count, forecast_min_shoppers,
--- ma_months, seasonal_lag, blend_weight, evaluation_start, evaluation_end. The temp
+-- ma_months, seasonal_lag, blend_weight, evaluation_start, evaluation_end, choose_on,
+-- evaluate_on. The temp
 -- table forecast_periods (period_order, period, period_type, start_date, end_date) is
 -- created by src/forecasting.py from config.yaml before this script runs.
 
@@ -221,3 +226,103 @@ FROM mart.fact_forecast AS f
 JOIN mart.forecast_labelling AS l USING (month_start)
 GROUP BY f.label_version, f.month_start, f.method_order, f.method
 ORDER BY f.label_version, f.month_start, f.method_order;
+
+-- ---------------------------------------------------------------------------
+-- Method by category type: chosen on one period, judged on a later one
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE TABLE mart.forecast_type_choice AS
+WITH choice AS (
+    SELECT label_version, scope AS category_type, method_order, method, wape AS choice_wape
+    FROM mart.forecast_accuracy
+    WHERE scope_order = 1 AND period = '${choose_on}'
+    QUALIFY ROW_NUMBER() OVER (PARTITION BY label_version, scope ORDER BY wape, method_order) = 1
+),
+evaluation AS (
+    SELECT label_version, scope AS category_type, method_order, method, wape, bias
+    FROM mart.forecast_accuracy
+    WHERE period = '${evaluate_on}'
+),
+evaluation_best AS (     -- picked on the evaluation period itself: description only
+    SELECT * FROM evaluation
+    QUALIFY ROW_NUMBER() OVER (PARTITION BY label_version, category_type ORDER BY wape, method_order) = 1
+),
+by_type AS (
+    SELECT
+        c.label_version, 1 AS scope_order, c.category_type AS scope, c.method_order AS chosen_method_order,
+        c.method AS chosen_method, c.choice_wape, e.wape AS evaluation_wape, e.bias AS evaluation_bias
+    FROM choice AS c
+    JOIN evaluation AS e USING (label_version, category_type, method_order)
+),
+combined AS (            -- every panel category forecast with its type's chosen method
+    SELECT
+        f.label_version,
+        SUM(f.abs_error) FILTER (WHERE p.period = '${choose_on}')
+            / NULLIF(SUM(f.actual) FILTER (WHERE p.period = '${choose_on}'), 0)    AS choice_wape,
+        SUM(f.abs_error) FILTER (WHERE p.period = '${evaluate_on}')
+            / NULLIF(SUM(f.actual) FILTER (WHERE p.period = '${evaluate_on}'), 0)  AS evaluation_wape,
+        SUM(f.error) FILTER (WHERE p.period = '${evaluate_on}')
+            / NULLIF(SUM(f.actual) FILTER (WHERE p.period = '${evaluate_on}'), 0)  AS evaluation_bias
+    FROM mart.fact_forecast AS f
+    JOIN mart.forecast_panel AS fp USING (label_version, category)
+    JOIN choice AS c ON c.label_version = f.label_version AND c.category_type = fp.category_type
+                    AND c.method_order = f.method_order
+    JOIN forecast_periods AS p ON f.month_start BETWEEN p.start_date AND p.end_date
+    WHERE p.period IN ('${choose_on}', '${evaluate_on}')
+    GROUP BY f.label_version
+),
+rows_ AS (
+    SELECT * FROM by_type
+    UNION ALL
+    SELECT label_version, 0, 'all panel categories', NULL, 'each type''s chosen method', choice_wape,
+           evaluation_wape, evaluation_bias
+    FROM combined
+)
+SELECT
+    r.label_version,
+    r.scope_order,
+    r.scope,
+    '${choose_on}'           AS chosen_on,
+    r.chosen_method_order,
+    r.chosen_method,
+    r.choice_wape,
+    '${evaluate_on}'         AS evaluated_on,
+    r.evaluation_wape,
+    r.evaluation_bias,
+    bl.wape                  AS evaluation_wape_blend,
+    bl.bias                  AS evaluation_bias_blend,
+    eb.method                AS evaluation_best_method,      -- description only
+    eb.wape                  AS evaluation_best_wape         -- description only
+FROM rows_ AS r
+LEFT JOIN evaluation AS bl ON bl.label_version = r.label_version AND bl.category_type = r.scope AND bl.method_order = 4
+LEFT JOIN evaluation_best AS eb ON eb.label_version = r.label_version AND eb.category_type = r.scope
+ORDER BY r.label_version, r.scope_order, r.scope;
+
+-- ---------------------------------------------------------------------------
+-- Panel structure: accounts join over time, few leave (every participant still
+-- held an active account at collection), so lagged forecasts under-forecast
+-- partly by design. Describes the panel, not market demand.
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE TABLE mart.panel_structure AS
+WITH accounts AS (
+    SELECT customer_id, MIN(YEAR(order_date)) AS first_year, MAX(YEAR(order_date)) AS last_year
+    FROM core.fact_customer_day
+    GROUP BY customer_id
+),
+years AS (
+    SELECT DISTINCT year FROM core.dim_date
+),
+panel_days AS (
+    SELECT label_version, YEAR(month_start) AS year, SUM(purchase_days) AS purchase_days
+    FROM mart.forecast_grid
+    GROUP BY 1, 2
+)
+SELECT
+    y.year,
+    (SELECT COUNT(*) FROM accounts WHERE first_year = y.year)                           AS first_observed,
+    (SELECT COUNT(*) FROM accounts WHERE last_year = y.year)                            AS last_observed,
+    (SELECT COUNT(*) FROM accounts WHERE first_year <= y.year)                          AS joined_by_year_end,
+    (SELECT COUNT(DISTINCT customer_id) FROM core.fact_customer_day WHERE YEAR(order_date) = y.year) AS active_accounts,
+    (SELECT purchase_days FROM panel_days WHERE label_version = 'analysis' AND year = y.year) AS panel_purchase_days_merged,
+    (SELECT purchase_days FROM panel_days WHERE label_version = 'source' AND year = y.year)   AS panel_purchase_days_original
+FROM years AS y
+ORDER BY y.year;

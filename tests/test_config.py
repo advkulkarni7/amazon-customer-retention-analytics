@@ -186,3 +186,22 @@ def test_validation_guards_the_forecast_design(cfg):
     broken["forecasting"]["blend_seasonal_weight"] = 1.5
     with pytest.raises(ConfigError):
         validate_config(broken)
+
+
+def test_validation_guards_the_economics_inputs(cfg):
+    broken = copy.deepcopy(cfg)
+    broken["forecasting"]["type_method_choice"] = {"choose_on": "January–October 2022", "evaluate_on": "2021"}
+    with pytest.raises(ConfigError):                       # the method must be chosen before the evaluation period
+        validate_config(broken)
+    broken = copy.deepcopy(cfg)
+    broken["economics"]["assumptions"]["contribution_margin"] = 1.5
+    with pytest.raises(ConfigError):
+        validate_config(broken)
+    broken = copy.deepcopy(cfg)
+    broken["economics"]["experiment"]["design_depth"] = 0.33  # not one of the reported depths
+    with pytest.raises(ConfigError):
+        validate_config(broken)
+    broken = copy.deepcopy(cfg)
+    broken["economics"]["depths"] = [0.2, 0.1]
+    with pytest.raises(ConfigError):
+        validate_config(broken)

@@ -2,7 +2,7 @@
 
 > **Provisional: based on the Kaggle copy of doi:10.7910/DVN/YGLYDY. The comparison with the Harvard Dataverse original is pending (decision D-031).**
 >
-> Run `fbf5a26b53f5`, generated 2026-12-24 by `python run_pipeline.py` (stage `retention_cycles`). Aggregates only; cells for groups of fewer than 30 accounts are suppressed (–).
+> Run `161b682e40d1`, generated 2026-12-24 by `python run_pipeline.py` (stage `retention_cycles`). Aggregates only; cells for groups of fewer than 30 accounts are suppressed (–).
 
 ## 1. Definitions
 

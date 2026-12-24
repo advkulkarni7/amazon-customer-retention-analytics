@@ -125,3 +125,25 @@ def test_reporting_windows_follow_the_configuration():
         ("January–October 2020", "january to comparison month"), ("January–October 2021", "january to comparison month")]
     assert rows[3][3:] == (date(2020, 11, 1), date(2020, 12, 31))
     assert rows[5][3:] == (date(2020, 1, 1), date(2020, 10, 31))
+
+
+def test_method_by_type_is_chosen_on_the_earlier_period(db):
+    cfg = load_config()
+    choice = cfg["forecasting"]["type_method_choice"]
+    rows = db.execute("SELECT label_version, scope, chosen_method_order, chosen_on, evaluated_on FROM "
+                      "mart.forecast_type_choice WHERE scope_order = 1").fetchall()
+    assert rows
+    for version, scope, chosen, chosen_on, evaluated_on in rows:
+        assert (chosen_on, evaluated_on) == (choice["choose_on"], choice["evaluate_on"])
+        best = db.execute("SELECT method_order FROM mart.forecast_accuracy WHERE label_version = ? AND scope = ? "
+                          "AND period = ? ORDER BY wape, method_order LIMIT 1", [version, scope, chosen_on]).fetchone()[0]
+        assert chosen == best, (version, scope)
+    combined = db.execute("SELECT COUNT(*) FROM mart.forecast_type_choice WHERE scope_order = 0").fetchone()[0]
+    assert combined == 2                                  # one combined row per label version
+
+
+def test_panel_structure_counts_every_account_once(db):
+    first, last, accounts = db.execute(
+        "SELECT SUM(first_observed), SUM(last_observed), (SELECT COUNT(DISTINCT customer_id) FROM core.fact_customer_day) "
+        "FROM mart.panel_structure").fetchone()
+    assert first == last == accounts
