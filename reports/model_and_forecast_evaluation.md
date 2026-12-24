@@ -2,7 +2,7 @@
 
 > **Provisional: based on the Kaggle copy of doi:10.7910/DVN/YGLYDY. The comparison with the Harvard Dataverse original is pending (decision D-031).**
 >
-> Run `5f3dc5cc91e6`, generated 2026-12-24 by `python run_pipeline.py` (stage `public_figures`). Aggregates only; every number comes from the database at run time. Merged gift-card labels unless a table says otherwise (D-046).
+> Run `b04a8a596d4d`, generated 2026-12-24 by `python run_pipeline.py` (stage `public_figures`). Aggregates only; every number comes from the database at run time. Merged gift-card labels unless a table says otherwise (D-046).
 
 Full detail: [predictive_targeting.md](predictive_targeting.md), [forecasting.md](forecasting.md), [campaign_economics.md](campaign_economics.md). The 2021 results are a retrospective benchmark, not a blind holdout (D-019).
 

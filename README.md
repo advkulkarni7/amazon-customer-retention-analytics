@@ -67,7 +67,7 @@ python run_pipeline.py --fixtures    # run end to end on synthetic data
 python run_pipeline.py               # run on the real data placed in data/raw/
 ```
 
-The real data is not in the repository: follow [docs/data_sources.md](docs/data_sources.md) to download it. All analytical parameters are in [config.yaml](config.yaml).
+The real data is not in the repository: follow [docs/data_sources.md](docs/data_sources.md) to download it. All analytical parameters are in [config.yaml](config.yaml). The tests and the fixture run work on any system (GitHub Actions runs them on Linux). A real-data run also recalculates the two Excel workbooks in Excel and checks them against Python, so it needs Windows with Excel installed; elsewhere those two checks report that Excel is unavailable.
 
 ## Outputs
 
