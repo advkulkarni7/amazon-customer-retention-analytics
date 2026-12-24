@@ -2,7 +2,7 @@
 
 > **Provisional: based on the Kaggle copy of doi:10.7910/DVN/YGLYDY. The comparison with the Harvard Dataverse original is pending (decision D-031).**
 >
-> Run `82dad82b01be`, generated 2026-12-24 by `python run_pipeline.py` (stages `core_model` and `category_framework`). Aggregates only.
+> Run `a998b6350044`, generated 2026-12-24 by `python run_pipeline.py` (stages `core_model` and `category_framework`). Aggregates only.
 
 ## 1. Category panel on both label versions
 

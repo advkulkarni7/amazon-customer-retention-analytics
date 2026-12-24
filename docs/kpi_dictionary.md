@@ -29,6 +29,8 @@
 | Spending decomposition | Spending = active accounts × purchase-days per account × units per purchase-day × average spend per unit; LMDI dollar contributions (decision D-024) | Valid records | Dollar | Jan–Oct 2021 vs Jan–Oct 2022 | Phase 4 |
 | Top-decile spending share | Spending of the top 10% of accounts ÷ total spending | Active accounts | Share | Period stated | Phase 4 / 8 |
 | Top-decile persistence | Base-period top-10% accounts still in the next period's top 10% ÷ base-period top-10% accounts | Accounts active in the base period | Share | Consecutive 12-month periods | Phase 4 / 8 |
+| Top-decile share of next-year spending | Next-12-month spending of the base-period top-10% accounts ÷ next-12-month spending of all base-period accounts | Accounts active in the base period | Share | October snapshot and the 12 months after | Phase 8 |
+| Declining high-value account | Base-period top-10% account whose next-12-month spending is below half its base-period spending | Base-period top-10% accounts | Count, share | October snapshot and the 12 months after | Phase 8 |
 | Category spending contribution | Category spending ÷ total spending (uncategorized in the denominator) | Valid records | Share | Period stated | `core.fact_category_month` |
 | Missing-category rate | Records without a category ÷ valid records | Valid records | Share | Year or month | `meta.dq_missingness_by_month` |
 

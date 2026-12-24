@@ -15,7 +15,8 @@
 -- and in Nov-Dec of the next year with no purchase in its Jan-Oct (seasonal reactivation).
 -- Both label versions ('source' = original labels, 'analysis' = merged gift-card labels).
 --
--- Parameters: index_years, cohort_years, holiday_months (SQL lists), recency_bucket_days.
+-- Parameters: index_years, cohort_years, holiday_months (SQL lists), recency_bucket_days,
+-- signature_categories (SQL list).
 
 CREATE OR REPLACE TEMP TABLE seasonal_days AS
 SELECT DISTINCT 'source' AS label_version, source_category AS category, customer_id, order_date
@@ -232,3 +233,18 @@ UNION ALL
 SELECT 'pooled', category_type, recency_bucket_start, COUNT(*), AVG(returned_12m::INT), AVG(holiday_return::INT)
 FROM base GROUP BY 2, 3
 ORDER BY 1, 2, 3;
+
+-- Single-category curves (30-day bands; the report merges adjacent bands until each
+-- holds at least the publication minimum of relationships).
+CREATE OR REPLACE TABLE mart.return_probability_selected AS
+SELECT s.category,
+       LEAST(FLOOR(s.recency_days / ${recency_bucket_days}) * ${recency_bucket_days}, 360) AS recency_bucket_start,
+       COUNT(*)                                       AS relationships,
+       COUNT(*) FILTER (WHERE o.returned_12m)         AS returned,
+       COUNT(*) FILTER (WHERE o.holiday_return)       AS holiday_returned
+FROM snap.category_snapshot AS s
+JOIN outcome.category_outcome AS o USING (snapshot_date, label_version, customer_id, category)
+JOIN snap.snapshot_windows AS w USING (snapshot_date)
+WHERE s.label_version = 'analysis' AND w.snapshot_kind = 'primary' AND s.category IN ${signature_categories}
+GROUP BY 1, 2
+ORDER BY 1, 2;

@@ -31,6 +31,7 @@ REQUIRED_SECTIONS = (
     "exploratory",
     "retention",
     "inactivity",
+    "customer_value",
     "modeling",
     "publication",
     "survey",
@@ -210,6 +211,20 @@ def validate_config(cfg: dict[str, Any]) -> None:
     _require(all(y + 1 in seasonality["index_years"] or date(y + 1, 12, 31) <= analysis["end_date"]
                  for y in seasonality["cohort_years"]),
              "seasonality.cohort_years need the following year's holiday season inside the window")
+    value = cfg["customer_value"]
+    _require(value["rfm_cutoff_snapshot"] in snapshots["primary"], "customer_value.rfm_cutoff_snapshot must be a primary snapshot")
+    q = value["rfm_quantiles"]
+    _require(q == sorted(set(q)) and all(0 < x < 1 for x in q), "customer_value.rfm_quantiles must be ascending in (0, 1)")
+    last_two = value["segments"][-2:]
+    _require(
+        len(last_two) == 2 and set(last_two[0]) == {"name", "r_min"} and set(last_two[1]) == {"name", "r_max"}
+        and last_two[1]["r_max"] == last_two[0]["r_min"] - 1,
+        "customer_value.segments must end with two catch-all segments split on recency only, so every account is assigned",
+    )
+    _require(0 < value["top_share"] < 1 and 0 < value["decline_ratio"] < 1,
+             "customer_value.top_share and decline_ratio must be in (0, 1)")
+    _require(value["shipping_states"] in ("fifty_states_and_dc", "all"),
+             "customer_value.shipping_states must be fifty_states_and_dc or all")
     retention = cfg["retention"]
     from datetime import timedelta
     _require(analysis["data_start"] < retention["adoption_start"] < analysis["end_date"],

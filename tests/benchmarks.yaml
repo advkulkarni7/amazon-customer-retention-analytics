@@ -165,3 +165,28 @@ seasonality_cross_checks:
     TOYS_AND_GAMES: {eligible: 1026, jan_feb_pct: 12.28, next_holiday_pct: 33.04, next_holiday_skipping_pct: 12.67}
     COFFEE: {eligible: 496, jan_feb_pct: 37.10, next_holiday_pct: 29.64, next_holiday_skipping_pct: 3.43}
     PET_FOOD: {eligible: 870, jan_feb_pct: 56.32, next_holiday_pct: 47.47, next_holiday_skipping_pct: 2.41}
+
+# Owner's Phase 8 cross-checks (2026-12-23), reproduced in Phase 8. Latest 12
+# months (November 2021 - October 2022), every analysed participant including
+# those with no purchase; purchase-days and nominal spending; category labels not
+# used. Multi-state shipping counts the 50 states and DC (Puerto Rico excluded).
+account_composition_cross_checks:
+  sharing:
+    shared: {participants: 1478, median_purchase_days: 50, median_spending: 2567.27, mean_purchase_days: 61.85}
+    individual: {participants: 3537, median_purchase_days: 20, median_spending: 983.41, mean_purchase_days: 31.05}
+  shared_pct: 29.47
+  self_reported_frequency:
+    "Less than 5 times per month": {participants: 3228, median_purchase_days: 16}
+    "5 - 10 times per month": {participants: 1407, median_purchase_days: 55}
+    "More than 10 times per month": {participants: 380, median_purchase_days: 99}
+  state_density:
+    higher density: {participants: 2613, median_purchase_days: 28}
+    medium density: {participants: 2030, median_purchase_days: 27}
+    lower density: {participants: 370, median_purchase_days: 27.5}
+  matched_to_state: 5013
+  multi_state_shippers: 2686
+  top_decile_2021:
+    accounts: 4826
+    top_accounts: 483
+    share_of_spending_pct: 37.45
+    share_of_next_year_spending_pct: 32.34

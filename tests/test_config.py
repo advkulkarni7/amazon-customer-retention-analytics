@@ -151,3 +151,18 @@ def test_validation_rejects_unknown_analysis_source(cfg):
     broken["sources"]["analysis_source"] = "mirror"
     with pytest.raises(ConfigError):
         validate_config(broken)
+
+
+def test_validation_requires_exhaustive_rfm_segments(cfg):
+    broken = copy.deepcopy(cfg)
+    broken["customer_value"]["segments"] = broken["customer_value"]["segments"][:-1]   # no recency catch-all left
+    with pytest.raises(ConfigError):
+        validate_config(broken)
+    broken = copy.deepcopy(cfg)
+    broken["customer_value"]["rfm_cutoff_snapshot"] = broken["snapshots"]["september_sensitivity"][0]
+    with pytest.raises(ConfigError):
+        validate_config(broken)
+    broken = copy.deepcopy(cfg)
+    broken["customer_value"]["shipping_states"] = "everywhere"
+    with pytest.raises(ConfigError):
+        validate_config(broken)

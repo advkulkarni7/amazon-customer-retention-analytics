@@ -66,3 +66,13 @@ def test_variants_drop_promotion_days(db):
 
 def test_month_of_year_index_has_twelve_months(db):
     assert _rows(db, "SELECT COUNT(*) FROM mart.month_of_year_index") == [(12,)]
+
+
+def test_pool_bands_reaches_the_minimum():
+    from src.seasonality import pool_bands
+
+    bands = [(0, 50, 10, 5), (30, 20, 4, 1), (60, 15, 3, 1), (90, 40, 8, 2), (360, 5, 1, 1)]
+    pooled = pool_bands(bands, 30, 30)
+    assert [p[0] for p in pooled] == ["0–29", "30–89", "90–364"]      # 20 + 15 merged; the short tail joins the last band
+    assert [p[1] for p in pooled] == [50, 35, 45]
+    assert sum(p[2] for p in pooled) == 26

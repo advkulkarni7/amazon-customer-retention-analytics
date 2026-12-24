@@ -12,7 +12,8 @@ Read this at the start of every session. Update it at the end of every phase. Sc
 - **Phase 4 (Exploratory analysis):** exit check passed provisionally on the Kaggle copy 2026-12-23 (run `8a6a97b5fa64`). Phase 4 approved 2026-12-23 with two changes (D-041; same-accounts pandemic comparison); departments approved (D-038).
 - **Phase 5 (Retention and purchase cycles):** exit check passed provisionally on the Kaggle copy 2026-12-23 (run `20f4e4bc7dea`); the owner's cross-checks are reproduced exactly. Approved with three report notes (department breadth, types defined by repeat behaviour, the pet food gap paradox), added.
 - **Phase 6 (Snapshots and inactivity):** exit check passed provisionally on the Kaggle copy 2026-12-23 (run `af50fd662fb5`). All Section 25 snapshot benchmarks and the owner's cross-checks are reproduced; the unreproduced category-interval figure was retired by the owner and replaced by the specification's rule 5 with a robustness range (D-045). Approved 2026-12-23; reports now label every figure with its label version (D-046).
-- **Phase 7 (Seasonality):** exit check passed provisionally on the Kaggle copy 2026-12-23 (run `82dad82b01be`); all Section 25 seasonality benchmarks and the owner's cross-checks reproduced exactly. **Stopped for the owner's go-ahead before Phase 8.**
+- **Phase 7 (Seasonality):** exit check passed provisionally on the Kaggle copy 2026-12-23 (run `82dad82b01be`); all Section 25 seasonality benchmarks and the owner's cross-checks reproduced exactly. Approved 2026-12-23 with one check on the signature chart: calendar and hanging-ornament curves added (calendars rise for last year's holiday buyers; ornaments do not).
+- **Phase 8 (Survey, RFM and customer value):** exit check passed provisionally on the Kaggle copy 2026-12-23 (run `a998b6350044`). Section 25 account-composition benchmarks and all the owner's cross-checks reproduced exactly (D-049). **Stopped for the owner's go-ahead before Phase 9.**
 - **Git:** local repository on branch `main`; commits at the end of every phase (D-028); no remote.
 
 ## Phase status
@@ -26,8 +27,8 @@ Read this at the start of every session. Update it at the end of every phase. Sc
 | 4 Exploratory analysis | Complete, provisional (D-031) | 2026-12-23 | 2026-12-23 | Passed on the Kaggle copy |
 | 5 Retention and purchase cycles | Complete, provisional (D-031) | 2026-12-23 | 2026-12-23 | Passed on the Kaggle copy |
 | 6 Snapshots and inactivity | Complete, provisional (D-031) | 2026-12-23 | 2026-12-23 | Passed on the Kaggle copy |
-| 7 Seasonality | Complete, provisional (D-031); awaiting go-ahead | 2026-12-23 | 2026-12-23 | Passed on the Kaggle copy |
-| 8 Survey, RFM and customer value | Not started | | | |
+| 7 Seasonality | Complete, provisional (D-031) | 2026-12-23 | 2026-12-23 | Passed on the Kaggle copy |
+| 8 Survey, RFM and customer value | Complete, provisional (D-031); awaiting go-ahead | 2026-12-23 | 2026-12-23 | Passed on the Kaggle copy |
 | 9 Prediction and targeting | Not started | | | |
 | 10 Forecasting | Not started | | | |
 | 11 Campaign economics and experiment | Not started | | | |
@@ -86,6 +87,7 @@ Read this at the start of every session. Update it at the end of every phase. Sc
 | D-046 | 2026-12-23 | **Label versions in reports and public materials.** Every figure in the reports states its category-label version: **merged gift-card labels** (every gift-card candidate under one category, D-035) or **original labels** (as delivered), or that it does not use category labels. Small differences between the two (for example 71.14% vs 71.23% for the 90-day rule, 68.29% vs 68.43% for rule 5, 39.10% vs 38.96% with earlier history, 14.8% vs 14.90% same-product repeat) come from the gift-card relabelling. **Public materials use the merged-label results as the main figures**; the original-label figures remain the basis of the reproducibility checks. | Owner instruction 2026-12-23 (Phase 6 approval) |
 | D-047 | 2026-12-23 | **Retail calendar verified.** Promotional dates checked against published sources before use (spec Section 15), recorded with their source URLs in `config.yaml`: Prime Day July 16–17, 2018 (Amazon press release); July 15–16, 2019 (TechCrunch); October 13–14, 2020 (Amazon press release); June 21–22, 2021 (Amazon press release); July 12–13, 2022 (Fortune); Prime Early Access Sale October 11–12, 2022 (TechCrunch). All match the specification. Rule-based holidays (Easter, Mother's Day, Father's Day, Thanksgiving, Black Friday, Cyber Monday) are computed in `src/retail_calendar.py` and tested against a reference list for 2018–2022. Flags explain monthly patterns only (A11). | Spec Section 15; amendment A11; web verification 2026-12-23 |
 | D-048 | 2026-12-23 | **Phase 7 definitions.** Holiday period November–December; index years 2018–2021 pooled; rates are customer-category purchase-days per calendar day. Raw index = Nov–Dec rate ÷ Jan–Oct rate; panel index = the same pooled over the panel categories; panel-adjusted = raw ÷ panel; year-normalized = mean of each year's raw index; counts "≥ 2.0" are over panel categories. Holiday cohorts: each shopper's first Nov–Dec purchase-day in a category during the 2018–2020 seasons; returns in Jan–Feb, Jan–Oct and Nov–Dec of the next year, and in Nov–Dec with no Jan–Oct purchase (seasonal reactivation). Promotion sensitivity drops verified Prime Day dates from Jan–Oct and/or Black Friday to Cyber Monday from Nov–Dec (purchase-days and day counts). Signature chart data: 12-month return rate by 30-day recency band and frozen category type, October snapshots, merged labels. The frozen typology's holiday index used 2018–2020 only (D-037), so it differs slightly from these descriptive indices. | Spec Section 15; owner's cross-check definitions |
+| D-049 | 2026-12-23 | **Phase 8 definitions.** *Composition:* the latest 12 months (2021-11-01 to 2022-10-31), every analysed participant (5,015), with zero purchase-days and spending if no purchase in the window; participants without a survey response form their own group (none in the real data). Density tiers come from the Kaggle-only file, matched on the self-reported survey state (tier 1 Urban = higher, 2 Suburban = medium, 3 Rural = lower); the two participants who did not live in the United States are unmatched. *Multi-state shipping* counts distinct shipping states among the 50 states and DC over valid records: 2,686 (2,688 if Puerto Rico counts, because two shoppers shipped to Puerto Rico and one other state). *RFM:* recency, 12-month purchase-days and 12-month spending in real October 2022 dollars at the primary October snapshots; boundaries are the discrete 20th–80th percentiles of the 2020-10-31 snapshot (A5); a value above a boundary moves up a score (recency the other way), so ties get the same score; segments from `config.yaml` in priority order (first match wins), ending with two recency-only catch-alls so every account is assigned. *Migration:* consecutive October snapshots, with a lapsed destination for accounts with no purchase in the 12 months before the next snapshot. *Customer value:* top decile = the first ceil(10% × accounts) by 12-month spending (ties by account key) among accounts with a purchase in the 12 months; next-year share uses the same accounts' next-year spending as the denominator (32.34%; 32.08% over all accounts); persistence = share still in the top decile of next-year spending among the same accounts; declining = next-year spending below half the base year; A10 variants as in Phase 4. *Latest top decile* (Section 25, 61.95%): the first ceil(10% × 5,015) = 502 participants by spending in the latest 12 months, zero spenders included. *Report suppression:* groups under 30 are hidden; where a row or column total is shown, a line with one hidden cell gets a second hidden cell, chosen to close a rectangle (smallest such cell). | Spec Sections 16–17; owner's cross-check definitions; A5, A8, A10 |
 
 ## Validation results
 
@@ -342,6 +344,43 @@ Results (provisional, Kaggle copy, merged gift-card labels unless stated):
 
 Hypotheses that did not hold: none tested; this phase is descriptive. The seasonal pattern was not forced: categories whose share falls in the holidays are reported as such.
 
+### Phase 8 (2026-12-23): passed provisionally on the Kaggle copy (D-031)
+
+Exit check: "61.95%, 296 of 483 and 64.90% reproduced; every eligible account in exactly one segment; transition rows sum to 100%; every published demographic group has ≥ 30 accounts."
+
+| Check | Result |
+|---|---|
+| Section 25 account composition | Latest top decile 61.95% shared (311 of 502); October 2021 top decile 296 of 483 shared (61.28%), holding 64.90% of the decile's next-year spending: all reproduced exactly |
+| Every eligible account in exactly one segment | 18,834 account-snapshots scored of 18,834 eligible; none unassigned or duplicated |
+| Transition rows sum to 100% | All 18 rows; no account disappears (lapsed state) |
+| Every published demographic group ≥ 30 accounts | All age, income, education, household, sharing and frequency groups have at least 32 accounts; the only smaller group (2 participants not matched to a state) is suppressed, with complementary suppression of the lower-density count in the report |
+| Other checks | Composition covers all 5,015 participants and each dimension partitions them; RFM cut-offs from one snapshot, ascending; original nominal base spending reconciles with the snapshot table (8 checks) |
+
+**Owner's cross-checks: all reproduced exactly.** One definition to note: the multi-state count of 2,686 counts the 50 states and DC; including Puerto Rico gives 2,688 (two shoppers shipped to Puerto Rico and one other state), and counting every record regardless of status gives 2,751. The pipeline uses the 50 states and DC (D-049).
+
+| Cross-check | Original | Pipeline |
+|---|---|---|
+| Shared vs individual (participants; median annual purchase-days; median spending; mean purchase-days) | 1,478 vs 3,537 (29.47%); 50 vs 20; $2,567.27 vs $983.41; 61.85 vs 31.05 | Identical |
+| Self-reported frequency (participants / median purchase-days) | fewer than 5 a month 3,228 / 16; 5–10 1,407 / 55; more than 10 380 / 99 | Identical |
+| State density (participants / median purchase-days) | higher 2,613 / 28; medium 2,030 / 27; lower 370 / 27.5; 5,013 of 5,015 matched | Identical |
+| Shoppers shipping to more than one state | 2,686 | 2,686 (of 4,952 with a shipping state) |
+| Top 10%, twelve months to October 31, 2021 | 483 of 4,826; 37.45% of spending; 32.34% of next year's | Identical |
+
+The cross-checks are in `tests/benchmarks.yaml` (`account_composition_cross_checks`) and checked after every real run. Also closed this phase (owner, Phase 7 approval): the signature-chart check. Calendar and hanging-ornament curves, with 30-day bands pooled to at least 30 relationships: calendars rise from 27.4% (last bought under 120 days earlier) to 37.9% (300–364 days), with 28–32% returning in the next holiday season at 300+ days; hanging ornaments stay flat (24.5% to 24.0%). The falling type curve hides the calendar rise; it does not hide one for ornaments.
+
+Built: stage `survey_rfm_value` (`src/customer_value.py`, sql/21); `stg.state_density`; 3 snap tables (customer-level, local only) and 8 mart tables (data dictionary); `reports/customer_value.md`; review CSVs in `data/processed/phase8/` (local only). Tests: 173 passed, 1 skipped (14 Phase 8 fixture tests, 2 real-data tests, 1 config test).
+
+Results (provisional, Kaggle copy; category labels not used unless stated):
+
+- **Sharing:** 29.47% of participants share their account. Shared accounts had 2.5 times the median purchase-days (50 vs 20) and 2.6 times the median spending. Activity rises with the number of users (median 20, 46, 60 and 74 purchase-days for 1, 2, 3 and 4+ users), consistent with pooled purchasing, not heavier individual shoppers. Sharing rises with household size (9.4% of one-person households, 42.2% of 4+), but most multi-person households use individual accounts.
+- **Self-reported vs observed frequency:** 73.2% fall in the same band (purchase-days banded at 60 and 120 a year). 92.6% of "fewer than 5 a month" respondents are in that band; only 38.2% of "more than 10 a month" respondents bought on more than 120 days. A purchase-day is not an order, so this is an approximate check.
+- **Age, income, education (descriptive, ≥ 30 per group):** activity rises with income (median 18 purchase-days under $25,000 to 45 at $150,000+) and from a high-school diploma (22) to a graduate degree (37); by age it peaks at 45–54 (38). The sample under-represents people aged 55 and over.
+- **Density:** median purchase-days 27–28 in every tier; no difference worth reporting at state level.
+- **RFM** (fixed October 2020 boundaries, real dollars): Champions grew from 17.1% of active accounts in October 2019 to 27.7% in October 2021 (27.3% in 2022) as activity rose; in October 2021 they held 59.8% of real spending and 51.0% of them were shared accounts. Champions stayed Champions at 66–73% a year; about 5–7% of Slipping accounts lapsed each year.
+- **Customer value:** the top decile held 37.5%–39.7% of its year's spending and 30.7%–32.3% of the same accounts' next-year spending; 58.5%–62.7% stayed in the top decile. Outlier variants move the base share by at most 0.93 points. Declining top-decile accounts (next year below half) rose from 9–11% to 17.6% for the October 2021 decile (20.1% in real dollars); that next year is the year of the 2022 real spending decline (Phase 4).
+
+Hypotheses that did not hold: none tested; this phase is descriptive. The state-density grouping shows no difference, reported as such.
+
 ## Known limitations
 
 - Participants volunteered their histories and had to hold an active account since at least 2018 that they could log into during Nov 2022 – Mar 2023. Results describe this sample, not Amazon customers in general.
@@ -353,6 +392,8 @@ Hypotheses that did not hold: none tested; this phase is descriptive. The season
 - All results are provisional until the Harvard comparison passes (D-031).
 - Real dollars use the general CPI-U, which does not measure the prices of the products bought on Amazon (Phase 4).
 - Category diversity and category coverage rise over time partly because fewer records lack a category in later years (Phases 2 and 4).
+- Survey answers were given between November 2022 and March 2023 and describe the account at that time; they are compared only with the latest 12 months and never used as historical predictors (Phase 8).
+- Self-reported shopping frequency counts orders or visits; the data count purchase-days, so frequency agreement is approximate (Phase 8).
 
 ## Risks and open items
 
@@ -371,6 +412,7 @@ Hypotheses that did not hold: none tested; this phase is descriptive. The season
 | Department mapping (D-038) | Owner | Resolved: approved 2026-12-23, flagged categories kept as placed |
 | Later benchmarks (Phases 6, 7, 9) were computed on delivered labels | Analysis | Approved (D-035): reproduce on delivered labels first, then report analysis labels |
 | Phase 9: replenishable targeting also on the 54 categories replenishable under both gap measures | Analysis | Open: Phase 9 (D-042) |
+| RFM segment rules and names (`config.yaml`, D-049) | Owner | Open: for review at the Phase 8 check |
 | Category-interval ranking cross-check (94,406, 68.71%) not reproduced | Owner | Resolved: retired; official figure 94,025.9 (rule 5) with a 17-variant robustness range (D-045) |
 | No Kaggle API key on this machine | Owner | Resolved by manual download (D-027) |
 | Tableau Public not installed | Owner | Open: needed in Phase 12 |

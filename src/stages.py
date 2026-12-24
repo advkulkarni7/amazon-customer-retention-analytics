@@ -15,6 +15,7 @@ from src.context import StageContext, StageError
 from src.core_model import category_framework, core_model
 from src.exploratory import exploratory_analysis
 from src.retention import retention_cycles
+from src.customer_value import survey_rfm_value
 from src.seasonality import seasonality
 from src.snapshots import snapshots_inactivity
 from src.quality import clean_purchases, data_quality_report
@@ -69,7 +70,7 @@ STAGES: tuple[Stage, ...] = (
     Stage("retention_cycles", 5, "Cohorts, repeat rates, Kaplan-Meier curves, purchase cycles", retention_cycles),
     Stage("snapshots_inactivity", 6, "Snapshot features and outcomes, thresholds, overdue rules", snapshots_inactivity),
     Stage("seasonality", 7, "Seasonal indices, holiday cohorts, retail calendar", seasonality),
-    Stage("survey_rfm_value", 8, "Account composition, RFM snapshots, customer value"),
+    Stage("survey_rfm_value", 8, "Account composition, RFM snapshots, customer value", survey_rfm_value),
     Stage("predictive_targeting", 9, "Return models, calibration, bootstrap, targeting policy"),
     Stage("forecasting", 10, "Baseline monthly forecasts and backtests"),
     Stage("campaign_economics", 11, "Financial scenario calculator and experiment sizing"),

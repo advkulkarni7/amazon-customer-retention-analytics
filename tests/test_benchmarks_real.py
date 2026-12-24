@@ -396,3 +396,58 @@ def test_seasonality_cross_checks():
         assert round(100 * jf / n, 2) == v["jan_feb_pct"]
         assert round(100 * nh / n, 2) == v["next_holiday_pct"]
         assert round(100 * sk / n, 2) == v["next_holiday_skipping_pct"]
+
+
+# ---------------------------------------------------------------------------
+# Phase 8 account composition and customer value.
+# ---------------------------------------------------------------------------
+
+COMPOSITION = _latest_mart({
+    "requires": ["account_composition", "multi_state_shipping", "top_decile_sharing", "customer_value"],
+    "groups": "SELECT dimension, group_value, participants, median_purchase_days, median_spending, mean_purchase_days "
+              "FROM mart.account_composition",
+    "multi_state": "SELECT shoppers_with_several_states FROM mart.multi_state_shipping",
+    "latest": "SELECT top_accounts, top_shared, top_shared_share FROM mart.top_decile_sharing",
+    "value": "SELECT accounts, top_accounts, top_share_of_base_spending, top_share_of_next_year_spending, top_shared, "
+             "top_shared_share, shared_share_of_top_next_year_spending FROM mart.customer_value "
+             "WHERE snapshot_date = DATE '2021-10-31' AND variant_order = 1",
+})
+phase8 = pytest.mark.skipif(COMPOSITION is None, reason="Phase 8 has not run on real data")
+
+
+@phase8
+def test_account_composition_matches_benchmarks():
+    b = BENCHMARKS["account_composition"]
+    _, _, latest_share = COMPOSITION["latest"][0]
+    assert round(100 * latest_share, 2) == b["shared_share_latest_top_decile_pct"]
+    _, top, _, _, shared, shared_share, shared_next = COMPOSITION["value"][0]
+    assert (top, shared) == (b["top_decile_2021_accounts"], b["top_decile_2021_shared_accounts"])
+    assert round(100 * shared_share, 2) == b["top_decile_2021_shared_pct"]
+    assert round(100 * shared_next, 2) == b["top_decile_2021_shared_subsequent_spend_pct"]
+
+
+@phase8
+def test_account_composition_cross_checks():
+    x = BENCHMARKS["account_composition_cross_checks"]
+    groups = {(d, g): rest for d, g, *rest in COMPOSITION["groups"]}
+    for group, v in x["sharing"].items():
+        n, mpd, msp, apd = groups[("account sharing", group)]
+        assert n == v["participants"] and mpd == v["median_purchase_days"], group
+        assert round(float(msp), 2) == v["median_spending"] and round(apd, 2) == v["mean_purchase_days"], group
+    total = groups[("all participants", "all")][0]
+    assert round(100 * groups[("account sharing", "shared")][0] / total, 2) == x["shared_pct"]
+    for group, v in x["self_reported_frequency"].items():
+        n, mpd, _, _ = groups[("self-reported shopping frequency", group)]
+        assert (n, mpd) == (v["participants"], v["median_purchase_days"]), group
+    matched = 0
+    for group, v in x["state_density"].items():
+        n, mpd, _, _ = groups[("state density tier", group)]
+        assert (n, mpd) == (v["participants"], v["median_purchase_days"]), group
+        matched += n
+    assert matched == x["matched_to_state"]
+    assert COMPOSITION["multi_state"][0][0] == x["multi_state_shippers"]
+    accounts, top, base_share, next_share, *_ = COMPOSITION["value"][0]
+    t = x["top_decile_2021"]
+    assert (accounts, top) == (t["accounts"], t["top_accounts"])
+    assert round(100 * base_share, 2) == t["share_of_spending_pct"]
+    assert round(100 * next_share, 2) == t["share_of_next_year_spending_pct"]

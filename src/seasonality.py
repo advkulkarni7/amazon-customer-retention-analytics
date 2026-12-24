@@ -26,7 +26,7 @@ REPORT_PATH = PROJECT_ROOT / "reports" / "seasonality.md"
 REVIEW_DIR = PROJECT_ROOT / "data" / "processed" / "phase7"
 REVIEW_TABLES = (
     "holiday_index_variants", "holiday_summary", "holiday_index_by_year", "holiday_indices", "monthly_seasonality",
-    "month_of_year_index", "holiday_cohorts", "return_probability_by_recency",
+    "month_of_year_index", "holiday_cohorts", "return_probability_by_recency", "return_probability_selected",
 )
 LABEL_NAMES = {"analysis": "merged gift-card labels", "source": "original labels"}
 
@@ -52,6 +52,7 @@ def seasonality(ctx: StageContext) -> None:
         "cohort_years": sql_list(cfg["seasonality"]["cohort_years"]),
         "index_threshold": str(float(cfg["seasonality"]["index_threshold"])),
         "recency_bucket_days": str(int(cfg["seasonality"]["recency_bucket_days"])),
+        "signature_categories": "(" + ", ".join(sql_literal(c) for c in cfg["seasonality"]["signature_categories"]) + ")",
     })
     for version, index, raw, adjusted, calendar in ctx.con.execute(
         "SELECT label_version, panel_index, panel_categories_raw_at_threshold, panel_categories_adjusted_at_threshold, "
@@ -135,6 +136,76 @@ def _table(headers: list[str], rows: list[list[Any]], align: str | None = None) 
     align = align or "l" + "r" * (len(headers) - 1)
     lines = ["| " + " | ".join(headers) + " |", "| " + " | ".join("---:" if a == "r" else "---" for a in align) + " |"]
     return "\n".join(lines + ["| " + " | ".join(str(c) for c in row) + " |" for row in rows])
+
+
+def pool_bands(bands: list[tuple[float, int, int, int]], minimum: int, step: int) -> list[tuple[str, int, int, int]]:
+    """Merge adjacent recency bands, left to right, until each holds at least `minimum` relationships.
+
+    `bands` holds (band start, relationships, returned, holiday returned). A short tail is merged into the
+    last pooled band. Returns (label, relationships, returned, holiday returned).
+    """
+    pooled: list[list] = []
+    current: list | None = None
+    for start, n, r, h in sorted(bands):
+        if current is None:
+            current = [start, start, 0, 0, 0]
+        current[1] = start
+        current[2] += n
+        current[3] += r
+        current[4] += h
+        if current[2] >= minimum:
+            pooled.append(current)
+            current = None
+    if current is not None:
+        if pooled:
+            last = pooled[-1]
+            last[1] = current[1]
+            last[2] += current[2]
+            last[3] += current[3]
+            last[4] += current[4]
+        else:
+            pooled.append(current)
+    def label(a: float, b: float) -> str:
+        end = 364 if b >= 360 else int(b) + step - 1
+        return f"{int(a)}–{end}"
+    return [(label(a, b), n, r, h) for a, b, n, r, h in pooled]
+
+
+def add_selected_curves(con, cfg, add, minimum: int, merged: str) -> None:
+    rows = con.execute(
+        "SELECT category, recency_bucket_start, relationships, returned, holiday_returned "
+        "FROM mart.return_probability_selected ORDER BY 1, 2"
+    ).fetchall()
+    if not rows:
+        return
+    step = cfg["seasonality"]["recency_bucket_days"]
+    add(f"### Single categories: does the curve rise for last year's holiday buyers?\n")
+    add(f"The type curves average many categories, so they could hide a rise among relationships last bought one "
+        f"holiday season earlier (about 300–364 days before an October snapshot). Curves for "
+        f"{', '.join(cfg['seasonality']['signature_categories'])} ({merged}, October 2019–2021 pooled); adjacent "
+        f"{step}-day bands are merged until each holds at least {minimum} relationships.\n")
+    by_cat: dict[str, list] = {}
+    for c, b, n, r, h in rows:
+        by_cat.setdefault(c, []).append((b, n, r, h))
+    findings = []
+    for category, bands in by_cat.items():
+        pooled = pool_bands(bands, minimum, step)
+        add(f"**{category}**\n")
+        add(_table(["Days since last purchase", "Relationships", "Return within 12 months", "Return in the next holiday season"],
+                   [[lab, _num(n), _pct(r / n), _pct(h / n)] for lab, n, r, h in pooled]))
+        add("")
+        early = [(n, r) for lab, n, r, h in pooled if int(lab.split("–")[0]) < 120]
+        late = [(n, r) for lab, n, r, h in pooled if int(lab.split("–")[0]) >= 300]
+        if early and late:
+            e = sum(r for _, r in early) / sum(n for n, _ in early)
+            l = sum(r for _, r in late) / sum(n for n, _ in late)  # noqa: E741
+            findings.append((category, e, l))
+    for category, e, l in findings:
+        verdict = ("rises" if l - e >= 0.05 else "falls" if e - l >= 0.05 else "stays roughly flat")
+        add(f"- **{category}:** the 12-month return rate {verdict}: {_pct(e)} for relationships last bought under "
+            f"120 days earlier and {_pct(l)} for those last bought 300–364 days earlier.")
+    add("\nWhere a single category's curve rises at 300–364 days, the falling type curve hides it: those shoppers "
+        "are last year's holiday buyers, many of whom come back for the next holiday season.\n")
 
 
 def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str:
@@ -280,6 +351,7 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
     ]))
     add("\nFull data for the dashboard chart (every snapshot): `data/processed/phase7/return_probability_by_recency.csv` "
         "(local only).\n")
+    add_selected_curves(con, cfg, add, minimum, merged)
 
     add("## 6. Automated checks\n")
     add(_table(["Check", "Result", "Detail"], [[n, "pass" if p else "**FAIL**", d] for n, p, d in checks], "lll"))

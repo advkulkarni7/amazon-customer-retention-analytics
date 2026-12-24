@@ -17,6 +17,10 @@ Tables in `database/amazon_analytics.duckdb` (local only, never committed), laye
 - **Grain:** one row per survey participant. **Key:** `customer_id`.
 - **Columns:** `customer_id`, the seven approved fields (`account_sharing`, `household_size`, `shopping_frequency`, `state`, `age_group`, `income_bracket`, `education`; decision D-022), `is_shared_account`, `has_any_purchase_record`, `has_valid_purchase`. No other survey field leaves the raw layer. Never model features.
 
+### stg.state_density
+- **Grain:** one row per state in the Kaggle-only density file (50 states and DC). **Key:** `state`. Written by the Phase 8 stage; empty when the file is not part of the analysis source.
+- **Columns:** `state` (name, matched to the self-reported survey state), `state_code`, `density_per_sq_mile`, `geo_tier` (1–3), `geo_tier_label` (higher / medium / lower density), `source_tier_label` (the file's Urban / Suburban / Rural).
+
 ## Core layer (Phase 3)
 
 ### core.fact_purchases
@@ -115,6 +119,9 @@ History tables (schema `snap`) read only purchases on or before the snapshot dat
 | `snap.category_rhythm` | Snapshot × label version × category | Median and 75th-percentile gap from gaps ending on or before the snapshot; basis category, department or overall (at least 30 repeat shoppers) |
 | `snap.customer_snapshot` | Snapshot × customer | Accounts with a purchase in the history window: purchase-days, spending, last purchase, recency, 22-month purchase-days |
 | `snap.category_snapshot` | Snapshot × label version × customer × category | Eligible relationships: 12-month purchase-days and spending, recency, earlier (10-month) history, previous purchase years, personal rhythm (3+ and 4+ purchase-days), category rhythm, account recency |
+| `snap.rfm_inputs` | Snapshot × customer | Primary snapshots (Phase 8): recency, 12-month purchase-days, 12-month spending in real October 2022 dollars |
+| `snap.rfm_cutoffs` | One row | Recency, frequency and monetary boundaries (discrete percentiles of the 2020-10-31 snapshot, A5) |
+| `snap.rfm_scores` | Snapshot × customer | R, F, M scores 1–5 (ties get the same score) and the segment, assigned in the configured priority order |
 | `outcome.customer_outcome` | Snapshot × customer | Return in the 12 calendar months after the snapshot (and in 365 days), first return date, next-12-month purchase-days and spending; evaluated snapshots only |
 | `outcome.category_outcome` | Snapshot × label version × customer × category | Return in the category (12 calendar months; 365 days), first return date, holiday-season return |
 | `outcome.category_product_return` | Snapshot × label version × customer × category | Returning relationships: complete product IDs, same product on the first return date or anywhere in the year, return kind |
@@ -155,6 +162,14 @@ Aggregated analysis tables; small-group suppression is applied when they are exp
 | `mart.monthly_seasonality` / `mart.month_of_year_index` | Month | Purchase-days per day and monthly indices (accounts and panel), retail events per month |
 | `mart.holiday_cohorts` | Label version × category × cohort | First holiday buyers and their returns in Jan–Feb, Jan–Oct and the next holiday (with and without a Jan–Oct purchase) |
 | `mart.return_probability_by_recency` | Snapshot × category type × recency band | Data for the signature chart (merged gift-card labels) |
+| `mart.return_probability_selected` | Category × recency band | Calendar and hanging-ornament curves, bands pooled to at least 30 accounts |
+| `mart.account_composition` | Dimension × group | Latest 12 months, every analysed participant (zero if no purchase): purchase-days, spending, category diversity (medians and means); `is_suppressed` (under 30) and `count_withheld_complementary` |
+| `mart.sharing_by_household` / `mart.frequency_agreement` | Household size × sharing; self-reported × observed frequency | Latest 12 months; suppression flag per cell (complementary suppression is applied in the report) |
+| `mart.multi_state_shipping` | One row | Shoppers with a shipping state and those shipping to more than one of the 50 states and DC |
+| `mart.top_decile_sharing` | One row | Latest 12 months, top decile of all participants by spending: shared accounts and over-representation |
+| `mart.rfm_segments` | Snapshot × segment | Accounts, shares, medians, share of real spending, shared share |
+| `mart.rfm_migration` | Base snapshot × base segment × next segment | Accounts and row shares; `Lapsed` when no purchase in the 12 months before the next snapshot |
+| `mart.customer_value` | Evaluated snapshot × value variant | Top-decile share of base and next-year spending, persistence, sharing composition, declining accounts; original nominal and A10 variants |
 
 ## Meta layer
 

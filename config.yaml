@@ -143,6 +143,20 @@ inactivity:                       # Phase 6
   calibration_objective: youden   # maximize sensitivity + specificity - 1 for predicting non-return
   calibration_min_per_class: 30   # a category needs >= 30 returners and >= 30 non-returners, else department, else overall
 
+customer_value:                   # Phase 8
+  rfm_cutoff_snapshot: 2020-10-31 # A5: fixed quintile boundaries from this snapshot, monetary in real Oct-2022 dollars
+  rfm_quantiles: [0.2, 0.4, 0.6, 0.8]   # boundaries between scores 1-5; tied values always get the same score
+  segments:                       # mutually exclusive, assigned in this priority order (first match wins)
+    - {name: Champions, r_min: 4, f_min: 4, m_min: 4}
+    - {name: Loyal regulars, r_min: 3, f_min: 4}
+    - {name: High spenders at risk, r_max: 2, m_min: 4}
+    - {name: Recent light buyers, r_min: 4, f_max: 2}
+    - {name: Steady, r_min: 3}
+    - {name: Slipping, r_max: 2}
+  top_share: 0.10                 # top spending decile = the first ceil(10% x accounts) by spending
+  decline_ratio: 0.5              # declining high-value account: next-year spending below half of the base year (per value variant)
+  shipping_states: fifty_states_and_dc   # multi-state shipping counts the 50 states and DC (Puerto Rico excluded)
+
 modeling:
   train_snapshot: 2019-10-31
   validation_snapshot: 2020-10-31
@@ -200,6 +214,7 @@ seasonality:                      # Phase 7
   index_threshold: 2.0            # "at least 2.0" counts for raw and panel-adjusted indices
   cohort_years: [2018, 2019, 2020]        # first holiday purchase in these seasons (holiday cohorts)
   recency_bucket_days: 30         # signature chart: return probability by days since the last purchase
+  signature_categories: [CALENDAR, HANGING_ORNAMENT]   # single-category curves (bands merged to reach the 30-account minimum)
 
 flags:                            # Phase 2 record flags (D-032). Flags never remove records.
   # Gift card candidates: a gift-card category label, or a gift-card title that is

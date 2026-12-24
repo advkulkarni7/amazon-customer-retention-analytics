@@ -2,7 +2,7 @@
 
 > **Provisional: based on the Kaggle copy of doi:10.7910/DVN/YGLYDY. The comparison with the Harvard Dataverse original is pending (decision D-031).**
 >
-> Run `82dad82b01be`, generated 2026-12-24 by `python run_pipeline.py` (stage `seasonality`). Aggregates only; groups under 30 accounts are not shown. Every table states its category-label version (D-046).
+> Run `a998b6350044`, generated 2026-12-24 by `python run_pipeline.py` (stage `seasonality`). Aggregates only; groups under 30 accounts are not shown. Every table states its category-label version (D-046).
 
 ## 1. Definitions and retail calendar
 
@@ -175,6 +175,44 @@ Share of relationships that return to the category within 12 months, by days sin
 | 360–364 | 26.6% | 14.8% | 24.5% | 29.0% |
 
 Full data for the dashboard chart (every snapshot): `data/processed/phase7/return_probability_by_recency.csv` (local only).
+
+### Single categories: does the curve rise for last year's holiday buyers?
+
+The type curves average many categories, so they could hide a rise among relationships last bought one holiday season earlier (about 300–364 days before an October snapshot). Curves for CALENDAR, HANGING_ORNAMENT (merged gift-card labels, October 2019–2021 pooled); adjacent 30-day bands are merged until each holds at least 30 relationships.
+
+**CALENDAR**
+
+| Days since last purchase | Relationships | Return within 12 months | Return in the next holiday season |
+| --- | ---: | ---: | ---: |
+| 0–29 | 50 | 28.0% | 12.0% |
+| 30–59 | 33 | 18.2% | 9.1% |
+| 60–89 | 41 | 26.8% | 4.9% |
+| 90–149 | 55 | 32.7% | 18.2% |
+| 150–209 | 42 | 35.7% | 14.3% |
+| 210–269 | 44 | 25.0% | 9.1% |
+| 270–299 | 68 | 25.0% | 13.2% |
+| 300–329 | 296 | 37.2% | 28.4% |
+| 330–364 | 132 | 39.4% | 31.8% |
+
+**HANGING_ORNAMENT**
+
+| Days since last purchase | Relationships | Return within 12 months | Return in the next holiday season |
+| --- | ---: | ---: | ---: |
+| 0–29 | 68 | 27.9% | 17.6% |
+| 30–59 | 54 | 24.1% | 16.7% |
+| 60–89 | 40 | 27.5% | 12.5% |
+| 90–119 | 34 | 14.7% | 11.8% |
+| 120–179 | 56 | 21.4% | 16.1% |
+| 180–239 | 56 | 21.4% | 14.3% |
+| 240–269 | 30 | 30.0% | 10.0% |
+| 270–299 | 30 | 36.7% | 30.0% |
+| 300–329 | 178 | 24.7% | 16.3% |
+| 330–364 | 189 | 23.3% | 15.9% |
+
+- **CALENDAR:** the 12-month return rate rises: 27.4% for relationships last bought under 120 days earlier and 37.9% for those last bought 300–364 days earlier.
+- **HANGING_ORNAMENT:** the 12-month return rate stays roughly flat: 24.5% for relationships last bought under 120 days earlier and 24.0% for those last bought 300–364 days earlier.
+
+Where a single category's curve rises at 300–364 days, the falling type curve hides it: those shoppers are last year's holiday buyers, many of whom come back for the next holiday season.
 
 ## 6. Automated checks
 
