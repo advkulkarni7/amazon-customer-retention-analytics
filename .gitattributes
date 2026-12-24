@@ -1,0 +1,2 @@
+# Tableau's official workbook schema is kept byte-for-byte as published (D-064), so its SHA-256 stays checkable.
+dashboards/tableau/schema/** -text

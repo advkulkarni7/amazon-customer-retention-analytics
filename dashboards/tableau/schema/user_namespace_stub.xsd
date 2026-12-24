@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  NOT part of Tableau's published schema; written for this project (D-064).
+  twb_2026.3.0.xsd imports the namespace http://www.tableausoftware.com/xml/user without a schema location and
+  refers to the attribute group user:UserAttributes-AG (on groupfilter, group and column elements), but the
+  repository tableau/tableau-document-schemas publishes no schema for that namespace, so a validator cannot compile
+  the official schema on its own. This stub defines that one attribute group as "any attribute in the user
+  namespace, not checked". Everything else is validated by the official schema, unchanged.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           targetNamespace="http://www.tableausoftware.com/xml/user"
+           elementFormDefault="qualified">
+  <xs:attributeGroup name="UserAttributes-AG">
+    <xs:anyAttribute namespace="http://www.tableausoftware.com/xml/user" processContents="skip"/>
+  </xs:attributeGroup>
+</xs:schema>

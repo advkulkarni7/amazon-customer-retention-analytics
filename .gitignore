@@ -35,6 +35,13 @@ __pycache__/
 # Notebooks: checkpoints (clear outputs before committing a notebook)
 .ipynb_checkpoints/
 
+# Tableau working files stay local until the owner approves publishing (D-058, D-064); the history scan
+# also rejects .twb and .twbx. Regenerate the Dashboard 3 workbook with: python -m src.tableau_workbook
+*.twb
+*.twbx
+*.twbr
+*.hyper
+
 # Excel lock files and OS clutter
 ~$*
 Thumbs.db
