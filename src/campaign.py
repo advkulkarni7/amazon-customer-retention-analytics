@@ -24,6 +24,7 @@ import math
 from datetime import datetime, timezone
 from typing import Any
 
+import numpy as np
 
 from src.calendar_windows import trailing_window
 from src.config import PROJECT_ROOT, resolve_path, source_label
@@ -31,8 +32,9 @@ from src.context import StageContext, StageError
 from src.db import run_sql_file, sql_literal, sql_params
 from src.economics import (
     Scenario, break_even_rate, contribution_moments, evaluate, minimum_detectable_lift, power_proportions,
-    sample_size_means, sample_size_proportions, wilson_interval,
+    sample_size_means, sample_size_proportions,
 )
+from src.modeling import interval
 from src.predictive import write_table
 
 REPORT_PATH = PROJECT_ROOT / "reports" / "campaign_economics.md"
@@ -42,6 +44,7 @@ PHASE9_SET = {"replenishable": "replenishable (frozen typology)"}
 OUTPUTS = ["control_purchases", "treatment_purchases", "incremental_purchases", "incremental_spending",
            "contribution_before_costs", "coupon_cost", "contact_cost_total", "net_contribution", "roi",
            "break_even_rate", "break_even_lift"]
+PER_1000 = ["incremental_purchases", "contribution_before_costs", "coupon_cost", "contact_cost_total", "net_contribution"]
 SCHEMAS: dict[str, list[tuple[str, str]]] = {
     "mart.economics_inputs": [("kind", "VARCHAR"), ("name", "VARCHAR"), ("value", "DOUBLE"), ("unit", "VARCHAR"),
                               ("note", "VARCHAR")],
@@ -51,8 +54,9 @@ SCHEMAS: dict[str, list[tuple[str, str]]] = {
                                  ("treatment_rate", "DOUBLE")] + [(k, "DOUBLE") for k in OUTPUTS],
     "mart.economics_sensitivity": [("discount", "DOUBLE"), ("depth", "DOUBLE"), ("accounts", "BIGINT"),
                                    ("control_rate", "DOUBLE"), ("assumed_effect", "DOUBLE"), ("treatment_rate", "DOUBLE")]
-                                  + [(k, "DOUBLE") for k in OUTPUTS] + [("net_per_account", "DOUBLE"),
-                                                                        ("coupon_cost_per_incremental_purchase", "DOUBLE")],
+                                  + [(k, "DOUBLE") for k in OUTPUTS]
+                                  + [(f"{k}_per_1000_accounts", "DOUBLE") for k in PER_1000]
+                                  + [("coupon_cost_per_incremental_purchase", "DOUBLE")],
     "mart.economics_break_even": [("depth", "DOUBLE"), ("accounts", "BIGINT"), ("control_rate", "DOUBLE"),
                                   ("discount", "DOUBLE"), ("break_even_rate", "DOUBLE"), ("break_even_lift", "DOUBLE"),
                                   ("discount_share_of_unit_contribution", "DOUBLE")],
@@ -92,6 +96,7 @@ def campaign_economics(ctx: StageContext) -> None:
         "value_start": value_start.isoformat(),
         "depths": "[" + ", ".join(repr(float(d)) for d in e["depths"]) + "]",
     })
+    add_control_rate_intervals(con, cfg)
     inputs = observed_inputs(con)
     results = compute(cfg, inputs)
     for name, schema in SCHEMAS.items():
@@ -129,14 +134,32 @@ def campaign_economics(ctx: StageContext) -> None:
                 "data/processed/phase11/")
 
 
+def add_control_rate_intervals(con, cfg: dict) -> None:
+    """Bootstrap intervals for each depth's control rate: resample the targeted accounts with replacement (each account
+    is one row: one selected category), 2,000 times with the project seed."""
+    returned = np.array([r[0] for r in con.execute(
+        "SELECT returned_in_window::INT FROM model.economics_ranking ORDER BY lapse_rank").fetchall()], dtype=float)
+    con.execute("ALTER TABLE mart.economics_control_rates ADD COLUMN IF NOT EXISTS ci_low DOUBLE")
+    con.execute("ALTER TABLE mart.economics_control_rates ADD COLUMN IF NOT EXISTS ci_high DOUBLE")
+    rng = np.random.default_rng(int(cfg["modeling"]["random_seed"]))
+    resamples = int(cfg["modeling"]["bootstrap_resamples"])
+    for depth, accounts in con.execute("SELECT depth, accounts FROM mart.economics_control_rates ORDER BY depth").fetchall():
+        n = int(accounts)
+        if n == 0 or n > len(returned):
+            continue
+        draws = returned[:n][rng.integers(0, n, (resamples, n))].mean(axis=1)
+        low, high = interval(list(draws))
+        con.execute("UPDATE mart.economics_control_rates SET ci_low = ?, ci_high = ? WHERE depth = ?", [low, high, depth])
+
+
 def observed_inputs(con) -> dict[str, Any]:
     cols = ["depth", "candidate_accounts", "accounts", "returned_in_window", "control_rate", "added_accounts",
-            "added_accounts_rate", "return_rate_12m", "mean_predicted_return_12m", "outcome_window_days"]
+            "added_accounts_rate", "return_rate_12m", "mean_predicted_return_12m", "outcome_window_days", "ci_low",
+            "ci_high"]
     depths = []
     for r in con.execute(f"SELECT {', '.join(cols)} FROM mart.economics_control_rates ORDER BY depth").fetchall():
         d = dict(zip(cols, r))
         d["depth"] = float(d["depth"])
-        d["ci_low"], d["ci_high"] = wilson_interval(int(d["returned_in_window"]), int(d["accounts"]))
         depths.append(d)
     vcols = ["category_type", "window_start", "window_end", "purchase_days", "accounts", "mean_spending", "sd_spending",
              "median_spending"]
@@ -189,7 +212,7 @@ def compute(cfg: dict, inputs: dict) -> dict[str, list]:
                     o = evaluate(s)
                     out["mart.economics_sensitivity"].append((
                         float(disc), d["depth"], d["accounts"], d["control_rate"], float(eff), s.treatment_rate,
-                        *[o[k] for k in OUTPUTS], o["net_contribution"] / s.accounts,
+                        *[o[k] for k in OUTPUTS], *[1000 * o[k] / s.accounts for k in PER_1000],
                         o["coupon_cost"] / o["incremental_purchases"] if o["incremental_purchases"] else None))
                 be = break_even_rate(d["control_rate"], v, m, float(disc), r, c)
                 out["mart.economics_break_even"].append((
@@ -259,7 +282,8 @@ def write_workbook(ctx: StageContext, inputs: dict, results: dict) -> dict | Non
                           "outputs": {k: d[k] for k in OUTPUTS}})
     sens_cols = [col for col, _ in SCHEMAS["mart.economics_sensitivity"]]
     sensitivity = [{"discount": d["discount"], "depth": d["depth"], "effect": d["assumed_effect"],
-                    "outputs": {k: d[k] for k in OUTPUTS}}
+                    "outputs": {**{k: d[k] for k in OUTPUTS},
+                                "net_contribution_per_1000_accounts": d["net_contribution_per_1000_accounts"]}}
                    for d in (dict(zip(sens_cols, row)) for row in results["mart.economics_sensitivity"])]
     be_cols = [col for col, _ in SCHEMAS["mart.economics_break_even"]]
     break_even = [dict(zip(be_cols, row)) for row in results["mart.economics_break_even"]]
@@ -427,10 +451,11 @@ def _fetch(con, table: str, order: str) -> list[dict]:
 def render_report(ctx: StageContext, inputs: dict, checks: list, workbook: dict | None) -> str:
     con, cfg = ctx.con, ctx.cfg
     e = cfg["economics"]
-    a, x = e["assumptions"], e["experiment"]
+    a = e["assumptions"]
     window = int(e["outcome_window_days"])
     value = inputs["value"]
     depths = inputs["depths"]
+    spec_volumes = [float(v) for v in cfg["modeling"]["targeting_volumes"]]
     out: list[str] = []
     add = out.append
     add("# Campaign economics (Phase 11)\n")
@@ -441,32 +466,32 @@ def render_report(ctx: StageContext, inputs: dict, checks: list, workbook: dict 
         "the labelled assumptions held. Margin, contact cost, discount, redemption and treatment effect are assumptions; "
         "only the control purchase rate and the purchase value are observed, with no new intervention. A high predicted "
         "lapse probability is not evidence that a reminder or coupon would change behaviour: the experiment design "
-        "(`reports/experiment_design.md`) is how the treatment effect would be measured.\n")
+        "(`reports/experiment_design.md`) is how the treatment effect would be measured. Money is shown **per 1,000 "
+        "targeted accounts**, because totals on a research panel of a few thousand accounts say little about a "
+        "retailer's scale.\n")
 
-    add("## 1. The calculator\n")
-    add("For N targeted accounts with control purchase rate p_c and treatment purchase rate p_t, purchase value V, margin "
-        "m, discount d, redemption r and contact cost c:\n")
-    add("- incremental purchases = N(p_t − p_c); incremental spending = incremental purchases × V; contribution before "
-        "costs = incremental spending × m")
-    add("- coupon cost = N·p_t·r·d (every treated purchaser who redeems is paid, including those who would have bought "
-        "anyway); contact cost = N·c")
-    add("- net incremental contribution = contribution before costs − coupon cost − contact cost; marketing ROI = net ÷ "
-        "(coupon + contact cost)")
-    add("- break-even treatment rate p_t* = (p_c·V·m + c) ÷ (V·m − r·d), none when V·m ≤ r·d; break-even lift = p_t* − p_c\n")
-    scen = _fetch(con, "mart.economics_scenarios", "scenario_order")
-    add("Test scenarios (inputs in `config.yaml`; the first is the owner's worked example):\n")
-    add(_table(["Scenario", "N", "c", "V", "m", "d", "r", "p_c → p_t", "Purchases (control → treated)",
-                "Incremental purchases", "Incremental spending", "Contribution before costs", "Coupons", "Contact",
-                "Net", "ROI", "Break-even p_t"],
-               [[s["scenario"], _n(s["accounts"]), _usd(s["contact_cost"]), _usd(s["purchase_value"]), _p(s["margin"], 0),
-                 _usd(s["discount"]), _p(s["redemption"], 0), f"{_p(s['control_rate'])} → {_p(s['treatment_rate'])}",
-                 f"{_n(s['control_purchases'])} → {_n(s['treatment_purchases'])}", _n(s["incremental_purchases"]),
-                 _usd(s["incremental_spending"]), _usd(s["contribution_before_costs"]), _usd(s["coupon_cost"]),
-                 _usd(s["contact_cost_total"]), _usd(s["net_contribution"]),
-                 _ratio(s["roi"]),
-                 "none" if s["break_even_rate"] is None else _p(s["break_even_rate"], 2)] for s in scen],
-               "lrrrrrrlrrrrrrrrr"))
-    add("")
+    be = _fetch(con, "mart.economics_break_even", "discount, depth")
+    if be and value:
+        unit = float(value["mean_spending"]) * float(a["contribution_margin"])
+        add("## 1. Headline: the lift a campaign needs to break even\n")
+        add(f"Break-even lift = the increase in the purchase rate, in percentage points, at which the extra contribution "
+            f"pays for coupons and contacts. Each extra purchase contributes V·m = ${unit:.2f} (observed purchase value × "
+            "assumed margin). Coupons go to every treated purchaser, including those who would have bought anyway, so with "
+            "a coupon the break-even lift grows with the control rate. \"Unreachable\" means the break-even rate is above "
+            "100%.\n")
+        discounts = sorted({b["discount"] for b in be})
+
+        def lift(depth: float, disc: float) -> str:
+            b = next(b for b in be if b["discount"] == disc and abs(b["depth"] - depth) < 1e-9)
+            return _break_even_text(b["break_even_rate"], b["break_even_lift"])
+
+        shares = {d: next(b["discount_share_of_unit_contribution"] for b in be if b["discount"] == d) for d in discounts}
+        add(_table(["Depth", "Observed control rate"]
+                   + [("Reminder, no discount" if d == 0 else f"Discount {_usd(d)}") + f" ({_p(shares[d], 0)} of V·m)"
+                      for d in discounts],
+                   [[f"top {d['depth']:.0%}", _p(d["control_rate"], 2)] + [lift(d["depth"], disc) for disc in discounts]
+                    for d in depths]))
+        add("")
 
     add(f"## 2. Observed inputs (no new intervention; {window}-day outcome window)\n")
     if depths:
@@ -475,16 +500,25 @@ def render_report(ctx: StageContext, inputs: dict, checks: list, workbook: dict 
             f"{cfg['modeling']['evaluation_snapshot']}: {cand:,} accounts with an inactive (90+ days) replenishable "
             "category; each account's category it is least likely to return to (extended-history model), accounts "
             f"ranked from least to most likely to return. The control rate is the share that bought in that category "
-            f"within {window} days after the snapshot, the same window as the experiment's outcome (95% Wilson "
-            f"intervals). The {', '.join(f'{d:.0%}' for d in cfg['modeling']['targeting_volumes'])} depths are the "
-            "specification's volumes; the deeper ones show where accounts that would have bought anyway come in.\n")
-        add(_table(["Depth", "Accounts targeted", f"Control rate, {window} days (95% CI)", "Rate among accounts added",
-                    "12-month return rate (context)", "Mean predicted 12-month return (model)"],
-                   [[f"top {d['depth']:.0%}", _n(d["accounts"]),
+            f"within {window} days after the snapshot, the same window as the experiment's outcome. Intervals: 95% "
+            f"bootstrap ({int(cfg['modeling']['bootstrap_resamples']):,} resamples of the targeted accounts). The "
+            f"{', '.join(f'{d:.0%}' for d in spec_volumes)} depths are the specification's volumes; 50% and 100% show "
+            "the deep end.\n")
+        add(_table(["Depth", "Accounts targeted", f"Purchases within {window} days", "Control rate (95% CI)",
+                    "Rate among accounts added", "12-month return rate (context)"],
+                   [[f"top {d['depth']:.0%}", _n(d["accounts"]), _n(d["returned_in_window"]),
                      f"{_p(d['control_rate'], 2)} ({_p(d['ci_low'], 1)}–{_p(d['ci_high'], 1)})",
-                     _p(d["added_accounts_rate"], 2), _p(d["return_rate_12m"], 1), _p(d["mean_predicted_return_12m"], 1)]
-                    for d in depths]))
+                     _p(d["added_accounts_rate"], 2), _p(d["return_rate_12m"], 1)] for d in depths]))
         add("")
+        spec = [d for d in depths if any(abs(d["depth"] - v) < 1e-9 for v in spec_volumes)]
+        if spec:
+            overlap = max(d["ci_low"] for d in spec) <= min(d["ci_high"] for d in spec)
+            add(f"**Within {spec[0]['depth']:.0%}–{spec[-1]['depth']:.0%} the pattern is inconclusive.** The rates rest on "
+                + ", ".join(f"{d['returned_in_window']:,}" for d in spec) + " purchases among "
+                + ", ".join(f"{d['accounts']:,}" for d in spec) + " accounts"
+                + (", and their intervals overlap, so the differences between them are noise." if overlap
+                   else "; their intervals do not all overlap, but counts this small make any difference fragile.")
+                + " The calculator uses each depth's observed rate as it stands.\n")
     if value:
         add(f"**Purchase value:** ${float(value['mean_spending']):.2f} mean spending per customer-category purchase-day in "
             f"{value['category_type']} categories from {value['window_start']} to {value['window_end']} "
@@ -496,50 +530,55 @@ def render_report(ctx: StageContext, inputs: dict, checks: list, workbook: dict 
         f"worked example); discounts {', '.join(_usd(d) for d in a['discounts'])} per coupon ($0 = a reminder without a "
         f"discount); treatment effects {', '.join(_pt(t, 0) for t in a['treatment_effects'])} in the purchase rate.\n")
 
-    be = _fetch(con, "mart.economics_break_even", "discount, depth")
-    if be and value:
-        unit = float(value["mean_spending"]) * float(a["contribution_margin"])
-        add("## 3. Break-even\n")
-        add(f"Each extra purchase contributes V·m = ${unit:.2f}. A coupon redeemed on it costs r·d, and coupons also go to "
-            "every treated account that would have bought anyway, so the break-even lift (in percentage points of the "
-            "purchase rate) grows with the control rate. \"Unreachable\" means the break-even rate is above 100%.\n")
-        discounts = sorted({b["discount"] for b in be})
-
-        def lift(depth: float, disc: float) -> str:
-            b = next(b for b in be if b["discount"] == disc and abs(b["depth"] - depth) < 1e-9)
-            return _break_even_text(b["break_even_rate"], b["break_even_lift"])
-
-        shares = {d: next(b["discount_share_of_unit_contribution"] for b in be if b["discount"] == d) for d in discounts}
-        add(_table(["Depth", "Control rate"] + [f"Break-even lift, d = {_usd(d)} ({_p(shares[d], 0)} of V·m)"
-                                                for d in discounts],
-                   [[f"top {d['depth']:.0%}", _p(d["control_rate"], 2)] + [lift(d["depth"], disc) for disc in discounts]
-                    for d in depths]))
-        add("")
-
     sens = _fetch(con, "mart.economics_sensitivity", "discount, depth, assumed_effect")
     if sens:
-        add("## 4. Profit sensitivity: net incremental contribution by targeting capacity and assumed effect\n")
-        add("Rows are targeting depths (accounts targeted); columns are assumed treatment effects. Control rates are "
-            "observed at each depth, so the curve bends as deeper targeting reaches accounts with higher control rates.\n")
+        add("## 3. Net incremental contribution per 1,000 targeted accounts\n")
+        add("Rows are targeting depths; columns are assumed treatment effects; each depth uses its observed control rate. "
+            "Per 1,000 accounts the figures scale to any campaign size under the same rates and assumptions.\n")
         effects = sorted({s["assumed_effect"] for s in sens})
         for disc in sorted({s["discount"] for s in sens}):
-            add(f"**Discount {_usd(disc)}**" + (" (reminder without a discount)" if disc == 0 else "") + "\n")
+            add(f"**{'Reminder without a discount' if disc == 0 else f'Discount {_usd(disc)}'}**\n")
             body = []
             for d in depths:
                 cells = []
                 for eff in effects:
                     row = next(s for s in sens if s["discount"] == disc and abs(s["depth"] - d["depth"]) < 1e-9
                                and s["assumed_effect"] == eff)
-                    cells.append(f"{_usd(row['net_contribution'], 0)} ({_usd(row['net_per_account'])}/acct)")
-                body.append([f"top {d['depth']:.0%} ({_n(d['accounts'])})"] + cells)
-            add(_table(["Depth (accounts)"] + [f"Effect {_pt(eff, 0)}" for eff in effects], body))
+                    cells.append(_usd(row["net_contribution_per_1000_accounts"], 0))
+                body.append([f"top {d['depth']:.0%}"] + cells)
+            add(_table(["Depth"] + [f"Effect {_pt(eff, 0)}" for eff in effects], body))
             add("")
-        add("Full grid with coupon and contact costs, ROI and break-even: `data/processed/phase11/economics_sensitivity.csv` "
-            f"(local) and the workbook `{e['workbook']}`.\n")
+        add("Full grid (totals and per 1,000 accounts: incremental purchases, contribution, coupon and contact costs, ROI, "
+            f"break-even): `data/processed/phase11/economics_sensitivity.csv` (local) and the workbook `{e['workbook']}`.\n")
 
-    add("## 5. What the results show\n")
+    add("## 4. What the results show\n")
     for line in _findings(cfg, inputs, be, sens):
         add(line)
+    add("")
+
+    add("## 5. The calculator and test scenarios\n")
+    add("For N targeted accounts with control purchase rate p_c and treatment purchase rate p_t, purchase value V, margin "
+        "m, discount d, redemption r and contact cost c:\n")
+    add("- incremental purchases = N(p_t − p_c); incremental spending = incremental purchases × V; contribution before "
+        "costs = incremental spending × m")
+    add("- coupon cost = N·p_t·r·d (every treated purchaser who redeems is paid, including those who would have bought "
+        "anyway); contact cost = N·c")
+    add("- net incremental contribution = contribution before costs − coupon cost − contact cost; marketing ROI = net ÷ "
+        "(coupon + contact cost)")
+    add("- break-even treatment rate p_t* = (p_c·V·m + c) ÷ (V·m − r·d), none when V·m ≤ r·d; break-even lift = p_t* − p_c\n")
+    scen = _fetch(con, "mart.economics_scenarios", "scenario_order")
+    add("Test scenarios (inputs in `config.yaml`; the first is the owner's worked example; totals, since each scenario "
+        "states its own N):\n")
+    add(_table(["Scenario", "N", "c", "V", "m", "d", "r", "p_c → p_t", "Purchases (control → treated)",
+                "Incremental purchases", "Incremental spending", "Contribution before costs", "Coupons", "Contact",
+                "Net", "ROI", "Break-even p_t"],
+               [[s["scenario"], _n(s["accounts"]), _usd(s["contact_cost"]), _usd(s["purchase_value"]), _p(s["margin"], 0),
+                 _usd(s["discount"]), _p(s["redemption"], 0), f"{_p(s['control_rate'])} → {_p(s['treatment_rate'])}",
+                 f"{_n(s['control_purchases'])} → {_n(s['treatment_purchases'])}", _n(s["incremental_purchases"]),
+                 _usd(s["incremental_spending"]), _usd(s["contribution_before_costs"]), _usd(s["coupon_cost"]),
+                 _usd(s["contact_cost_total"]), _usd(s["net_contribution"]), _ratio(s["roi"]),
+                 "none" if s["break_even_rate"] is None else _p(s["break_even_rate"], 2)] for s in scen],
+               "lrrrrrrlrrrrrrrrr"))
     add("")
 
     add("## 6. Excel workbook\n")
@@ -547,8 +586,9 @@ def render_report(ctx: StageContext, inputs: dict, checks: list, workbook: dict 
         add("Not written (no observed inputs).\n")
     else:
         add(f"`{e['workbook']}`: inputs (assumptions in blue on yellow, observed inputs in green), the test scenarios, "
-            "the full sensitivity grid, the profit curve with a chart, break-even and the experiment sizing, all as live "
-            "formulas, plus a cross-check sheet against the Python values. "
+            "the full sensitivity grid with money per 1,000 targeted accounts, the profit curve per 1,000 accounts with a "
+            "chart, break-even and the experiment sizing, all as live formulas, plus a cross-check sheet against the "
+            "Python values. "
             + (f"Excel recalculated the workbook and all {workbook['compared']:,} outputs agree with Python (money to the "
                f"cent; rates to 1e-9; sample sizes exactly). The workbook's own cross-check reads: "
                f"\"{workbook['summary']}\"." if workbook.get("recalculated") and not workbook.get("differences")
@@ -569,49 +609,41 @@ def _findings(cfg: dict, inputs: dict, be: list[dict], sens: list[dict]) -> list
     if not depths or not value:
         return lines
     unit = float(value["mean_spending"]) * float(a["contribution_margin"])
-    first, last = depths[0], depths[-1]
-    lines.append(f"- **Observed control rates rise only modestly with depth:** {_p(first['control_rate'], 2)} at the top "
-                 f"{first['depth']:.0%} and {_p(last['control_rate'], 2)} at the top {last['depth']:.0%}; accounts added "
-                 f"in the last band return at {_p(last['added_accounts_rate'], 2)}. Within the specification's volumes the "
-                 "rate stays low because the model picks each account's least likely category: few targeted accounts "
-                 f"would have bought anyway within {e['outcome_window_days']} days.")
+    spec_volumes = [float(v) for v in cfg["modeling"]["targeting_volumes"]]
+    spec = [b for b in be if any(abs(b["depth"] - v) < 1e-9 for v in spec_volumes)]
     for disc in sorted({b["discount"] for b in be}):
-        rows = [b for b in be if b["discount"] == disc]
+        rows = [b for b in spec if b["discount"] == disc] or [b for b in be if b["discount"] == disc]
         share = rows[0]["discount_share_of_unit_contribution"]
         name = "A reminder without a discount" if disc == 0 else f"A {_usd(disc)} coupon"
         if all(b["break_even_rate"] is None or b["break_even_rate"] > 1 for b in rows):
             lines.append(f"- **{name}** takes {_p(share, 0)} of the ${unit:.2f} contribution of each purchase at the "
-                         "observed purchase value, so no achievable lift breaks even (the break-even rate is above 100% "
-                         "or does not exist).")
+                         "observed purchase value, so no achievable lift breaks even.")
             continue
-        lo, hi = rows[0], rows[-1]
-        if abs((lo["break_even_lift"] or 0) - (hi["break_even_lift"] or 0)) < 1e-9:
-            lines.append(f"- **{name}** breaks even with a lift of {_pt(lo['break_even_lift'])} at every depth: with no "
-                         "coupon, the lift only has to pay for contacts (contact cost ÷ contribution per purchase).")
+        lifts = [b["break_even_lift"] for b in rows]
+        if max(lifts) - min(lifts) < 1e-9:
+            lines.append(f"- **{name}** needs a lift of {_pt(lifts[0])} to break even at every depth: with no coupon, the "
+                         "lift only has to pay for contacts (contact cost ÷ contribution per purchase).")
             continue
-        lines.append(f"- **{name}** breaks even with a lift of {_pt(lo['break_even_lift'])} at the top {lo['depth']:.0%} "
-                     f"and {_pt(hi['break_even_lift'])} at the top {hi['depth']:.0%}: the coupon takes {_p(share, 0)} of each "
-                     f"purchase's ${unit:.2f} contribution, and the rise with depth is the coupon paid to accounts that would "
-                     "have bought anyway.")
+        lines.append(f"- **{name}** needs a lift of {_pt(min(lifts))} to {_pt(max(lifts))} at the "
+                     f"{', '.join(f'{v:.0%}' for v in spec_volumes)} depths: the coupon takes {_p(share, 0)} of each "
+                     f"purchase's ${unit:.2f} contribution and is also paid to accounts that would have bought anyway.")
+    spec_depths = [d for d in depths if any(abs(d["depth"] - v) < 1e-9 for v in spec_volumes)]
+    if spec_depths:
+        lines.append(f"- **Control rates within the specification's volumes are inconclusive:** "
+                     + "; ".join(f"{_p(d['control_rate'], 1)} at the top {d['depth']:.0%} ({d['returned_in_window']:,} of "
+                                 f"{d['accounts']:,} accounts)" for d in spec_depths)
+                     + ". Counts this small cannot show whether the rate changes between these depths.")
     if sens:
-        disc, eff = float(x["discount"]), float(x["assumed_lift"])
-        per = [s for s in sens if s["discount"] == disc and s["assumed_effect"] == eff]
-        if len(per) >= 2:
-            lines.append(f"- **Discount {_usd(disc)}, assumed effect {_pt(eff, 0)}:** net contribution per targeted account "
-                         f"is {_usd(per[0]['net_per_account'])} at the top {per[0]['depth']:.0%} and "
-                         f"{_usd(per[-1]['net_per_account'])} at the top {per[-1]['depth']:.0%}; coupon cost per incremental "
-                         f"purchase rises from {_usd(per[0]['coupon_cost_per_incremental_purchase'])} to "
-                         f"{_usd(per[-1]['coupon_cost_per_incremental_purchase'])}.")
-        for d in sorted({s["discount"] for s in sens if s["discount"] > 0}):
-            for eff in sorted({s["assumed_effect"] for s in sens}):
-                curve = [s for s in sens if s["discount"] == d and s["assumed_effect"] == eff]
-                best = max(curve, key=lambda s: s["net_contribution"])
-                if best["net_contribution"] > 0 and best is not curve[-1] and curve[-1]["net_contribution"] < \
-                        best["net_contribution"]:
-                    lines.append(f"- **The profit curve bends** (discount {_usd(d)}, effect {_pt(eff, 0)}): net contribution "
-                                 f"peaks at the top {best['depth']:.0%} ({_usd(best['net_contribution'], 0)}) and falls to "
-                                 f"{_usd(curve[-1]['net_contribution'], 0)} at the top {curve[-1]['depth']:.0%}, as deeper "
-                                 "targeting pays coupons to accounts that would have bought anyway.")
+        ref_depth = float(x["design_depth"])
+        eff = float(x["assumed_lift"])
+        ref = [s for s in sens if abs(s["depth"] - ref_depth) < 1e-9 and s["assumed_effect"] == eff]
+        if ref:
+            def offer(discount: float) -> str:
+                return "reminder only" if discount == 0 else f"{_usd(discount)} coupon"
+
+            lines.append(f"- **Per 1,000 accounts at the top {ref_depth:.0%}, assumed effect {_pt(eff, 0)}:** "
+                         + "; ".join(f"{offer(r['discount'])} {_usd(r['net_contribution_per_1000_accounts'], 0)}"
+                                     for r in ref) + " net incremental contribution.")
     scen = e["test_scenarios"][0]
     be0 = break_even_rate(*(float(scen[k]) for k in ("control_rate", "purchase_value", "margin", "discount", "redemption",
                                                      "contact_cost")))

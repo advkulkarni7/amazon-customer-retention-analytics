@@ -2,7 +2,7 @@
 
 > **Provisional: based on the Kaggle copy of doi:10.7910/DVN/YGLYDY. The comparison with the Harvard Dataverse original is pending (decision D-031).**
 >
-> Run `6a25d3d38395`, generated 2026-12-24. **A proposal, not a result:** no experiment has been run and no outcome is reported. The panel supplies only planning inputs (observed control rates and purchase values); the treatment effects are assumptions the test would measure.
+> Run `cb66bc248ae1`, generated 2026-12-24. **A proposal, not a result:** no experiment has been run and no outcome is reported. The panel supplies only planning inputs (observed control rates and purchase values); the treatment effects are assumptions the test would measure.
 
 ## 1. Question
 

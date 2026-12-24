@@ -208,6 +208,10 @@ Aggregated analysis tables; small-group suppression is applied when they are exp
 | `mart.economics_break_even` | Depth × discount | Break-even treatment rate and lift; discount as a share of the contribution per purchase |
 | `mart.experiment_sizing` / `mart.experiment_detectable_effects` | Sizing / arm size | Accounts per arm and in all arms for each sizing (owner's reference, panel-based, Holm step, contribution outcome); detectable purchase-rate lift and contribution difference at given arm sizes |
 
+## Public exports (Phase 12)
+
+Aggregated, suppression-checked CSV files for the Tableau dashboards in `data/public_exports/`, one or more per dashboard view, built by stage `dashboard_exports` from the mart tables above (specifications in `src/dashboard_specs.py`, D-058). `_export_manifest.csv` lists each file's dashboard, grain, label version, group-size field and suppression counts; `_field_definitions.csv` and the generated [tableau_field_reference.md](tableau_field_reference.md) give every field's meaning and aggregation rule. Every row carries the provisional source label; groups under 30 accounts are withheld, with complementary suppression; distinct-account counts have total rows at each reporting level.
+
 ## Meta layer
 
 Run log (`meta.pipeline_runs`, with `analysis_source` and `source_status`), source register (`meta.source_files`), raw profiles (Phase 1), data quality tables (Phase 2: `meta.dataset_summary`, `meta.dq_*`, `meta.column_missingness`, `meta.dq_checks`) and Phase 3 summaries (`meta.panel_summary`, `meta.gift_card_relabel`, `meta.core_checks`). All are aggregates keyed by `run_id`; definitions are in `sql/00_create_schemas.sql`.

@@ -110,7 +110,9 @@ def workbook(tmp_path_factory):
             for eff in a["treatment_effects"]:
                 s = Scenario(d["accounts"], a["contact_cost"], 18.5, a["contribution_margin"], disc, a["redemption_rate"],
                              d["control_rate"], d["control_rate"] + eff)
-                sensitivity.append({"discount": disc, "depth": d["depth"], "effect": eff, "outputs": evaluate(s)})
+                o = evaluate(s)
+                o["net_contribution_per_1000_accounts"] = 1000 * o["net_contribution"] / s.accounts
+                sensitivity.append({"discount": disc, "depth": d["depth"], "effect": eff, "outputs": o})
             be = break_even_rate(d["control_rate"], 18.5, a["contribution_margin"], disc, a["redemption_rate"],
                                  a["contact_cost"])
             break_even.append({"depth": d["depth"], "discount": disc,

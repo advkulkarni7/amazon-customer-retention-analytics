@@ -150,7 +150,7 @@ N = customers targeted; p_c, p_t = purchase rates without and with the campaign;
 | 6 Predictive Targeting and Campaign Economics | Model comparison, lift by decile, precision at 5/10/20% (all vs replenishable), calibration, sharing audit, financial simulator and profit sensitivity | Volume, simulator parameters |
 | Methodology and Data Quality | Lineage, raw vs analyzed counts, data quality summary, limitations, suppression rule | — |
 
-Only aggregates are published. Groups under 30 accounts are suppressed, with complementary suppression where a hidden cell could be derived. Distinct counts are precomputed for each reporting level.
+Only aggregates are published. Groups under 30 accounts are suppressed, with complementary suppression where a hidden cell could be derived. Distinct counts are precomputed for each reporting level. The exports, field rules and publishing workflow are in [tableau_build_guide.md](tableau_build_guide.md) (D-058): work stays local (.twbx) until the owner approves publishing.
 
 ## 9. Deliverables by phase
 

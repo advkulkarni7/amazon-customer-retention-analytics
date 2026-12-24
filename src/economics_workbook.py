@@ -214,7 +214,7 @@ def build_workbook(path: Path, *, label: str, assumptions: dict, observed: dict,
              "Assumed effect (absolute change in rate)",
              "Treatment rate", "Incremental purchases", "Incremental spending ($)", "Contribution before costs ($)",
              "Coupon cost ($)", "Contact cost ($)", "Net incremental contribution ($)", "Marketing ROI",
-             "Break-even p_t", "Break-even lift"]
+             "Break-even p_t", "Break-even lift", "Net per 1,000 targeted accounts ($)"]
     _header(ws, 4, heads)
     for j in range(1, len(heads) + 1):
         ws.column_dimensions[get_column_letter(j)].width = 15
@@ -230,14 +230,16 @@ def build_workbook(path: Path, *, label: str, assumptions: dict, observed: dict,
                     (13, f'=IF(J{i}+K{i}=0,"",L{i}/(J{i}+K{i}))', RATIO),
                     (14, f'=IF(PurchaseValue*Margin-Redemption*A{i}<=0,"none",'
                          f'(D{i}*PurchaseValue*Margin+ContactCost)/(PurchaseValue*Margin-Redemption*A{i}))', RATE),
-                    (15, f'=IF(ISNUMBER(N{i}),N{i}-D{i},"none")', RATE)]
+                    (15, f'=IF(ISNUMBER(N{i}),N{i}-D{i},"none")', RATE),
+                    (16, f'=IF(C{i}=0,"",L{i}/C{i}*1000)', MONEY)]
         for j, formula, fmt in formulas:
             _style(ws.cell(i, j), formula, fmt=fmt)
         o = row["outputs"]
         for col, key, kind in (("G", "incremental_purchases", "count"), ("H", "incremental_spending", "money"),
                                ("J", "coupon_cost", "money"), ("K", "contact_cost_total", "money"),
                                ("L", "net_contribution", "money"), ("M", "roi", "rate"),
-                               ("N", "break_even_rate", "rate"), ("O", "break_even_lift", "rate")):
+                               ("N", "break_even_rate", "rate"), ("O", "break_even_lift", "rate"),
+                               ("P", "net_contribution_per_1000_accounts", "money")):
             v = o[key]
             checks.append(Check(f"Sensitivity d={row['discount']:.2f} depth={row['depth']:.0%} effect={row['effect']:.0%}: "
                                 f"{key}", "Sensitivity", f"{col}{i}",
@@ -246,7 +248,7 @@ def build_workbook(path: Path, *, label: str, assumptions: dict, observed: dict,
 
     # ------------------------------------------------------------ Profit curve
     ws = wb.create_sheet("Profit curve")
-    _style(ws["A1"], "Net incremental contribution by accounts targeted ($), at the discount set on the Inputs sheet",
+    _style(ws["A1"], "Net incremental contribution per 1,000 targeted accounts ($), at the discount set on the Inputs sheet",
            bold=True)
     _style(ws["A2"], label, italic=True)
     _style(ws["A3"], "Control rates are observed at each depth; the assumed effects (blue) are not observed.", italic=True)
@@ -265,15 +267,22 @@ def build_workbook(path: Path, *, label: str, assumptions: dict, observed: dict,
         _style(ws.cell(r, 3), f"=Inputs!C{src}", color=GREEN, fmt=RATE)
         for k in range(len(curve_effects)):
             col = get_column_letter(4 + k)
-            _style(ws.cell(r, 4 + k), f"=$B{r}*{col}$6*PurchaseValue*Margin-$B{r}*($C{r}+{col}$6)*Redemption*CurveDiscount"
-                                      f"-$B{r}*ContactCost", fmt=MONEY)
+            _style(ws.cell(r, 4 + k), f"=1000*({col}$6*PurchaseValue*Margin-($C{r}+{col}$6)*Redemption*CurveDiscount"
+                                      f"-ContactCost)", fmt=MONEY)
+            match = next((row for row in sensitivity if abs(row["discount"] - curve_discount) < 1e-9
+                          and abs(row["depth"] - d["depth"]) < 1e-9 and abs(row["effect"] - curve_effects[k]) < 1e-9), None)
+            if match is not None:
+                checks.append(Check(f"Profit curve depth={d['depth']:.0%} effect={curve_effects[k]:.0%}: net per 1,000",
+                                    "Profit curve", f"{col}{r}", match["outputs"]["net_contribution_per_1000_accounts"],
+                                    "money"))
     last = 7 + len(depths) - 1
     chart = ScatterChart()
-    chart.title = "Net incremental contribution by accounts targeted"
+    chart.title = "Net incremental contribution per 1,000 targeted accounts"
     chart.style = 13
-    chart.x_axis.title = "Accounts targeted"
-    chart.y_axis.title = "Net incremental contribution ($)"
-    xs = Reference(ws, min_col=2, min_row=7, max_row=last)
+    chart.x_axis.title = "Targeting depth (share of candidate accounts)"
+    chart.y_axis.title = "Net per 1,000 targeted accounts ($)"
+    chart.x_axis.number_format = "0%"
+    xs = Reference(ws, min_col=1, min_row=7, max_row=last)
     for k in range(len(curve_effects)):
         ys = Reference(ws, min_col=4 + k, min_row=7, max_row=last)
         series = Series(ys, xs, title=_effect_label(curve_effects[k]))

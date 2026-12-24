@@ -1,0 +1,111 @@
+"""Phase 12: suppression rules, reconciliation and the export stage on synthetic fixtures."""
+
+import duckdb
+import numpy as np
+import pandas as pd
+import pytest
+import yaml
+
+from run_pipeline import main
+from src.config import DEFAULT_CONFIG_PATH, load_config
+from src.dashboard_exports import exposed_partitions, reconcile, suppress
+from src.dashboard_specs import FIELDS, Export, exports
+
+
+def _frame(rows, totals=()):
+    cols = ["analysis_source", "source_status", "provisional_note", "label_version", "row_type", "is_suppressed",
+            "is_complementary", "year", "segment", "accounts", "share_of_accounts", "median_spending"]
+    data = [["k", "p", "note", "x", "group", False, False, *r] for r in rows]
+    data += [["k", "p", "note", "x", "total", False, False, *t] for t in totals]
+    df = pd.DataFrame(data, columns=cols)
+    df.attrs["integers"] = ["accounts"]
+    return df
+
+
+SPEC = Export("t", "test", "test", "year × segment", "SELECT 1", ["year", "segment"], "accounts",
+              additive_cols=["accounts", "share_of_accounts"], partition_by=["year"])
+
+
+def test_small_groups_are_withheld_and_complemented():
+    raw = _frame([(2021, "A", 500, 0.5, 10.0), (2021, "B", 480, 0.48, 12.0), (2021, "C", 20, 0.02, 14.0)],
+                 totals=[(2021, None, 1000, None, None)])
+    out = suppress(raw, SPEC, 30)
+    small = out[out.segment == "C"].iloc[0]
+    assert small.is_suppressed and pd.isna(small.accounts) and pd.isna(small.median_spending)
+    comp = out[out.is_complementary]
+    assert list(comp.segment) == ["B"]                       # the smallest other group
+    assert pd.isna(comp.iloc[0].accounts) and comp.iloc[0].median_spending == 12.0   # count withheld, rate kept
+    assert not exposed_partitions(out, raw["accounts"].astype(float), SPEC, pd.Series(False, index=out.index))
+
+
+def test_no_complement_when_the_total_is_withheld_or_two_cells_are_hidden():
+    raw = _frame([(2021, "A", 20, 0.5, 1.0), (2021, "B", 5, 0.5, 2.0)], totals=[(2021, None, 25, None, None)])
+    out = suppress(raw, SPEC, 30)
+    assert out[out.row_type == "total"].is_suppressed.all()  # a total under 30 is withheld too
+    assert not out.is_complementary.any()
+
+
+def test_zero_groups_are_shown_and_a_lone_group_withholds_its_total():
+    raw = _frame([(2022, "A", 0, 0.0, None), (2022, "B", 12, 1.0, 5.0)], totals=[(2022, None, 40, None, None)])
+    out = suppress(raw, SPEC, 30)
+    assert out[out.segment == "A"].accounts.iloc[0] == 0 and not out[out.segment == "A"].is_suppressed.iloc[0]
+    assert out[out.row_type == "total"].is_suppressed.all()  # nothing else to withhold, so the total goes
+
+
+def test_data_quality_groups_keep_their_count_only():
+    spec = Export("t", "test", "test", "g", "SELECT 1", ["year", "segment"], "accounts", dq_col="is_dq")
+    raw = _frame([(2021, "A", 500, 0.9, 10.0), (2021, "not matched", 2, 0.1, 99.0)])
+    raw["is_dq"] = [False, True]
+    out = suppress(raw, spec, 30)
+    dq = out[out.is_dq].iloc[0]
+    assert dq.accounts == 2 and pd.isna(dq.median_spending) and pd.isna(dq.share_of_accounts) and not dq.is_suppressed
+
+
+def test_reconcile_catches_a_changed_cell(tmp_path):
+    raw = _frame([(2021, "A", 500, 0.5, 10.0), (2021, "B", 500, 0.5, 12.0)])
+    out = suppress(raw, SPEC, 30)
+    path = tmp_path / "t.csv"
+    out.to_csv(path, index=False)
+    assert reconcile(SPEC, raw, path) == []
+    tampered = pd.read_csv(path)
+    tampered.loc[0, "median_spending"] = 11.0
+    tampered.loc[1, "accounts"] = np.nan                     # blank without being withheld
+    tampered.to_csv(path, index=False)
+    problems = reconcile(SPEC, raw, path)
+    assert any("median_spending" in p for p in problems) and any("blank without" in p for p in problems)
+
+
+def test_every_export_has_a_defined_size_field_and_rule():
+    for spec in exports(load_config()):
+        assert spec.dashboard and spec.title and spec.grain
+        if spec.size_col:
+            assert spec.size_col in FIELDS and FIELDS[spec.size_col][1] == "NEVER SUM", spec.name
+    assert all(rule in ("SUM", "NEVER SUM", "DO NOT AGGREGATE", "DIMENSION") for _, rule in FIELDS.values())
+
+
+@pytest.fixture(scope="module")
+def db(tmp_path_factory):
+    text = DEFAULT_CONFIG_PATH.read_text(encoding="utf-8")
+    text = text.replace("analysis_source: kaggle", "analysis_source: harvard")
+    text = text.replace("analysis_source_status: provisional", "analysis_source_status: canonical")
+    cfg = yaml.safe_load(text)
+    cfg["modeling"]["bootstrap_resamples"] = 20
+    folder = tmp_path_factory.mktemp("phase12")
+    (folder / "config.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+    assert main(["--fixtures", "--config", str(folder / "config.yaml"), "--database", str(folder / "f.duckdb")]) == 0
+    con = duckdb.connect(str(folder / "f.duckdb"), read_only=True)
+    yield con
+    con.close()
+
+
+def test_phase12_checks_pass_on_fixtures(db):
+    results = dict(db.execute("SELECT check_name, passed FROM meta.analysis_checks WHERE phase = 12").fetchall())
+    assert len(results) >= 8 and all(results.values()), results
+    assert "no customer identifiers in any export" in results
+
+
+def test_no_export_query_returns_an_identifier_column(db):
+    for spec in exports(load_config()):
+        for sql in filter(None, (spec.sql, spec.totals_sql)):
+            columns = [d[0].lower() for d in db.execute(sql).description]
+            assert "customer_id" not in columns and all(c in FIELDS for c in columns), (spec.name, columns)
