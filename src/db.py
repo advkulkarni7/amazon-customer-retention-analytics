@@ -87,6 +87,29 @@ def replace_if_changed(new: Path, target: Path) -> bool:
     return True
 
 
+def _xlsx_content(path: Path) -> dict[str, bytes]:
+    """The parts of an .xlsx file, without the save timestamps that change on every write."""
+    import re
+    import zipfile
+    with zipfile.ZipFile(path) as archive:
+        parts = {name: archive.read(name) for name in archive.namelist()}
+    if "docProps/core.xml" in parts:
+        parts["docProps/core.xml"] = re.sub(rb"<dcterms:(created|modified)[^>]*>[^<]*</dcterms:\1>", b"",
+                                            parts["docProps/core.xml"])
+    return parts
+
+
+def replace_xlsx_if_changed(new: Path, target: Path) -> bool:
+    """replace_if_changed for Excel files: openpyxl stamps the save time into the file and the zip entries, so the
+    bytes always differ; compare the parts instead, ignoring the created and modified times."""
+    new, target = Path(new), Path(target)
+    if target.is_file() and _xlsx_content(target) == _xlsx_content(new):
+        new.unlink()
+        return False
+    new.replace(target)
+    return True
+
+
 def copy_to_csv_if_changed(con: duckdb.DuckDBPyConnection, select_sql: str, target: Path,
                            params: list | None = None) -> bool:
     """COPY a query to CSV (with header), replacing `target` only when its content changes."""

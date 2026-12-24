@@ -2,7 +2,7 @@
 
 > **Provisional: based on the Kaggle copy of doi:10.7910/DVN/YGLYDY. The comparison with the Harvard Dataverse original is pending (decision D-031).**
 >
-> Generated 2026-12-24 by `python run_pipeline.py` (stage `dashboard_exports`, run `5f3dc5cc91e6`). Companion to [tableau_build_guide.md](tableau_build_guide.md). The same content is in `data/public_exports/_field_definitions.csv` and `_export_manifest.csv`.
+> Generated 2026-12-24 by `python run_pipeline.py` (stage `dashboard_exports`, run `add1028f3e5a`). Companion to [tableau_build_guide.md](tableau_build_guide.md). The same content is in `data/public_exports/_field_definitions.csv` and `_export_manifest.csv`. For the Tableau Public web editor, each export is also a sheet of its dashboard's upload file in `data/public_exports/tableau/` (build guide, Section 5).
 
 Aggregation rules: **SUM** additive (safe to sum across the export's rows within one filter context); **NEVER SUM** distinct accounts or overlapping counts (use the `row_type = total` row, or show one row at a time); **DO NOT AGGREGATE** rates, ratios, indices, medians and interval bounds (show per row; set the default aggregation to Attribute or Minimum on a single row); **DIMENSION** keys and labels.
 
@@ -10,11 +10,13 @@ Aggregation rules: **SUM** additive (safe to sum across the export's rows within
 
 `accounts`, `accounts_active_recently`, `accounts_inactive_category_active_elsewhere`, `accounts_with_inactive_category`, `active_accounts`, `active_members`, `active_participants`, `actual_shoppers`, `added_accounts`, `adopters`, `adopters_observable`, `at_risk`, `candidate_accounts`, `candidates`, `categories`, `category_months`, `category_shoppers`, `censored`, `cohort_size`, `different_only`, `eligible`, `eligible_accounts`, `eligible_relationships`, `exact_any`, `exact_first_return`, `flagged`, `flagged_nonreturned`, `flagged_returned`, `identical_only`, `identifiers_unavailable`, `inactive_holiday_returns`, `inactive_relationships`, `inactive_returned`, `matched_volume`, `mixed`, `months`, `nonreturners`, `observable_members`, `participants`, `positives`, `purchases`, `relationships`, `repeat_customers`, `repeat_events`, `repeaters`, `returned_jan_feb`, `returned_jan_oct`, `returned_next_holiday`, `returned_next_holiday_skipping_jan_oct`, `returners`, `returners_complete_ids`, `selected`, `shoppers`, `supported_categories`, `top_accounts`, `top_declining`, `top_shared`
 
-Set their default aggregation to **Attribute** (or Minimum) when you connect each data source, and read totals from the `row_type = total` rows.
+Set their default aggregation to **Attribute** (or Minimum) if the editor offers a default aggregation; in any case use `ATTR()` (or `MIN()` on a single row) in each view, never `SUM()`, and read totals from the `row_type = total` rows.
 
 ## 1 Executive Overview
 
 ### `d1_monthly_trend.csv`: Monthly activity and spending
+
+Upload file: `dashboard_1_executive_overview.xlsx`.
 
 grain: month (total row: whole window); 59 rows; labels: no category labels (account level); group size: `active_accounts` (accounts); 1 total rows.
 
@@ -36,6 +38,8 @@ grain: month (total row: whole window); 59 rows; labels: no category labels (acc
 | `uncategorized_spending` | SUM | Spending on records without a category, nominal |
 
 ### `d1_period_trends.csv`: Calendar years and comparable January–October periods
+
+Upload file: `dashboard_1_executive_overview.xlsx`.
 
 grain: period type × year (total row per period type); 12 rows; labels: no category labels (account level); group size: `active_accounts` (accounts); 2 total rows.
 
@@ -60,6 +64,8 @@ grain: period type × year (total row per period type); 12 rows; labels: no cate
 
 ### `d1_spending_decomposition.csv`: January–October spending change in four factors
 
+Upload file: `dashboard_1_executive_overview.xlsx`.
+
 grain: comparison × basis × variant × factor; 80 rows; labels: no category labels (account level).
 
 
@@ -81,6 +87,8 @@ grain: comparison × basis × variant × factor; 80 rows; labels: no category la
 
 ### `d1_department_contribution.csv`: January–October spending by department
 
+Upload file: `dashboard_1_executive_overview.xlsx`.
+
 grain: year × department (total row per year); 125 rows; labels: merged gift-card labels; group size: `shoppers` (accounts); 5 total rows.
 
 
@@ -96,6 +104,8 @@ grain: year × department (total row per year); 125 rows; labels: merged gift-ca
 
 ### `d1_concentration_curve.csv`: Cumulative share of spending by account decile
 
+Upload file: `dashboard_1_executive_overview.xlsx`.
+
 grain: 12-month window × variant × account decile; 80 rows; labels: no category labels (account level).
  Each decile is 10% of the window's active accounts (over 400 accounts).
 
@@ -110,6 +120,8 @@ grain: 12-month window × variant × account decile; 80 rows; labels: no categor
 ## 2 Customer Retention and Purchase Cycles
 
 ### `d2_cohort_heatmap.csv`: Category-adoption cohort retention by month since adoption
+
+Upload file: `dashboard_2_customer_retention_and_purchase_cycles.xlsx`.
 
 grain: category group × adoption year × month since adoption; 900 rows; labels: merged gift-card labels; group size: `observable_members` (relationships).
  Blank is not zero: months past the end of the window are unobservable (is_unobservable).
@@ -128,6 +140,8 @@ grain: category group × adoption year × month since adoption; 900 rows; labels
 | `is_unobservable` | DIMENSION | True when no member can be observed yet: blank, not zero |
 
 ### `d2_repeat_rates.csv`: k-day repeat rates for category-adoption cohorts
+
+Upload file: `dashboard_2_customer_retention_and_purchase_cycles.xlsx`.
 
 grain: scope × group × cohort × horizon; 1,560 rows; labels: merged gift-card labels; group size: `adopters_observable` (relationships).
  For a single category each relationship is one account; for groups of categories, relationships.
@@ -148,6 +162,8 @@ grain: scope × group × cohort × horizon; 1,560 rows; labels: merged gift-card
 
 ### `d2_kaplan_meier.csv`: Kaplan–Meier probability of a second purchase in the category
 
+Upload file: `dashboard_2_customer_retention_and_purchase_cycles.xlsx`.
+
 grain: group × day since first purchase; 5,721 rows; labels: merged gift-card labels; group size: `at_risk` (relationships); 8 rows withheld, 0 complementary.
  Points with fewer than 30 relationships at risk are withheld.
 
@@ -165,6 +181,8 @@ grain: group × day since first purchase; 5,721 rows; labels: merged gift-card l
 
 ### `d2_time_to_second_purchase.csv`: Median days to a second purchase (Kaplan–Meier)
 
+Upload file: `dashboard_2_customer_retention_and_purchase_cycles.xlsx`.
+
 grain: group; 16 rows; labels: merged gift-card labels; group size: `adopters` (relationships).
 
 
@@ -179,6 +197,8 @@ grain: group; 16 rows; labels: merged gift-card labels; group size: `adopters` (
 | `km_median_days` | DO NOT AGGREGATE | Kaplan–Meier median days to a second purchase |
 
 ### `d2_purchase_cycles.csv`: Purchase-cycle distributions (gaps between purchase-days)
+
+Upload file: `dashboard_2_customer_retention_and_purchase_cycles.xlsx`.
 
 grain: scope × category (total row: accounts with a repeat in any category); 1,622 rows; labels: merged gift-card labels; group size: `repeat_customers` (accounts); 757 rows withheld, 0 complementary; 1 total rows.
  For category types, the count is customer-category pairs (relationships).
@@ -201,6 +221,8 @@ grain: scope × category (total row: accounts with a repeat in any category); 1,
 
 ### `d2_customer_cohorts.csv`: Annual first-observed customer cohorts (supplementary)
 
+Upload file: `dashboard_2_customer_retention_and_purchase_cycles.xlsx`.
+
 grain: first-observed year × month offset (total row: all participants); 286 rows; labels: no category labels (account level); group size: `cohort_size` (accounts); 57 rows withheld, 57 complementary; 1 total rows.
  The 2018 cohort is left-censored: its members may have bought before 2018.
 
@@ -218,6 +240,8 @@ grain: first-observed year × month offset (total row: all participants); 286 ro
 ## 3 Churn and Inactivity Diagnostics
 
 ### `d3_inactivity_thresholds.csv`: Inactivity rules from 30 to 270 days
+
+Upload file: `dashboard_3_churn_and_inactivity_diagnostics.xlsx`.
 
 grain: level × snapshot × threshold; 72 rows; labels: merged gift-card labels; group size: `flagged` (accounts or relationships (level)).
  Account-level rows count any purchase, so they do not depend on category labels.
@@ -239,6 +263,8 @@ grain: level × snapshot × threshold; 72 rows; labels: merged gift-card labels;
 | `lift` | DO NOT AGGREGATE | Precision ÷ prevalence |
 
 ### `d3_active_elsewhere.csv`: Headline 1: inactive in a category, active elsewhere (account level)
+
+Upload file: `dashboard_1_executive_overview.xlsx`, `dashboard_3_churn_and_inactivity_diagnostics.xlsx`.
 
 grain: snapshot; 7 rows; labels: merged gift-card labels; group size: `eligible_accounts` (accounts).
  Headline 1 is at account level (D-009, owner's Phase 12 note). Relationship counts are context only.
@@ -263,6 +289,8 @@ grain: snapshot; 7 rows; labels: merged gift-card labels; group size: `eligible_
 
 ### `d3_overdue_rules.csv`: Overdue rules 1–7 at their own volume and at the 90-day rule's volume
 
+Upload file: `dashboard_3_churn_and_inactivity_diagnostics.xlsx`.
+
 grain: snapshot × rule; 66 rows; labels: merged gift-card labels; group size: `flagged` (relationships).
  Each rule at its own volume. Rule 2 has one row per fixed threshold; Rule 6 has a 4+ purchase-day sensitivity row.
 
@@ -284,6 +312,8 @@ grain: snapshot × rule; 66 rows; labels: merged gift-card labels; group size: `
 
 ### `d3_overdue_rules_matched.csv`: Ranking rules at the 90-day rule's volume (expected precision across ties)
 
+Upload file: `dashboard_3_churn_and_inactivity_diagnostics.xlsx`.
+
 grain: snapshot × ranking rule; 30 rows; labels: merged gift-card labels; group size: `matched_volume` (relationships).
  Every ranking rule flags the same number of relationships as the fixed 90-day rule, so precisions compare like for like. Rule 5 here is the official category-interval figure (D-045).
 
@@ -298,6 +328,8 @@ grain: snapshot × ranking rule; 30 rows; labels: merged gift-card labels; group
 | `precision_at_90_day_volume` | DO NOT AGGREGATE | Expected precision at the 90-day rule's volume (ties shared) |
 
 ### `d3_same_product_returns.csv`: What returning shoppers rebuy
+
+Upload file: `dashboard_3_churn_and_inactivity_diagnostics.xlsx`.
 
 grain: snapshot; 6 rows; labels: merged gift-card labels; group size: `returners_complete_ids` (relationships).
 
@@ -319,6 +351,8 @@ grain: snapshot; 6 rows; labels: merged gift-card labels; group size: `returners
 
 ### `d4_category_month.csv`: Panel categories by calendar month
 
+Upload file: `dashboard_4_seasonality_and_demand_planning.xlsx`.
+
 grain: category × month (total row per month: all panel categories); 17,574 rows; labels: merged gift-card labels; group size: `shoppers` (accounts); 8037 rows withheld, 0 complementary; 58 total rows.
  Cells with fewer than 30 shoppers are withheld; use d4_category_month_of_year for the heatmap.
 
@@ -335,6 +369,8 @@ grain: category × month (total row per month: all panel categories); 17,574 row
 | `shoppers` | NEVER SUM | Distinct accounts buying in the category (or group) in the period |
 
 ### `d4_category_month_of_year.csv`: Seasonal heatmap: panel categories by month of year
+
+Upload file: `dashboard_4_seasonality_and_demand_planning.xlsx`.
 
 grain: category × month of year, pooled over 2018, 2019, 2020, 2021 (total row per month); 3,636 rows; labels: merged gift-card labels; group size: `shoppers` (accounts); 13 rows withheld, 2 complementary; 12 total rows.
  Monthly index = the month's purchase-days per calendar day ÷ the category's average per day (1 = average).
@@ -353,6 +389,8 @@ grain: category × month of year, pooled over 2018, 2019, 2020, 2021 (total row 
 | `monthly_index` | DO NOT AGGREGATE | Monthly index (1 = average) |
 
 ### `d4_category_profile.csv`: Holiday indices and purchase cycles by panel category
+
+Upload file: `dashboard_4_seasonality_and_demand_planning.xlsx`.
 
 grain: panel category; 302 rows; labels: merged gift-card labels; group size: `category_shoppers` (accounts).
  Cycle versus seasonality scatter: interval_median (x) against panel_adjusted_index (y). The median gap is withheld (blank) where fewer than 30 shoppers repeated.
@@ -376,6 +414,8 @@ grain: panel category; 302 rows; labels: merged gift-card labels; group size: `c
 
 ### `d4_holiday_cohorts.csv`: First holiday buyers and their returns
 
+Upload file: `dashboard_4_seasonality_and_demand_planning.xlsx`.
+
 grain: panel category × cohort (total row per cohort: accounts in any panel category); 1,212 rows; labels: merged gift-card labels; group size: `eligible` (accounts); 75 rows withheld, 0 complementary; 4 total rows.
  Each row counts accounts in one category; the total row counts accounts across all panel categories.
 
@@ -396,6 +436,8 @@ grain: panel category × cohort (total row per cohort: accounts in any panel cat
 
 ### `d4_return_curves.csv`: Signature chart: return probability by days since the last purchase
 
+Upload file: `dashboard_3_churn_and_inactivity_diagnostics.xlsx`, `dashboard_4_seasonality_and_demand_planning.xlsx`.
+
 grain: series (category type or single category) × snapshot × 30-day recency band; 234 rows; labels: merged gift-card labels; group size: `relationships` (relationships); 9 rows withheld, 0 complementary.
  Calendars and hanging ornaments sit beside the type curves (D-050); their bands are pooled to reach 30 accounts. Also used by Dashboard 3 (category type filter).
 
@@ -411,6 +453,8 @@ grain: series (category type or single category) × snapshot × 30-day recency b
 | `holiday_return_rate` | DO NOT AGGREGATE | Share returning in November–December |
 
 ### `d4_forecast_monthly.csv`: Forecast comparison: panel totals by month and method
+
+Upload file: `dashboard_4_seasonality_and_demand_planning.xlsx`.
 
 grain: month × method (315 panel categories); 136 rows; labels: merged gift-card labels.
  Panel forecasts describe this sample, not Amazon-wide demand.
@@ -429,6 +473,8 @@ grain: month × method (315 panel categories); 136 rows; labels: merged gift-car
 | `missing_category_rate` | DO NOT AGGREGATE | Records without a category ÷ records |
 
 ### `d4_forecast_accuracy.csv`: Forecast accuracy by period, holiday months and category type
+
+Upload file: `dashboard_4_seasonality_and_demand_planning.xlsx`.
 
 grain: scope × period × method; 140 rows; labels: merged gift-card labels.
 
@@ -455,6 +501,8 @@ grain: scope × period × method; 140 rows; labels: merged gift-card labels.
 
 ### `d4_forecast_type_choice.csv`: A forecast method per category type, chosen on 2021 (D-054)
 
+Upload file: `dashboard_4_seasonality_and_demand_planning.xlsx`.
+
 grain: scope; 5 rows; labels: merged gift-card labels.
  evaluation_best_* is picked on the evaluation period itself: description only.
 
@@ -475,6 +523,8 @@ grain: scope; 5 rows; labels: merged gift-card labels.
 | `evaluation_best_wape` | DO NOT AGGREGATE | Best WAPE within the evaluation period (description only) |
 
 ### `d4_forecast_category.csv`: Forecasts for categories with 30+ shoppers in every month
+
+Upload file: `dashboard_4_seasonality_and_demand_planning.xlsx`.
 
 grain: category × month × method; 8,160 rows; labels: merged gift-card labels; group size: `actual_shoppers` (accounts).
  Only categories with 30+ shoppers in every month from 2019 on: a forecast from earlier months would otherwise reveal a withheld month. All 315 categories are in the panel totals.
@@ -498,6 +548,8 @@ grain: category × month × method; 8,160 rows; labels: merged gift-card labels;
 
 ### `d5_rfm_segments.csv`: RFM segments (fixed real-dollar cut-offs, A5)
 
+Upload file: `dashboard_5_customer_segmentation_and_value.xlsx`.
+
 grain: snapshot × segment (total row per snapshot); 28 rows; labels: no category labels (account level); group size: `accounts` (accounts); 4 total rows.
  Segment names describe recency; none implies churn (D-050).
 
@@ -517,6 +569,8 @@ grain: snapshot × segment (total row per snapshot); 28 rows; labels: no categor
 
 ### `d5_rfm_migration.csv`: RFM migration with a lapsed state
 
+Upload file: `dashboard_5_customer_segmentation_and_value.xlsx`.
+
 grain: base snapshot × base segment × next segment (total row per base segment); 136 rows; labels: no category labels (account level); group size: `accounts` (accounts); 32 rows withheld, 6 complementary; 18 total rows.
  Each base-segment row partitions that segment's accounts, so its total is a sum over disjoint cells.
 
@@ -533,6 +587,8 @@ grain: base snapshot × base segment × next segment (total row per base segment
 | `row_share` | DO NOT AGGREGATE | Share of the base segment |
 
 ### `d5_customer_value.csv`: Top-decile value persistence and declining high-value accounts
+
+Upload file: `dashboard_5_customer_segmentation_and_value.xlsx`.
 
 grain: snapshot × value variant; 15 rows; labels: no category labels (account level); group size: `top_accounts` (accounts).
  Main figures: the 'original (real)' variant (D-050).
@@ -558,6 +614,8 @@ grain: snapshot × value variant; 15 rows; labels: no category labels (account l
 
 ### `d5_top_decile_sharing.csv`: Shared accounts in the latest top spending decile
 
+Upload file: `dashboard_5_customer_segmentation_and_value.xlsx`.
+
 grain: one row; 1 rows; labels: no category labels (account level); group size: `top_accounts` (accounts).
  Sharing was asked after the period it describes (November 2022 – March 2023).
 
@@ -572,6 +630,8 @@ grain: one row; 1 rows; labels: no category labels (account level); group size: 
 | `over_representation` | DO NOT AGGREGATE | Top-decile shared share ÷ overall shared share |
 
 ### `d5_account_composition.csv`: Spending, purchase frequency and category diversity by survey group
+
+Upload file: `dashboard_5_customer_segmentation_and_value.xlsx`.
 
 grain: dimension × group (total row per dimension); 45 rows; labels: no category labels (account level); group size: `participants` (accounts); 0 rows withheld, 2 complementary; 9 total rows.
  Latest 12 months. Data-quality groups (no survey response, state not matched) show a count only (D-050).
@@ -595,6 +655,8 @@ grain: dimension × group (total row per dimension); 45 rows; labels: no categor
 ## 6 Predictive Targeting and Campaign Economics
 
 ### `d6_model_comparison.csv`: Model comparison (inactive relationships)
+
+Upload file: `dashboard_6_predictive_targeting_and_campaign_economics.xlsx`.
 
 grain: objective × stage × model; 34 rows; labels: merged gift-card labels; group size: `accounts` (accounts).
  2021 is a retrospective benchmark, not a blind holdout (D-019).
@@ -629,6 +691,8 @@ grain: objective × stage × model; 34 rows; labels: merged gift-card labels; gr
 
 ### `d6_lift_by_decile.csv`: Observed return rate and lift by decile of predicted probability
 
+Upload file: `dashboard_6_predictive_targeting_and_campaign_economics.xlsx`.
+
 grain: objective × model × calibration version × decile; 240 rows; labels: merged gift-card labels; group size: `relationships` (relationships).
 
 
@@ -644,6 +708,8 @@ grain: objective × model × calibration version × decile; 240 rows; labels: me
 | `lift` | DO NOT AGGREGATE | Precision ÷ prevalence |
 
 ### `d6_targeting_policy.csv`: Win-back precision at fixed volumes (replenishable sets lead, D-052)
+
+Upload file: `dashboard_6_predictive_targeting_and_campaign_economics.xlsx`.
 
 grain: category set × policy × approach × volume; 140 rows; labels: merged gift-card labels; group size: `selected` (accounts or relationships (policy)).
  Non-return precision ranks lapse risk; it does not measure campaign responsiveness.
@@ -673,6 +739,8 @@ grain: category set × policy × approach × volume; 140 rows; labels: merged gi
 
 ### `d6_category_mix.csv`: Category-type mix of the selected accounts
 
+Upload file: `dashboard_6_predictive_targeting_and_campaign_economics.xlsx`.
+
 grain: category set × approach × volume × category type (total row per selection); 400 rows; labels: merged gift-card labels; group size: `accounts` (accounts); 7 rows withheld, 5 complementary; 80 total rows.
  Each account has one selected category, so the types partition the selection.
 
@@ -690,6 +758,8 @@ grain: category set × approach × volume × category type (total row per select
 | `non_return_rate` | DO NOT AGGREGATE | Non-return rate of the picks of this type |
 
 ### `d6_sharing_audit.csv`: Model performance by account sharing (audit only)
+
+Upload file: `dashboard_6_predictive_targeting_and_campaign_economics.xlsx`.
 
 grain: objective × account group × model; 16 rows; labels: merged gift-card labels; group size: `accounts` (accounts).
  Account sharing is never a model feature; the survey was answered after the evaluation year.
@@ -711,6 +781,8 @@ grain: objective × account group × model; 16 rows; labels: merged gift-card la
 
 ### `d6_control_rates.csv`: Simulator input: observed 60-day control purchase rate by depth
 
+Upload file: `dashboard_6_predictive_targeting_and_campaign_economics.xlsx`.
+
 grain: targeting depth; 5 rows; labels: merged gift-card labels; group size: `accounts` (accounts).
  Observed with no new intervention (D-055). Depths are nested: never sum accounts or purchases across rows. Within 5–20% the differences are noise (owner, Phase 11 approval).
 
@@ -731,6 +803,8 @@ grain: targeting depth; 5 rows; labels: merged gift-card labels; group size: `ac
 
 ### `d6_simulator_parameters.csv`: Simulator parameters and observed inputs
 
+Upload file: `dashboard_6_predictive_targeting_and_campaign_economics.xlsx`.
+
 grain: parameter; 19 rows; labels: merged gift-card labels (observed inputs).
 
 
@@ -743,6 +817,8 @@ grain: parameter; 19 rows; labels: merged gift-card labels (observed inputs).
 | `note` | DIMENSION | Note |
 
 ### `d6_profit_sensitivity.csv`: Net incremental contribution per 1,000 targeted accounts
+
+Upload file: `dashboard_6_predictive_targeting_and_campaign_economics.xlsx`.
 
 grain: discount × depth × assumed effect; 60 rows; labels: merged gift-card labels; group size: `accounts` (accounts).
  Simulated under labelled assumptions; not realized savings. Money per 1,000 targeted accounts.
@@ -768,6 +844,8 @@ grain: discount × depth × assumed effect; 60 rows; labels: merged gift-card la
 
 ### `d6_break_even.csv`: Break-even lift by depth and discount (headline)
 
+Upload file: `dashboard_6_predictive_targeting_and_campaign_economics.xlsx`.
+
 grain: depth × discount; 15 rows; labels: merged gift-card labels; group size: `accounts` (accounts).
 
 
@@ -786,6 +864,8 @@ grain: depth × discount; 15 rows; labels: merged gift-card labels; group size: 
 
 ### `m_data_lineage.csv`: Audited raw records to analyzed records
 
+Upload file: `dashboard_1_executive_overview.xlsx`, `dashboard_m_methodology_and_data_quality.xlsx`.
+
 grain: measure; 14 rows; labels: no category labels.
  Public materials distinguish audited raw records from analyzed records.
 
@@ -798,6 +878,8 @@ grain: measure; 14 rows; labels: no category labels.
 | `value` | DO NOT AGGREGATE | Value |
 
 ### `m_missing_categories.csv`: Records without a category by year
+
+Upload file: `dashboard_m_methodology_and_data_quality.xlsx`.
 
 grain: year; 5 rows; labels: no category labels.
 

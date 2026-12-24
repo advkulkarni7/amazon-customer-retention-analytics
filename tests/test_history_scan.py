@@ -38,3 +38,17 @@ def test_removed_files_are_still_found(repo):
     findings = history_scan.scan()["findings"]
     assert any("database/x.duckdb" in f for f in findings)
     assert any("customer identifier" in f and "notes.csv" in f for f in findings)
+
+
+def test_identifiers_inside_an_excel_file_are_found(repo):
+    """Excel files are zip archives: the scan unpacks them, so an identifier in a cell is not hidden by compression."""
+    from openpyxl import Workbook
+    wb = Workbook()
+    wb.active.append(["id"])
+    wb.active.append(["R_" + "a1B2c3D4e5F6g7H"])                    # synthetic, pattern-shaped
+    wb.save(repo / "upload.xlsx")
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-q", "-m", "workbook")
+    result = history_scan.scan()
+    assert result["workbooks"] == 1
+    assert any("customer identifier" in f and "upload.xlsx" in f for f in result["findings"])

@@ -14,6 +14,10 @@ Stage
                      and reconciles it to DuckDB, writes the export manifest and field
                      definitions, the generated field reference for the build guide,
                      and an Excel cross-check workbook recalculated with Excel.
+                     For the Tableau Public web editor, which takes uploaded .xlsx,
+                     .csv or .tsv files, it also packs the exports into one .xlsx per
+                     dashboard in data/public_exports/tableau/ (one sheet per export,
+                     D-064), reads each file back, and runs the same checks on it.
 """
 
 from __future__ import annotations
@@ -21,6 +25,7 @@ from __future__ import annotations
 import re
 import tempfile
 from datetime import datetime, timezone
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -29,7 +34,8 @@ import pandas as pd
 
 from src.config import PROJECT_ROOT, resolve_path, source_label
 from src.context import StageContext, StageError
-from src.dashboard_specs import CHARTS, DIM, FIELDS, NEVER, NOAGG, SUM, Export, exports
+from src.dashboard_specs import CHARTS, DASHBOARDS, DIM, FIELDS, NEVER, NOAGG, SUM, Chart, Export, exports
+from src.db import replace_xlsx_if_changed
 
 PROVENANCE = ["analysis_source", "source_status", "provisional_note", "label_version"]
 STRUCTURE = ["row_type", "is_suppressed", "is_complementary"]
@@ -37,6 +43,13 @@ FIELD_REFERENCE = PROJECT_ROOT / "docs" / "tableau_field_reference.md"
 BUILD_GUIDE = PROJECT_ROOT / "docs" / "tableau_build_guide.md"
 CROSSCHECK = PROJECT_ROOT / "excel" / "dashboard_crosscheck.xlsx"
 IDENTIFIER_COLUMNS = {"customer_id", "survey_responseid", "survey response id", "responseid"}
+UPLOAD_SUBDIR = "tableau"                       # data/public_exports/tableau/: one .xlsx per dashboard (D-064)
+UPLOAD_MANIFEST = "_tableau_upload_files.csv"
+EXTRA_SHEETS = {"M": {"export_manifest": "_export_manifest.csv"}}   # the Methodology page's suppression table
+# Tableau Public's documented limits (Tableau Help, "Connect to files" and the Tableau Public FAQ, checked 2026-12-24).
+TABLEAU_PUBLIC_MAX_FILE_BYTES = 1024 ** 3
+TABLEAU_PUBLIC_MAX_ROWS = 15_000_000
+EXCEL_MAX_ROWS = 1_048_576
 
 
 # --------------------------------------------------------------------------
@@ -67,12 +80,14 @@ def dashboard_exports(ctx: StageContext) -> None:
         ctx.log(f"  {spec.name}: {len(published):,} rows" + (f"; {n_supp} withheld, {n_comp} complementary"
                                                              if n_supp or n_comp else ""))
     write_metadata(folder, results, provenance, cfg)
+    uploads = write_upload_files(ctx, folder, results)
 
     workbook = None
     if ctx.is_real:
         workbook = write_crosscheck(ctx, results)
         FIELD_REFERENCE.write_text(render_field_reference(ctx, results), encoding="utf-8")
     checks = export_checks(ctx, results, workbook, minimum)
+    checks += upload_checks(ctx, results, uploads, minimum)
     con.execute("DELETE FROM meta.analysis_checks WHERE run_id = ? AND phase = 12", [ctx.run_id])
     con.executemany("INSERT INTO meta.analysis_checks VALUES (?, 12, ?, ?, ?)",
                     [[ctx.run_id, n, bool(p), d] for n, p, d in checks])
@@ -83,6 +98,7 @@ def dashboard_exports(ctx: StageContext) -> None:
         raise StageError(f"Phase 12 checks failed: {', '.join(failed)}")
     if ctx.is_real:
         ctx.log(f"  wrote {len(results)} exports to {folder.relative_to(PROJECT_ROOT).as_posix()}/, "
+                f"{len(uploads)} Tableau upload files to {folder.relative_to(PROJECT_ROOT).as_posix()}/{UPLOAD_SUBDIR}/, "
                 "docs/tableau_field_reference.md and excel/dashboard_crosscheck.xlsx")
 
 
@@ -96,6 +112,10 @@ def assemble(spec: Export, con, provenance: dict) -> pd.DataFrame:
     frames = [groups]
     if spec.totals_sql:
         totals = con.execute(spec.totals_sql).fetchdf()
+        # The totals queries have no complete ORDER BY, so DuckDB returned them in a different order on each run
+        # (D-064): sort by the export's keys, then every other column, so an unchanged result writes unchanged files.
+        order = [k for k in spec.keys if k in totals.columns] + [c for c in totals.columns if c not in spec.keys]
+        totals = totals.sort_values(order, kind="mergesort", na_position="first").reset_index(drop=True)
         totals.insert(0, "row_type", "total")
         frames.append(totals)
     df = pd.concat(frames, ignore_index=True, sort=False)
@@ -215,6 +235,197 @@ def write_metadata(folder: Path, results: list[dict], provenance: dict, cfg: dic
 
 
 # --------------------------------------------------------------------------
+# Tableau upload files: one Excel workbook per dashboard (D-064)
+# --------------------------------------------------------------------------
+
+def upload_plan() -> dict[str, list[str]]:
+    """Dashboard key -> the exports its charts use, in build-guide order. An export used by two dashboards goes in
+    both files, so each dashboard is one upload and one data source."""
+    plan: dict[str, list[str]] = {}
+    for chart in CHARTS:
+        names = plan.setdefault(chart.dashboard, [])
+        if chart.export not in names:
+            names.append(chart.export)
+    return {key: plan[key] for key in DASHBOARDS if key in plan}
+
+
+def upload_file_name(key: str) -> str:
+    title = re.sub(r"^\d+\s+", "", DASHBOARDS[key])
+    return f"dashboard_{key.lower()}_{re.sub(r'[^a-z0-9]+', '_', title.lower()).strip('_')}.xlsx"
+
+
+def _excel_value(sheet, value: Any) -> Any:
+    """A cell value openpyxl stores with the right Excel type; blanks stay empty cells (withheld is blank, never 0)."""
+    from openpyxl.cell import WriteOnlyCell
+    if value is None or (not isinstance(value, str) and pd.isna(value)) or (isinstance(value, str) and value == ""):
+        return None
+    if isinstance(value, (pd.Timestamp, datetime)):
+        value = pd.Timestamp(value)
+        return value.date() if value == value.normalize() else value.to_pydatetime()
+    if isinstance(value, (bool, np.bool_)):
+        return bool(value)
+    if isinstance(value, np.integer):
+        return int(value)
+    if isinstance(value, (np.floating, Decimal)):
+        return float(value)
+    if isinstance(value, str) and value.startswith("="):
+        cell = WriteOnlyCell(sheet, value=value)
+        cell.data_type = "s"                    # text, never a formula
+        return cell
+    return value
+
+
+def write_upload_files(ctx: StageContext, folder: Path, results: list[dict]) -> list[dict]:
+    """Write one .xlsx per dashboard to <exports>/tableau/: one sheet per export (named as the export, holding its
+    published rows exactly as in the CSV), and a manifest of files and sheets. Files whose content is unchanged are
+    left as they are."""
+    from openpyxl import Workbook
+
+    out_dir = folder / UPLOAD_SUBDIR
+    out_dir.mkdir(parents=True, exist_ok=True)
+    by_name = {r["spec"].name: r for r in results}
+    files, manifest = [], []
+    for key, names in upload_plan().items():
+        target = out_dir / upload_file_name(key)
+        wb = Workbook(write_only=True)
+        wb.properties.title = f"Tableau upload file: {DASHBOARDS[key]}"
+        wb.properties.subject = source_label(ctx.cfg)
+        wb.properties.creator = "run_pipeline.py (stage dashboard_exports)"
+        for name in names:
+            pub = by_name[name]["published"]
+            sheet = wb.create_sheet(name)
+            sheet.append(list(pub.columns))
+            for record in pub.itertuples(index=False, name=None):
+                sheet.append([_excel_value(sheet, v) for v in record])
+            manifest.append({"dashboard": DASHBOARDS[key], "file": target.name, "sheet": name, "rows": len(pub),
+                             "label_version": by_name[name]["spec"].label_version,
+                             "provisional_note": source_label(ctx.cfg)})
+        for name, csv_name in EXTRA_SHEETS.get(key, {}).items():
+            extra = pd.read_csv(folder / csv_name)
+            sheet = wb.create_sheet(name)
+            sheet.append(list(extra.columns))
+            for record in extra.itertuples(index=False, name=None):
+                sheet.append([_excel_value(sheet, v) for v in record])
+            manifest.append({"dashboard": DASHBOARDS[key], "file": target.name, "sheet": name, "rows": len(extra),
+                             "label_version": f"(copy of {csv_name})", "provisional_note": source_label(ctx.cfg)})
+        temporary = target.with_name(target.stem + ".tmp.xlsx")
+        wb.save(temporary)
+        changed = replace_xlsx_if_changed(temporary, target)
+        sheets = names + list(EXTRA_SHEETS.get(key, {}))
+        files.append({"key": key, "path": target, "sheets": sheets, "changed": changed})
+        ctx.log(f"  {UPLOAD_SUBDIR}/{target.name}: {len(sheets)} sheets" + ("" if changed else " (unchanged)"))
+    pd.DataFrame(manifest).to_csv(out_dir.parent / UPLOAD_MANIFEST, index=False)
+    return files
+
+
+def read_upload_file(path: Path) -> dict[str, pd.DataFrame]:
+    """Each sheet with the cell types the file stores (as Tableau reads them). pandas.read_excel is not used: it
+    turns a true/false column with blank cells into 1.0/0.0."""
+    from openpyxl import load_workbook
+
+    def all_of(values: pd.Series, test) -> bool:
+        return bool(len(values)) and bool(values.map(test).all())
+
+    wb = load_workbook(path, read_only=True, data_only=True)
+    frames: dict[str, pd.DataFrame] = {}
+    for sheet in wb.worksheets:
+        rows = [list(r) for r in sheet.iter_rows(values_only=True)]
+        header = rows[0] if rows else []
+        body = [(r + [None] * len(header))[:len(header)] for r in rows[1:]]
+        df = pd.DataFrame(body, columns=header, dtype=object)
+        for col in df.columns:
+            values = df[col].dropna()
+            if values.empty:
+                df[col] = np.nan
+            elif all_of(values, lambda v: isinstance(v, bool)):
+                if len(values) == len(df):
+                    df[col] = df[col].astype(bool)          # with blanks it stays True/False/None
+            elif all_of(values, lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)):
+                df[col] = pd.to_numeric(df[col])
+            elif all_of(values, lambda v: isinstance(v, datetime)):
+                df[col] = pd.to_datetime(df[col])
+        frames[sheet.title] = df
+    wb.close()
+    return frames
+
+
+def _cells_differ(published: pd.DataFrame, sheet: pd.DataFrame) -> int:
+    """Cells that differ between an export and its sheet: blanks must be blank in both, numbers equal to 12
+    significant digits (Excel stores 15-17), everything else equal as text."""
+    if list(published.columns) != list(sheet.columns) or len(published) != len(sheet):
+        return -1
+    bad = 0
+    for col in published.columns:
+        a = _normal(published[col]).reset_index(drop=True)            # empty text is a blank cell, as in the CSV
+        b = _file_values(sheet[col]).reset_index(drop=True)
+        blank_a, blank_b = a.isna(), b.isna()
+        bad += int((blank_a != blank_b).sum())
+        both = ~blank_a & ~blank_b
+        if pd.api.types.is_numeric_dtype(b) and not pd.api.types.is_bool_dtype(b):
+            expected = pd.to_numeric(a[both], errors="coerce").astype(float)     # DuckDB decimals included
+            ok = np.isclose(expected, b[both].astype(float), rtol=1e-12, atol=0)
+            bad += int((~ok).sum())
+        else:
+            bad += int((a[both].map(_norm) != b[both].map(_norm)).sum())
+    return bad
+
+
+def upload_checks(ctx: StageContext, results: list[dict], uploads: list[dict], minimum: int) -> list[tuple[str, bool, str]]:
+    """Read every upload file back and check it: the right sheets in the right file, within Tableau Public's
+    limits, identical to the CSV exports (withheld cells blank), then the full Phase 12 checks again on the sheets."""
+    by_name = {r["spec"].name: r for r in results}
+    plan = upload_plan()
+    layout, differ, package, chart_sets = [], [], [], []
+    sizes, total_rows, sheets = [], 0, 0
+    for upload in uploads:
+        path, key = upload["path"], upload["key"]
+        frames = read_upload_file(path)
+        sizes.append(path.stat().st_size)
+        if path.stat().st_size > TABLEAU_PUBLIC_MAX_FILE_BYTES:
+            layout.append(f"{path.name} is over 1 GB")
+        extras = EXTRA_SHEETS.get(key, {})
+        if list(frames) != plan[key] + list(extras):
+            layout.append(f"{path.name} sheets {list(frames)} instead of {plan[key] + list(extras)}")
+        for name, frame in frames.items():
+            sheets += 1
+            total_rows += len(frame)
+            if len(frame) + 1 > EXCEL_MAX_ROWS:
+                layout.append(f"{path.name}:{name} has more rows than an Excel sheet holds")
+            if name in extras:                          # a copy of a metadata CSV: identical, no export checks
+                bad = _cells_differ(pd.read_csv(path.parent.parent / extras[name]), frame)
+                if bad:
+                    differ.append(f"{path.name}:{name} ({'shape or columns' if bad < 0 else f'{bad} cells'})")
+                continue
+            if name not in by_name:
+                layout.append(f"{path.name}:{name} is not an export")
+                continue
+            for col in ("is_suppressed", "is_complementary"):
+                if col in frame.columns and frame.empty:
+                    frame[col] = frame[col].astype(bool)        # no rows (synthetic fixtures): nothing to read back
+                elif col in frame.columns and not pd.api.types.is_bool_dtype(frame[col]):
+                    layout.append(f"{path.name}:{name}.{col} did not read back as true/false")
+            bad = _cells_differ(by_name[name]["published"], frame)
+            if bad:
+                differ.append(f"{path.name}:{name} ({'shape or columns' if bad < 0 else f'{bad} cells'})")
+            package.append({**by_name[name], "published": frame, "frame": frame})
+        chart_sets.append((frames, [c for c in CHARTS if c.dashboard == key]))
+    missing = sorted(set(by_name) - {n for names in plan.values() for n in names})
+    if missing:
+        layout.append(f"exports in no upload file: {missing}")
+    if total_rows > TABLEAU_PUBLIC_MAX_ROWS:
+        layout.append(f"{total_rows:,} rows is over Tableau Public's 15 million rows per workbook")
+    checks = [("Tableau upload files: one per dashboard, holding exactly its charts' exports", not layout,
+               f"{len(uploads)} files, {sheets} sheets, {total_rows:,} rows, {sum(sizes) / 1024:,.0f} KB in all "
+               f"(largest {max(sizes, default=0) / 1024:,.0f} KB); Tableau Public accepts .xlsx up to 1 GB per file "
+               "and 15 million rows per workbook" + (f"; problems: {layout}" if layout else "")),
+              ("Tableau upload files: every sheet is identical to its CSV file, withheld cells blank", not differ,
+               f"{sheets} sheets compared cell by cell" + (f"; differ: {differ}" if differ else ""))]
+    if layout or differ:
+        return checks
+    return checks + export_checks(ctx, package, None, minimum, prefix="Tableau upload files: ", chart_sets=chart_sets)
+
+
+# --------------------------------------------------------------------------
 # Reconciliation and checks
 # --------------------------------------------------------------------------
 
@@ -227,11 +438,19 @@ def _normal(series: pd.Series) -> pd.Series:
     return series
 
 
-def reconcile(spec: Export, raw: pd.DataFrame, path: Path) -> list[str]:
-    """The file against DuckDB: same rows in the same order; every published cell equals the database value; every
-    blank cell is blank in the database or belongs to a withheld row."""
+def _file_values(series: pd.Series) -> pd.Series:
+    """Values as read back from a file: dates (which Excel stores as dates) as ISO text, like the CSV."""
+    if pd.api.types.is_datetime64_any_dtype(series):
+        return series.dt.strftime("%Y-%m-%d").where(series.notna(), None)
+    return series
+
+
+def reconcile(spec: Export, raw: pd.DataFrame, path: Path | pd.DataFrame) -> list[str]:
+    """The file (a CSV path, or a sheet already read from an upload file) against DuckDB: same rows in the same
+    order; every published cell equals the database value; every blank cell is blank in the database or belongs to a
+    withheld row."""
     problems: list[str] = []
-    csv = pd.read_csv(path, keep_default_na=True)
+    csv = path if isinstance(path, pd.DataFrame) else pd.read_csv(path, keep_default_na=True)
     if len(csv) != len(raw) or list(csv.columns) != list(raw.columns):
         return [f"{spec.name}: shape {csv.shape} vs {raw.shape} or columns differ"]
     withheld = csv["is_suppressed"].astype(bool) | csv["is_complementary"].astype(bool)
@@ -241,7 +460,7 @@ def reconcile(spec: Export, raw: pd.DataFrame, path: Path) -> list[str]:
         if col in STRUCTURE:
             continue
         expected = _normal(raw[col])
-        got = csv[col]
+        got = _file_values(csv[col])
         both = got.notna() & expected.notna()
         if pd.api.types.is_numeric_dtype(got) and not pd.api.types.is_bool_dtype(got):
             exp_num = pd.to_numeric(expected, errors="coerce").astype(float)
@@ -260,13 +479,17 @@ def reconcile(spec: Export, raw: pd.DataFrame, path: Path) -> list[str]:
     return problems
 
 
-def export_checks(ctx: StageContext, results: list[dict], workbook: dict | None, minimum: int) -> list[tuple[str, bool, str]]:
+def export_checks(ctx: StageContext, results: list[dict], workbook: dict | None, minimum: int, prefix: str = "",
+                  chart_sets: list[tuple[dict[str, pd.DataFrame], list[Chart]]] | None = None) -> list[tuple[str, bool, str]]:
+    """The Phase 12 checks. With `prefix` and `chart_sets` they run on the sheets read back from the Tableau upload
+    files: each result's `frame` is what the file holds, and each chart is checked in its own dashboard's file."""
     con = ctx.con
     checks: list[tuple[str, bool, str]] = []
 
-    problems = [p for r in results for p in reconcile(r["spec"], r["raw"], r["path"])]
+    problems = [p for r in results
+                for p in reconcile(r["spec"], r["raw"], r["frame"] if "frame" in r else r["path"])]
     rows = sum(len(r["published"]) for r in results)
-    checks.append(("every export reconciles to DuckDB", not problems,
+    checks.append((prefix + "every export reconciles to DuckDB", not problems,
                    f"{len(results)} exports, {rows:,} rows re-read and compared; {len(problems)} problems"
                    + (f" (first: {problems[0]})" if problems else "")))
 
@@ -291,7 +514,7 @@ def export_checks(ctx: StageContext, results: list[dict], workbook: dict | None,
         totals = totals[totals > 0]
         if len(totals) and totals.min() < minimum:
             small.append(f"{spec.name} total ({totals.min():g})")
-    checks.append((f"no published group under {minimum} accounts", not small,
+    checks.append((prefix + f"no published group under {minimum} accounts", not small,
                    "; ".join(f"smallest {u}: {v:,.0f}" for u, v in sorted(smallest.items()))
                    + (f"; under the minimum: {', '.join(small)}" if small else "")))
 
@@ -305,13 +528,13 @@ def export_checks(ctx: StageContext, results: list[dict], workbook: dict | None,
         exposed = exposed_partitions(pub, size, spec, dq)
         if exposed:
             derivable.append(f"{spec.name} ({len(exposed)})")
-    checks.append(("no withheld count can be derived from a published total (complementary suppression)",
+    checks.append((prefix + "no withheld count can be derived from a published total (complementary suppression)",
                    not derivable, f"{sum(1 for r in results if r['spec'].partition_by)} partitioned exports; "
                                   + (", ".join(derivable) if derivable else "no exposed partition")))
 
     sums = []
-    for name, col in (("d5_rfm_segments", "accounts"), ("d5_account_composition", "participants"),
-                      ("d6_category_mix", "accounts"), ("d5_rfm_migration", "accounts")):
+    for name, col in ([] if prefix else (("d5_rfm_segments", "accounts"), ("d5_account_composition", "participants"),
+                      ("d6_category_mix", "accounts"), ("d5_rfm_migration", "accounts"))):
         r = next((x for x in results if x["spec"].name == name), None)
         if r is None:
             continue
@@ -323,9 +546,10 @@ def export_checks(ctx: StageContext, results: list[dict], workbook: dict | None,
         bad = joined[(joined["groups"] - joined["total"]).abs() > 1e-9]
         if len(bad):
             sums.append(f"{name} ({len(bad)})")
-    checks.append(("partition groups add up to their independently computed total rows", not sums,
-                   "rfm segments, account composition, category mix, rfm migration"
-                   + (f"; differ: {', '.join(sums)}" if sums else "")))
+    if not prefix:
+        checks.append(("partition groups add up to their independently computed total rows", not sums,
+                       "rfm segments, account composition, category mix, rfm migration"
+                       + (f"; differ: {', '.join(sums)}" if sums else "")))
 
     ids = {r[0] for r in con.execute("SELECT customer_id FROM core.dim_customer").fetchall()}
     leaks = []
@@ -336,7 +560,7 @@ def export_checks(ctx: StageContext, results: list[dict], workbook: dict | None,
         for col in pub.columns:
             if pub[col].dtype == object and pub[col].isin(ids).any():
                 leaks.append(f"{r['spec'].name}.{col}")
-    checks.append(("no customer identifiers in any export", not leaks,
+    checks.append((prefix + "no customer identifiers in any export", not leaks,
                    f"{len(ids):,} identifiers searched in {len(results)} exports" + (f"; found: {leaks}" if leaks else "")))
 
     undefined = sorted({f"{r['spec'].name}.{c}" for r in results for c in r["published"].columns if c not in FIELDS})
@@ -345,14 +569,14 @@ def export_checks(ctx: StageContext, results: list[dict], workbook: dict | None,
         for c in r["published"].columns:
             rule = FIELDS.get(c, ("", ""))[1]
             rules[rule] = rules.get(rule, 0) + 1
-    checks.append(("every field has a definition and an aggregation rule", not undefined,
+    checks.append((prefix + "every field has a definition and an aggregation rule", not undefined,
                    ", ".join(f"{k}: {v}" for k, v in sorted(rules.items())) + (f"; undefined: {undefined}" if undefined else "")))
 
     label = source_label(ctx.cfg)
     unlabelled = [r["spec"].name for r in results
                   if not set(PROVENANCE) <= set(r["published"].columns)
                   or (r["published"]["provisional_note"] != label).any()]
-    checks.append(("every export carries the source label on every row", not unlabelled,
+    checks.append((prefix + "every export carries the source label on every row", not unlabelled,
                    f"{len(results)} exports" + (f"; missing: {unlabelled}" if unlabelled else "")))
 
     dq_bad = []
@@ -364,20 +588,21 @@ def export_checks(ctx: StageContext, results: list[dict], workbook: dict | None,
         stats = [c for c in _value_columns(spec, pub) if c != spec.size_col]
         if rows_[stats].notna().any().any():
             dq_bad.append(spec.name)
-    checks.append(("data-quality groups carry a count and no figures (D-050)", not dq_bad,
+    checks.append((prefix + "data-quality groups carry a count and no figures (D-050)", not dq_bad,
                    "account composition" + (f"; figures found: {dq_bad}" if dq_bad else "")))
 
-    frames = {r["spec"].name: r["published"] for r in results}
-    chart_issues = chart_problems(frames)
-    uncovered = sorted(guide_exports() - {c.export for c in CHARTS}) if BUILD_GUIDE.is_file() else []
+    if chart_sets is None:
+        chart_sets = [({r["spec"].name: r["published"] for r in results}, CHARTS)]
+    chart_issues = [p for frames, charts in chart_sets for p in chart_problems(frames, charts)]
+    uncovered = sorted(guide_exports() - {c.export for c in CHARTS}) if BUILD_GUIDE.is_file() and not prefix else []
     if ctx.is_real or not chart_issues:
-        checks.append(("every build-guide chart finds its fields, rows and published values",
+        checks.append((prefix + "every build-guide chart finds its fields, rows and published values",
                        not chart_issues and not uncovered,
                        f"{len(CHARTS)} charts over {len({c.export for c in CHARTS})} exports"
                        + (f"; {len(chart_issues)} problems, first: {chart_issues[0]}" if chart_issues else "")
                        + (f"; guide exports without chart requirements: {uncovered}" if uncovered else "")))
     else:                                   # the synthetic fixtures are too small to fill most charts
-        checks.append(("build-guide charts on the synthetic fixtures (not required)", True,
+        checks.append((prefix + "build-guide charts on the synthetic fixtures (not required)", True,
                        f"{len(CHARTS) - len({p.split(':')[0] for p in chart_issues})} of {len(CHARTS)} charts filled"))
 
     duplicate_keys = []
@@ -388,7 +613,7 @@ def export_checks(ctx: StageContext, results: list[dict], workbook: dict | None,
             dup = groups.duplicated(subset=spec.keys).sum()
             if dup:
                 duplicate_keys.append(f"{spec.name} ({dup})")
-    checks.append(("export keys are unique", not duplicate_keys,
+    checks.append((prefix + "export keys are unique", not duplicate_keys,
                    f"{len(results)} exports" + (f"; duplicates: {', '.join(duplicate_keys)}" if duplicate_keys else "")))
 
     if workbook is not None:
@@ -512,7 +737,9 @@ def render_field_reference(ctx: StageContext, results: list[dict]) -> str:
            f"> **{source_label(ctx.cfg)}**\n>\n> Generated {datetime.now(timezone.utc):%Y-%m-%d} by `python run_pipeline.py` "
            f"(stage `dashboard_exports`, run `{ctx.run_id}`). Companion to "
            "[tableau_build_guide.md](tableau_build_guide.md). The same content is in "
-           "`data/public_exports/_field_definitions.csv` and `_export_manifest.csv`.\n",
+           "`data/public_exports/_field_definitions.csv` and `_export_manifest.csv`. For the Tableau Public web editor, "
+           f"each export is also a sheet of its dashboard's upload file in `data/public_exports/{UPLOAD_SUBDIR}/` "
+           "(build guide, Section 5).\n",
            "Aggregation rules: **SUM** additive (safe to sum across the export's rows within one filter context); "
            "**NEVER SUM** distinct accounts or overlapping counts (use the `row_type = total` row, or show one row at "
            "a time); **DO NOT AGGREGATE** rates, ratios, indices, medians and interval bounds (show per row; set the "
@@ -520,8 +747,13 @@ def render_field_reference(ctx: StageContext, results: list[dict]) -> str:
     never = sorted({c for r in results for c in r["published"].columns if FIELDS.get(c, ("", ""))[1] == NEVER})
     out.append("## Fields that must never be summed in Tableau\n")
     out.append(", ".join(f"`{c}`" for c in never) + "\n")
-    out.append("Set their default aggregation to **Attribute** (or Minimum) when you connect each data source, and "
+    out.append("Set their default aggregation to **Attribute** (or Minimum) if the editor offers a default "
+               "aggregation; in any case use `ATTR()` (or `MIN()` on a single row) in each view, never `SUM()`, and "
                "read totals from the `row_type = total` rows.\n")
+    files: dict[str, list[str]] = {}
+    for key, names in upload_plan().items():
+        for name in names:
+            files.setdefault(name, []).append(upload_file_name(key))
     by_dashboard: dict[str, list[dict]] = {}
     for r in results:
         by_dashboard.setdefault(r["spec"].dashboard, []).append(r)
@@ -530,6 +762,7 @@ def render_field_reference(ctx: StageContext, results: list[dict]) -> str:
         for r in items:
             spec, pub = r["spec"], r["published"]
             out.append(f"### `{spec.name}.csv`: {spec.title}\n")
+            out.append("Upload file: " + ", ".join(f"`{f}`" for f in files.get(spec.name, [])) + ".\n")
             details = [f"grain: {spec.grain}", f"{len(pub):,} rows", f"labels: {spec.label_version}"]
             if spec.size_col:
                 details.append(f"group size: `{spec.size_col}` ({spec.size_unit})")
@@ -571,10 +804,10 @@ def _norm(value: Any) -> str | None:
         return str(value)
 
 
-def chart_problems(frames: dict[str, pd.DataFrame]) -> list[str]:
+def chart_problems(frames: dict[str, pd.DataFrame], charts: list[Chart] | None = None) -> list[str]:
     """Every chart in the build guide finds its fields, the rows its filters select, and published values in them."""
     problems = []
-    for chart in CHARTS:
+    for chart in CHARTS if charts is None else charts:
         df = frames.get(chart.export)
         label = f"Dashboard {chart.dashboard} – {chart.name} ({chart.export})"
         if df is None:
@@ -601,5 +834,9 @@ def chart_problems(frames: dict[str, pd.DataFrame]) -> list[str]:
 def guide_exports(path: Path = BUILD_GUIDE) -> set[str]:
     """Export files named in the dashboard section of the build guide."""
     text = path.read_text(encoding="utf-8")
-    section = text[text.index("## 6. Dashboards"):text.index("## 7.")]
+    start = re.search(r"^## \d+\. Dashboards", text, flags=re.M)
+    end = re.search(r"^## ", text[start.end():], flags=re.M) if start else None
+    if start is None or end is None:
+        raise ValueError(f"{path.name}: no 'Dashboards' section followed by another section")
+    section = text[start.start():start.end() + end.start()]
     return set(re.findall(r"`((?:d[1-6]|m)_[a-z0-9_]+)`", section))

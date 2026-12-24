@@ -8,15 +8,18 @@ Checks every object reachable from any ref or the reflog (not only the current f
   - blobs that look like the raw purchase file (its header) outside the synthetic test fixtures;
   - customer identifiers: the survey response ID pattern, and, when the raw survey file or the local database is
     available, the actual identifiers.
+Excel files (.xlsx) are zip archives, so their parts are unpacked before the content checks.
 Prints a summary and exits with status 1 if anything is found.
 """
 
 from __future__ import annotations
 
 import csv
+import io
 import re
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -54,6 +57,17 @@ def known_identifiers() -> set[bytes]:
     return set()
 
 
+def _searchable(content: bytes, names: set[str]) -> bytes:
+    """The bytes to search: an Excel file's unpacked parts (its cells are compressed inside a zip), else the blob."""
+    if not any(n.lower().endswith((".xlsx", ".xlsm")) for n in names):
+        return content
+    try:
+        with zipfile.ZipFile(io.BytesIO(content)) as archive:
+            return b"\n".join(archive.read(n) for n in archive.namelist())
+    except zipfile.BadZipFile:
+        return content
+
+
 def scan() -> dict:
     objects = _git("rev-list", "--objects", "--all", "--reflog").decode("utf-8", "replace").splitlines()
     commits = len(_git("rev-list", "--all", "--reflog").splitlines())
@@ -64,7 +78,7 @@ def scan() -> dict:
             paths.setdefault(sha, set()).add(path)
     ids = known_identifiers()
     findings: list[str] = []
-    blobs = 0
+    blobs = workbooks = 0
     batch = subprocess.Popen(["git", "-C", str(ROOT), "cat-file", "--batch"], stdin=subprocess.PIPE,
                              stdout=subprocess.PIPE)
     assert batch.stdin and batch.stdout
@@ -85,22 +99,27 @@ def scan() -> dict:
                 findings.append(f"forbidden path in history: {name}")
         if size > SIZE_LIMIT:
             findings.append(f"large file in history ({size / 1e6:.1f} MB): {', '.join(sorted(names))}")
-        if RAW_HEADER in content[:500] and not all(n.startswith(FIXTURES) for n in names):
+        unpacked = _searchable(content, names)
+        is_workbook = unpacked is not content
+        workbooks += is_workbook
+        raw_like = (all(h in unpacked for h in RAW_HEADER.split(b",")) if is_workbook   # one header per cell
+                    else RAW_HEADER in content[:500])
+        if raw_like and not all(n.startswith(FIXTURES) for n in names):
             findings.append(f"raw purchase-file header in: {', '.join(sorted(names))}")
-        matches = set(ID_PATTERN.findall(content))
+        matches = set(ID_PATTERN.findall(unpacked))
         real = matches & ids if ids else matches
         if real:
             findings.append(f"{len(real)} customer identifier(s) in: {', '.join(sorted(names))}")
     batch.stdin.close()
     batch.wait()
-    return {"commits": commits, "blobs": blobs, "paths": sum(len(v) for v in paths.values()),
+    return {"commits": commits, "blobs": blobs, "workbooks": workbooks, "paths": sum(len(v) for v in paths.values()),
             "identifiers_known": len(ids), "findings": findings}
 
 
 def main() -> int:
     result = scan()
-    print(f"Scanned {result['commits']} commits, {result['blobs']} blobs ({result['paths']} paths) across all refs and "
-          f"the reflog; checked against {result['identifiers_known']:,} known customer identifiers and the ID pattern.")
+    print(f"Scanned {result['commits']} commits, {result['blobs']} blobs ({result['paths']} paths; "
+          f"{result['workbooks']} Excel files unpacked) across all refs and the reflog; checked against {result['identifiers_known']:,} known customer identifiers and the ID pattern.")
     if result["findings"]:
         print(f"{len(result['findings'])} finding(s):")
         for f in result["findings"]:

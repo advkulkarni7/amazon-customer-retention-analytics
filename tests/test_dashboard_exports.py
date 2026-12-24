@@ -152,3 +152,56 @@ def test_chart_check_catches_a_missing_level():
     frames = _committed_exports()
     frames["d3_inactivity_thresholds"] = frames["d3_inactivity_thresholds"].query("level != 'account'")
     assert any("level = account" in p for p in chart_problems(frames))
+
+
+def _committed_upload_files():
+    from src.config import PROJECT_ROOT
+    from src.dashboard_exports import UPLOAD_SUBDIR, read_upload_file, upload_file_name, upload_plan
+    folder = PROJECT_ROOT / EXPORT_DIR / UPLOAD_SUBDIR
+    return {key: read_upload_file(folder / upload_file_name(key)) for key in upload_plan()
+            if (folder / upload_file_name(key)).is_file()}
+
+
+def test_one_upload_file_per_dashboard_holds_its_charts_exports():
+    """Seven .xlsx files (Dashboards 1-6 and Methodology); each sheet is one export, every export is in a file."""
+    from src.dashboard_exports import EXTRA_SHEETS, upload_plan
+    plan = upload_plan()
+    assert list(plan) == ["1", "2", "3", "4", "5", "6", "M"]
+    assert {n for names in plan.values() for n in names} == {s.name for s in exports(load_config())}
+    files = _committed_upload_files()
+    assert set(files) == set(plan)
+    for key, frames in files.items():
+        assert list(frames) == plan[key] + list(EXTRA_SHEETS.get(key, {})), key
+
+
+def test_committed_upload_files_match_the_csv_exports_and_charts():
+    """Every sheet equals its committed CSV cell by cell (withheld cells blank), and every chart finds its fields,
+    rows and published values in its own dashboard's file."""
+    from src.config import PROJECT_ROOT
+    from src.dashboard_exports import EXTRA_SHEETS, _cells_differ, chart_problems
+    from src.dashboard_specs import CHARTS
+    csvs = _committed_exports()
+    for key, frames in _committed_upload_files().items():
+        extras = EXTRA_SHEETS.get(key, {})
+        for name, sheet in frames.items():
+            csv = pd.read_csv(PROJECT_ROOT / EXPORT_DIR / extras[name]) if name in extras else csvs[name]
+            assert _cells_differ(csv, sheet) == 0, (key, name)
+        problems = chart_problems(frames, [c for c in CHARTS if c.dashboard == key])
+        assert problems == [], "\n".join(problems)
+
+
+def test_upload_files_keep_true_false_columns_with_blanks(tmp_path):
+    """A true/false column with withheld (blank) cells reads back as true/false, not 1.0/0.0, and a text cell that
+    starts with '=' is stored as text, never as a formula."""
+    from openpyxl import Workbook
+    from src.dashboard_exports import _excel_value, read_upload_file
+    wb = Workbook(write_only=True)
+    sheet = wb.create_sheet("s")
+    sheet.append(["flag", "text", "day"])
+    for row in ([True, "=1+1", pd.Timestamp("2021-10-31")], [np.nan, "plain", pd.NaT], [False, "", None]):
+        sheet.append([_excel_value(sheet, v) for v in row])
+    wb.save(tmp_path / "t.xlsx")
+    frame = read_upload_file(tmp_path / "t.xlsx")["s"]
+    assert frame["flag"].tolist()[0] is True and frame["flag"].tolist()[2] is False and pd.isna(frame["flag"][1])
+    assert frame["text"].tolist()[0] == "=1+1" and pd.isna(frame["text"][2])
+    assert str(frame["day"][0].date()) == "2021-10-31" and pd.isna(frame["day"][1])

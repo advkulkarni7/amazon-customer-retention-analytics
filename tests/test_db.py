@@ -53,3 +53,26 @@ def test_replace_if_changed_keeps_identical_files_untouched(tmp_path):
     different = tmp_path / "different.tmp"
     different.write_bytes(b"a,b\n1,3\n")
     assert replace_if_changed(different, target) is True and target.read_bytes() == b"a,b\n1,3\n"
+
+
+def test_replace_xlsx_if_changed_ignores_save_times(tmp_path):
+    """openpyxl stamps the save time into every file; an unchanged workbook must still count as unchanged."""
+    import os
+    import time
+    from openpyxl import Workbook
+    from src.db import replace_xlsx_if_changed
+
+    def save(path, value):
+        wb = Workbook()
+        wb.active.append(["a", value])
+        wb.save(path)
+
+    target = tmp_path / "upload.xlsx"
+    save(target, 1)
+    os.utime(target, (1_000_000, 1_000_000))
+    time.sleep(1.1)                                                   # a later save time, inside the file too
+    save(tmp_path / "same.tmp.xlsx", 1)
+    assert replace_xlsx_if_changed(tmp_path / "same.tmp.xlsx", target) is False
+    assert target.stat().st_mtime == 1_000_000
+    save(tmp_path / "different.tmp.xlsx", 2)
+    assert replace_xlsx_if_changed(tmp_path / "different.tmp.xlsx", target) is True
