@@ -1,413 +1,199 @@
-"""Tableau Desktop workbook for Dashboard 3 (Churn and Inactivity Diagnostics), D-064.
+"""The Tableau Desktop workbook: all seven pages of docs/tableau_build_guide.md in one workbook (D-064).
 
     python -m src.tableau_workbook
 
-Writes dashboards/tableau/dashboard_3_churn_and_inactivity_diagnostics.twb from the Dashboard 3 upload file
-(data/public_exports/tableau/), following the build guide (docs/tableau_build_guide.md, Dashboard 3):
-  - one data source on the upload file, its six sheets related on `analysis_source` (guide Section 5); every
-    worksheet uses fields from one table only, plus parameters;
-  - parameters `p_threshold` (inactivity thresholds and default from config.yaml), `p_snapshot` (the October
-    snapshots, default the latest that is not scoring-only) and `p_category_type` ("All" and the four types);
-  - worksheets: the Headline 1 band (three numbers), Threshold views (precision, recall and prevalence by
-    threshold, a marker at each tested threshold, orange line at `p_threshold`), the value strip at the selected
-    threshold, the two overdue-rule bar charts, what returners rebuy, the return curves by category type, and the
-    footer with the provisional label;
-  - the dashboard, 1400 x 900 px, laid out as the guide's wireframe.
+Writes dashboards/tableau/amazon_customer_retention_dashboards.twb from the seven upload files in
+data/public_exports/tableau/ (one data source per file, its sheets related on `analysis_source`):
+Executive Overview, Customer Retention and Purchase Cycles, Churn and Inactivity Diagnostics, Seasonality and Demand
+Planning, Customer Segmentation and Value, Predictive Targeting and Campaign Economics (with the simulator), and
+Methodology and Data Quality. Each page has the navigation bar (seven buttons, the current page teal), its charts as
+the guide's wireframe, and the footer with the provisional label. Worksheet tabs are hidden: only the pages show.
+
 Then it checks the file and exits with status 1 on any problem:
   1. against Tableau's published 2026.3 schema (dashboards/tableau/schema/twb_2026.3.0.xsd);
-  2. against the upload file and the chart requirements in src/dashboard_specs.py (fields, parameters, labels).
+  2. per page, against the upload file, the build guide's chart requirements (CHARTS in src/dashboard_specs.py),
+     config.yaml and the design rules: one table per worksheet, fields present, parameters, label versions,
+     footer and navigation, orange only for the selected value, and the simulator against d6_profit_sensitivity.
 
-The format is the one Tableau 2026.3 writes and loads: document version 18.1 with an explicit feature manifest
-(Tableau 2026.3 refused version 26.3 with `<ManifestByVersion />`, D-064). The XML follows the sample workbooks that
-ship with Tableau, with their feature prefixes resolved as the schema repository's README says. Schema checks are
-structural; opening the workbook in Tableau is the final check.
+Where the guide's preferred form needs XML not seen in a workbook saved by Tableau, a documented equivalent is used:
+intervals as Gantt bars with a line at the estimate, top-N lists with an INDEX() table calculation, fixed reference
+lines through constant calculated fields, and parameters instead of single-value quick filters (no "(All)").
 
-The workbook stays local: .twb files are git-ignored and the history scan rejects them (D-058, D-064). Run the
-stage dashboard_exports first; the workbook takes its sheet and column names from the upload file.
+The workbook stays local: .twb files are git-ignored and the history scan rejects them (D-058, D-064). Run the stage
+dashboard_exports first; the workbook takes its sheet and column names from the upload files.
 """
 
 from __future__ import annotations
 
-import hashlib
-import os
 import re
-import subprocess
 import sys
-import uuid
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
-from datetime import date, datetime, time
+from datetime import datetime
 from pathlib import Path
-
-import openpyxl
-from openpyxl.utils import get_column_letter
 
 from src.config import PROJECT_ROOT, load_config, resolve_path, source_label
 from src.dashboard_exports import UPLOAD_SUBDIR, upload_file_name
 from src.dashboard_specs import CHARTS, DASHBOARDS, TYPES, exports
+from src.tableau_xml import (FEATURES, NEWLINE, SCHEMA, SOURCE_BUILD, VERSION, Box, Calc, Model, N, Pane, Parameter,
+                             Sheet, Table, View, assign_fields, axis_hidden, axis_space, axis_title, colour_range, el,
+                             iso_dates, quoted, read_tables, schema_intact, validate, window_uuid, write_dashboard,
+                             write_datasource, write_windows, write_worksheet)
 
-USER_NS = "http://www.tableausoftware.com/xml/user"
-ET.register_namespace("user", USER_NS)
-
-VERSION = "18.1"            # the document version Tableau 2026.3 itself writes (its shipped samples)
-SOURCE_BUILD = "2026.3.0 (20263.26.1214.1327)"            # the installed Tableau Desktop
-# Format changes this workbook uses, listed in its manifest as Tableau lists them; Tableau checks a workbook
-# against its schema with exactly these switched on.
-FEATURES = ("ObjectModelEncapsulateLegacy",   # tables as objects in an object graph (relationships)
-            "ObjectModelTableType",           # the per-table columns of datatype "table"
-            "SchemaViewerObjectModel",        # data-pane layout without the old percentage attributes
-            "SheetIdentifierTracking",        # <simple-id> on worksheets and dashboards
-            "SortTagCleanup",                 # <manual-sort> and <computed-sort> in a view
-            "WindowsPersistSimpleIdentifiers")  # <simple-id> on windows
-SCHEMA = PROJECT_ROOT / "dashboards" / "tableau" / "schema" / "twb_2026.3.0.xsd"
-SCHEMA_SHA256 = "24ab6c057d322dae9fc6572ba4a649b56012e4b9f8a2a0305696c6a98e03a964"
-USER_SCHEMA = SCHEMA.with_name("user_namespace_stub.xsd")   # ours: the user namespace is not published
 OUT_DIR = PROJECT_ROOT / "dashboards" / "tableau"
-
-DASHBOARD = "3"
-DASHBOARD_NAME = "Churn and Inactivity Diagnostics"
-QUESTION = "How broadly does a fixed inactivity rule fire, and what does it get right?"
-JOIN_FIELD = "analysis_source"                            # constant on every row: holds the tables together only
+OUTPUT_NAME = "amazon_customer_retention_dashboards.twb"
 WIDTH, HEIGHT = 1400, 900                                 # guide Section 6: fixed 1400 x 900 px
+NAV_H, QUESTION_H, FOOTER_H = 40, 26, 46
+CONTENT_H = HEIGHT - NAV_H - QUESTION_H - FOOTER_H        # 788 px for each page's charts
 
-# Guide Section 6 colours. Orange is kept for the threshold line (and, per the guide, holiday-seasonal).
+# Guide Section 6 colours. Orange marks only the selected value (the threshold line, the selected depth, the
+# selected parameter value in a title).
 NAVY, SLATE, PANEL, TEAL, ORANGE, WHITE = "#1f3a5f", "#5b6b7f", "#e7ecf2", "#1a8a8a", "#e07b39", "#ffffff"
-LIGHT_NAVY, GREY = "#9fb1c6", "#9aa5b1"
-TYPE_COLOURS = {"holiday-seasonal": ORANGE, "replenishable": TEAL, "infrequent": NAVY, "other": GREY}
-RATE_FORMAT, COUNT_FORMAT = "p0.0%", "n#,##0"
-IN_SAMPLE, OUT_OF_SAMPLE = "In-sample: thresholds chosen on this snapshot", "Out-of-sample"
+LIGHT_NAVY, GREY, PURPLE, PALE, LIGHT_TEAL = "#9fb1c6", "#9aa5b1", "#8f5ea8", "#c9d3df", "#8fc9c9"
+BROWN, GREEN = "#8c564b", "#59a14f"
+TYPE_COLOURS = {"holiday-seasonal": PURPLE, "replenishable": TEAL, "infrequent": NAVY, "other": GREY}
+RATE, COUNT, DAYS, INDEX2, AUC = "p0.0%", "n#,##0", "n#,##0", "n0.00", "n0.000"
+MONEY, MONEY_M = 'c"$"#,##0;-"$"#,##0', 'c"$"#,##0,,.0M;-"$"#,##0,,.0M'
+POINTS = 'n+#,##0.0"%";-#,##0.0"%"'                         # values already in percent
+RATIO, DECIMAL1 = 'n0.00"×"', "n0.0"
+PAD = {"padding": "4"}
+FOOTER_TEXT = ("Aggregates only. Groups under 30 accounts are withheld. Merged gift-card labels unless stated. "
+               "Sample: volunteers who shared their Amazon histories and held active accounts (selection bias).")
+SIMULATION_TEXT = " Simulated results under labelled assumptions, not realized savings."
 
-# Tables of the upload file used by each part
-ELSEWHERE, THRESHOLDS, OVERDUE = "d3_active_elsewhere", "d3_inactivity_thresholds", "d3_overdue_rules"
-MATCHED, REBUY, CURVES = "d3_overdue_rules_matched", "d3_same_product_returns", "d4_return_curves"
-RATES = ("precision", "recall", "prevalence")              # Threshold views, display order
-REBUY_PARTS = (("identical_only", "Only products bought before"), ("mixed", "Both"),
-               ("different_only", "Only new products"))
-REBUY_COLOURS = (NAVY, TEAL, GREY)
+PAGE_KEYS = ("1", "2", "3", "4", "5", "6", "M")
+SHORT = {"1": "Overview", "2": "Retention", "3": "Churn", "4": "Seasonality", "5": "Segments", "6": "Targeting",
+         "M": "Methodology"}
+QUESTION = {
+    "1": "How much did this panel buy, how did it change, and what are the headline findings?",
+    "2": "How long do shoppers take to come back to a category, and how does that differ by type?",
+    "3": "How broadly does a fixed inactivity rule fire, and what does it get right?",
+    "4": "Which categories are seasonal, how does seasonality interact with purchase cycles, and how well do simple "
+         "forecasts do?",
+    "5": "Who are the valuable accounts, do they stay valuable, and how do survey groups differ?",
+    "6": "Can the models rank who will lapse, and what would a win-back campaign need to achieve to pay?",
+    "M": "Where the figures come from, what was excluded, and what was withheld."}
 
-# Worksheets, and the build-guide charts (CHARTS in src/dashboard_specs.py) each one draws
-WS_FLAGGED, WS_ELSEWHERE, WS_OVERALL = "Headline: flagged", "Headline: active elsewhere", "Headline: active overall"
-WS_LINES, WS_STRIP = "Threshold views", "Threshold values"
-WS_OWN, WS_MATCHED, WS_REBUY = "Overdue rules: own volume", "Overdue rules: 90-day volume", "What returners rebuy"
-WS_CURVES, WS_FOOTER = "Return curves by type", "Footer"
-CHART_SHEETS = {"Headline 1 band": (WS_FLAGGED, WS_ELSEWHERE, WS_OVERALL),
-                "Threshold views": (WS_LINES, WS_STRIP),
-                "Overdue rules at their own volume": (WS_OWN,),
-                "Overdue rules at the 90-day volume": (WS_MATCHED,),
-                "What returners rebuy": (WS_REBUY,),
-                "Return curves by type": (WS_CURVES,)}
-
-# How Tableau 2026.3 records Excel columns (remote type, debug name, default aggregation), from its Superstore sample
-REMOTE = {"string": ("130", "WSTR", "Count"), "integer": ("20", "I8", "Sum"), "real": ("5", "R8", "Sum"),
-          "date": ("7", "DATE", "Year"), "datetime": ("135", "DBTIMESTAMP", "Year"),
-          "boolean": ("11", "BOOL", "Count")}
-DERIVATION = {"None": "none", "Attribute": "attr", "Min": "min", "Sum": "sum", "User": "usr"}
-KIND = {"nk": "nominal", "ok": "ordinal", "qk": "quantitative"}
-NEWLINE = "Æ\n"           # Tableau's line break between runs of formatted text
-
-
-@dataclass
-class Table:
-    """One sheet of the upload file as Tableau sees it."""
-    sheet: str
-    rows: int
-    columns: list[tuple[str, str]]                       # (column, Tableau datatype), in sheet order
-    values: dict[str, set] = field(default_factory=dict)
-    object_id: str = ""
-    local: dict[str, str] = field(default_factory=dict)  # column -> field name in the data source
-
-    def field(self, column: str) -> str:
-        return self.local[column]
-
-    def datatype(self, column: str) -> str:
-        return dict(self.columns)[column]
-
-
-# --------------------------------------------------------------------------
-# Reading the upload file
-# --------------------------------------------------------------------------
-
-def tableau_type(values: list) -> str:
-    """The datatype Tableau infers for an Excel column, from the Python types openpyxl reads."""
-    vals = [v for v in values if v is not None]
-    if not vals:
-        return "string"
-    if all(isinstance(v, bool) for v in vals):
-        return "boolean"
-    if all(isinstance(v, (datetime, date)) for v in vals):
-        return "date" if all(not isinstance(v, datetime) or v.time() == time() for v in vals) else "datetime"
-    if all(isinstance(v, int) and not isinstance(v, bool) for v in vals):
-        return "integer"
-    if all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in vals):
-        return "real"
-    return "string"
-
-
-def read_tables(path: Path) -> list[Table]:
-    """Sheets, row counts, column types and distinct values (the files are small aggregate tables)."""
-    wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
-    tables = []
-    try:
-        for ws in wb.worksheets:
-            rows = list(ws.iter_rows(values_only=True))
-            header, body = [str(h) for h in rows[0]], rows[1:]
-            cols = {h: [r[i] if i < len(r) else None for r in body] for i, h in enumerate(header)}
-            tables.append(Table(ws.title, len(body), [(h, tableau_type(cols[h])) for h in header],
-                                {h: set(v) for h, v in cols.items()}))
-    finally:
-        wb.close()
-    return tables
+# Build-guide charts (CHARTS in src/dashboard_specs.py) and the worksheets that draw them
+CHART_SHEETS = {
+    ("1", "KPI tiles: raw and analyzed counts"): ("D1 KPI: records",),
+    ("1", "KPI tiles: spending totals"): ("D1 KPI: spending",),
+    ("1", "KPI tiles: January–October change"): ("D1 KPI: change",),
+    ("1", "KPI tiles: Headline 1"): ("D1 KPI: Headline 1",),
+    ("1", "Monthly trend"): ("D1 Monthly spending", "D1 Monthly active accounts"),
+    ("1", "Decomposition"): ("D1 Decomposition",),
+    ("1", "Department contribution"): ("D1 Department contribution",),
+    ("1", "Department contribution: year totals"): ("D1 Department contribution",),
+    ("1", "Concentration curve"): ("D1 Concentration curve",),
+    ("2", "Retention heatmap"): ("D2 Retention heatmap",),
+    ("2", "Repeat-rate curves"): ("D2 Repeat-rate curves",),
+    ("2", "Repeat-rate curves: type and department filters"): ("D2 Repeat-rate curves",),
+    ("2", "Kaplan–Meier curves"): ("D2 Kaplan-Meier curves",),
+    ("2", "Kaplan–Meier curves: type filter"): ("D2 Kaplan-Meier curves",),
+    ("2", "Kaplan–Meier median labels"): ("D2 Kaplan-Meier medians",),
+    ("2", "Purchase-cycle distributions"): ("D2 Purchase cycles",),
+    ("2", "Customer cohorts"): ("D2 Customer cohorts",),
+    ("3", "Headline 1 band"): ("D3 Headline: flagged", "D3 Headline: active elsewhere", "D3 Headline: active overall"),
+    ("3", "Threshold views"): ("D3 Threshold views", "D3 Threshold values"),
+    ("3", "Overdue rules at their own volume"): ("D3 Overdue rules: own volume",),
+    ("3", "Overdue rules at the 90-day volume"): ("D3 Overdue rules: 90-day volume",),
+    ("3", "What returners rebuy"): ("D3 What returners rebuy",),
+    ("3", "Return curves by type"): ("D3 Return curves by type",),
+    ("4", "Seasonal heatmap"): ("D4 Seasonality by month of year",),
+    ("4", "Seasonal heatmap: calendar months"): ("D4 Calendar months",),
+    ("4", "Cycle vs seasonality scatter"): ("D4 Cycle vs seasonality",),
+    ("4", "Signature curves: types (pooled)"): ("D4 Signature curves",),
+    ("4", "Signature curves: calendars and ornaments"): ("D4 Signature curves",),
+    ("4", "Holiday cohorts"): ("D4 Holiday cohorts",),
+    ("4", "Holiday cohorts: totals"): ("D4 Holiday cohorts",),
+    ("4", "Forecast comparison lines"): ("D4 Panel forecast",),
+    ("4", "Forecast accuracy table"): ("D4 Forecast accuracy",),
+    ("4", "Forecast method per type"): ("D4 Method per type",),
+    ("4", "Forecasts by category"): ("D4 Category forecast",),
+    ("5", "RFM mix"): ("D5 RFM mix",),
+    ("5", "RFM migration"): ("D5 RFM migration",),
+    ("5", "Value persistence and declining accounts"): ("D5 Value persistence", "D5 Declining accounts"),
+    ("5", "Account sharing in the top decile"): ("D5 Account sharing",),
+    ("5", "Survey groups"): ("D5 Survey groups",),
+    ("6", "Break-even band"): ("D6 Break-even lift",),
+    ("6", "Targeting precision"): ("D6 Targeting precision",),
+    ("6", "Model comparison"): ("D6 Model comparison",),
+    ("6", "Lift by decile"): ("D6 Lift by decile",),
+    ("6", "Category-type mix"): ("D6 Category-type mix",),
+    ("6", "Sharing audit"): ("D6 Sharing audit",),
+    ("6", "Simulator: observed control rates"): ("D6 Simulator: control rate", "D6 Simulator: net by depth"),
+    ("6", "Simulator: parameter defaults"): ("D6 Simulator inputs",),
+    ("6", "Simulator: validation row"): ("D6 Simulator: export check",),
+    ("M", "Lineage"): ("M Lineage",),
+    ("M", "Missing categories"): ("M Missing categories",),
+}
+SIMULATOR_DEFAULTS = {"p_contact_cost": "contact cost per account", "p_margin_pct": "contribution margin",
+                      "p_redemption_pct": "coupon redemption rate",
+                      "p_purchase_value": "purchase value: mean spending per category purchase-day"}
 
 
-def iso_dates(values: set) -> set[str]:
-    return {v.date().isoformat() if isinstance(v, datetime) else str(v) for v in values if v is not None}
+def page_name(key: str) -> str:
+    return re.sub(r"^\d+\s+", "", DASHBOARDS[key])
 
 
-# --------------------------------------------------------------------------
-# Stable identifiers (a rerun on the same file gives the same workbook)
-# --------------------------------------------------------------------------
-
-def _digest(*parts: str) -> str:
-    return hashlib.sha256("\x1f".join(parts).encode("utf-8")).hexdigest()
-
-
-def tableau_name(prefix: str, seed: str) -> str:
-    """Names like federated.0hgpf0j1fdpvv316shikk0mmdlec: the prefix, a dot and 28 base-36 characters."""
-    n, chars, out = int(_digest(prefix, seed), 16), "0123456789abcdefghijklmnopqrstuvwxyz", ""
-    while len(out) < 28:
-        n, r = divmod(n, 36)
-        out += chars[r]
-    return f"{prefix}.{out}"
-
-
-def object_id(sheet: str, seed: str) -> str:
-    return f"{sheet}_{_digest('object', seed, sheet)[:32].upper()}"
-
-
-def stable_uuid(seed: str) -> str:
-    return "{" + str(uuid.uuid5(uuid.NAMESPACE_URL, f"urn:amazon-retention-analytics:twb:{seed}")).upper() + "}"
-
-
-def assign_fields(tables: list[Table], seed: str) -> None:
-    """Field names as Tableau gives them when tables are added in order: a column name already used by an earlier
-    table gets the table name added, e.g. `snapshot_date (d3_inactivity_thresholds)`."""
-    used: set[str] = set()
-    for t in tables:
-        t.object_id = object_id(t.sheet, seed)
-        for col, _ in t.columns:
-            t.local[col] = col if col not in used else f"{col} ({t.sheet})"
-            used.add(col)
-
-
-# --------------------------------------------------------------------------
-# XML helpers
-# --------------------------------------------------------------------------
-
-def el(parent: ET.Element, tag: str, attrib: dict | None = None, text: str | None = None) -> ET.Element:
-    node = ET.SubElement(parent, tag, {k: str(v) for k, v in (attrib or {}).items() if v is not None})
-    if text is not None:
-        node.text = text
-    return node
-
-
-def user(name: str) -> str:
-    return f"{{{USER_NS}}}{name}"
-
-
-def quoted(value: str) -> str:
-    """A string literal as Tableau writes it in members, buckets and formulas: "value"."""
-    return f'"{value}"'
-
-
-def runs(parent: ET.Element, parts: list[tuple[dict, str]]) -> ET.Element:
-    """Formatted text: (attributes, text) runs; NEWLINE as text is a line break."""
-    text = el(parent, "formatted-text")
-    for attrs, value in parts:
-        el(text, "run", attrs if value != NEWLINE else {}, value)
-    return text
-
-
-def heading_runs(heading: str, lines: list[str]) -> list[tuple[dict, str]]:
-    out = [({"bold": "true", "fontcolor": NAVY, "fontsize": "13"}, heading)]
+def title(heading: str, *lines: str) -> list[tuple[dict, str]]:
+    out = [({"bold": "true", "fontcolor": NAVY, "fontsize": "12"}, heading)]
     for line in lines:
         out += [({}, NEWLINE), ({"fontcolor": SLATE, "fontsize": "9"}, line)]
     return out
 
 
-# --------------------------------------------------------------------------
-# The data source as the worksheets see it
-# --------------------------------------------------------------------------
-
-@dataclass
-class Calc:
-    """A calculated field. Each refers to one table (plus parameters), like the worksheets."""
-    name: str
-    caption: str
-    datatype: str
-    formula: str
-    role: str = "dimension"
-    type: str = "nominal"
-    default_format: str | None = None
-
-    def attrs(self) -> dict:
-        return {"caption": self.caption, "datatype": self.datatype, "default-format": self.default_format,
-                "name": f"[{self.name}]", "role": self.role, "type": self.type}
-
-    def references(self) -> set[str]:
-        return {m for m in re.findall(r"(?<!\[Parameters\]\.)\[([^\]]+)\]", self.formula)} - {"Parameters"}
+def param_title(before: str, param: str, after: str, *lines: str) -> list[tuple[dict, str]]:
+    """A title naming the selected parameter value, in orange (the selected value)."""
+    out = [({"bold": "true", "fontcolor": NAVY, "fontsize": "12"}, before),
+           ({"bold": "true", "fontcolor": ORANGE, "fontsize": "12"}, f"<{param}>")]
+    if after:
+        out.append(({"bold": "true", "fontcolor": NAVY, "fontsize": "12"}, after))
+    for line in lines:
+        out += [({}, NEWLINE), ({"fontcolor": SLATE, "fontsize": "9"}, line)]
+    return out
 
 
-class Model:
-    def __init__(self, tables: list[Table], ds_name: str, caption: str):
-        self.tables = tables
-        self.by_sheet = {t.sheet: t for t in tables}
-        self.ds, self.caption = ds_name, caption
-        self.owner = {t.field(c): (t.sheet, c) for t in tables for c, _ in t.columns}
-        self.calcs: dict[str, Calc] = {}
-        self.formats: dict[str, dict] = {}                 # field -> attributes overriding the defaults
-        self.palettes: dict[str, dict[str, str]] = {}      # column instance -> {value or measure: colour}
-        self.measure_names: dict[str, str] = {}            # qualified measure instance -> label
-
-    def f(self, sheet: str, column: str) -> str:
-        return self.by_sheet[sheet].field(column)
-
-    def q(self, instance_name: str) -> str:
-        return f"[{self.ds}].{instance_name}"
-
-    def add_calc(self, sheet: str, calc: Calc) -> str:
-        unknown = [r for r in calc.references() if self.owner.get(r, (None,))[0] != sheet]
-        if unknown:
-            raise ValueError(f"{calc.name} refers to fields outside {sheet}: {unknown}")
-        self.calcs[calc.name] = calc
-        return calc.name
-
-    def fmt(self, sheet: str, column: str, **attrs: str) -> None:
-        self.formats.setdefault(self.f(sheet, column), {}).update(attrs)
-
-    def column_attrs(self, name: str) -> dict:
-        """The <column> definition of a field or calculated field."""
-        if name in self.calcs:
-            return self.calcs[name].attrs()
-        sheet, column = self.owner[name]
-        datatype = self.by_sheet[sheet].datatype(column)
-        measure = datatype in ("integer", "real")
-        attrs = {"datatype": datatype, "name": f"[{name}]", "role": "measure" if measure else "dimension",
-                 "type": "quantitative" if measure else ("ordinal" if datatype in ("date", "datetime") else "nominal")}
-        attrs.update(self.formats.get(name, {}))
-        order = ("aggregation", "caption", "datatype", "default-format", "name", "role", "type")
-        return {k: attrs.get(k) for k in order if attrs.get(k) is not None}
-
-    def table_of(self, name: str) -> str:
-        if name in self.calcs:
-            return self.owner[next(iter(self.calcs[name].references()))][0]
-        return self.owner[name][0]
-
-
-class Sheet:
-    """Collects the fields, parameters and filters a worksheet uses, so its dependencies can be written."""
-
-    def __init__(self, model: Model, name: str, table: str):
-        self.m, self.name, self.table = model, name, table
-        self.instances: dict[str, tuple[str, str, str]] = {}   # instance name -> (field, derivation, type)
-        self.params: list[str] = []
-        self.filters: list[tuple[str, str]] = []
-        self.measure_filter: list[str] = []
-        self.sorts: list[tuple[str, str]] = []
-
-    def use(self, name: str, derivation: str = "None", kind: str = "nk") -> str:
-        instance_name = f"[{DERIVATION[derivation]}:{name}:{kind}]"
-        self.instances[instance_name] = (name, derivation, KIND[kind])
-        if name in self.m.calcs:
-            for p in re.findall(r"\[Parameters\]\.\[([^\]]+)\]", self.m.calcs[name].formula):
-                self.param(p)
-        return self.m.q(instance_name)
-
-    def raw(self, column: str, derivation: str = "None", kind: str = "nk") -> str:
-        return self.use(self.m.f(self.table, column), derivation, kind)
-
-    def param(self, name: str) -> str:
-        if name not in self.params:
-            self.params.append(name)
-        return f"[Parameters].[{name}]"
-
-    def keep(self, qualified: str, member: str) -> None:
-        """A categorical filter keeping one member."""
-        self.filters.append((qualified, member))
-
-    def measures(self, qualified: list[str]) -> None:
-        self.measure_filter = qualified
-
-    def sort_by(self, qualified: str, using: str) -> None:
-        self.sorts.append((qualified, using))
-
-    def fields(self) -> list[str]:
-        """Every data source field this worksheet depends on (calculated fields bring the fields they use)."""
-        out: list[str] = []
-        for name, _, _ in self.instances.values():
-            for f in ([name] + sorted(self.m.calcs[name].references()) if name in self.m.calcs else [name]):
-                if f not in out:
-                    out.append(f)
-        return sorted(out)
-
-
-@dataclass
-class Pane:
-    mark: str
-    id: str | None = None
-    y_axis: str | None = None
-    encodings: list[tuple[str, str]] = field(default_factory=list)
-    reference_lines: list[dict] = field(default_factory=list)
-    markers: bool = False
-    labels: bool = False
-    label: list[tuple[dict, str]] | None = None
-    tooltip: list[tuple[dict, str]] | None = None
-
-
-@dataclass
-class View:
-    sheet: Sheet
-    title: list[tuple[dict, str]]
-    rows: str | None
-    cols: str | None
-    panes: list[Pane]
-    styles: list[tuple[str, list[dict]]] = field(default_factory=list)   # (style-rule element, formats)
+def label_line(t: Table, extra: str = "") -> str:
+    labels = ", ".join(sorted({str(v) for v in t.values.get("label_version", set()) if v}))
+    text = f"Labels: {labels}{extra}"
+    return text if text.endswith(".") else text + "."
 
 
 # --------------------------------------------------------------------------
-# Parameters
+# Build context: data sources, parameters, literal values
 # --------------------------------------------------------------------------
 
 @dataclass
-class Parameter:
-    name: str
-    datatype: str
-    value: str                      # as written in the workbook: 90, #2021-10-31#, "All"
-    members: list[str]
-    aliases: dict[str, str] = field(default_factory=dict)
-
-    def write(self, parent: ET.Element) -> None:
-        kind = "nominal" if self.datatype == "string" else "quantitative"
-        col = el(parent, "column", {"alias": self.aliases.get(self.value), "caption": self.name,
-                                    "datatype": self.datatype, "name": f"[{self.name}]", "param-domain-type": "list",
-                                    "role": "measure", "type": kind, "value": self.value})
-        el(col, "calculation", {"class": "tableau", "formula": self.value})
-        members = el(col, "members")
-        for m in self.members:
-            el(members, "member", {"alias": self.aliases.get(m), "value": m})
+class Page:
+    key: str
+    views: list[View]
+    content: list[Box]
+    footer: str
+    footer_extra: str = ""
+    params: list[str] = field(default_factory=list)
 
 
-def parameters(cfg: dict, tables: dict[str, Table]) -> dict[str, Parameter]:
-    thresholds = [str(int(x)) for x in cfg["snapshots"]["inactivity_thresholds_days"]]
-    snapshots = analysis_snapshots(cfg)
-    types = [t for t in TYPES if t in tables[CURVES].values["series"]]
-    return {
-        "p_threshold": Parameter("p_threshold", "integer", str(int(cfg["inactivity"]["primary_threshold_days"])),
-                                 thresholds, {t: f"{t} days" for t in thresholds}),
-        "p_snapshot": Parameter("p_snapshot", "date", f"#{snapshots[-1]}#", [f"#{s}#" for s in snapshots],
-                                {f"#{s}#": datetime.fromisoformat(s).strftime("%B %Y") for s in snapshots}),
-        "p_category_type": Parameter("p_category_type", "string", quoted("All"),
-                                     [quoted(v) for v in ["All", *types]]),
-    }
+class Context:
+    def __init__(self, cfg: dict, folder: Path):
+        self.cfg = cfg
+        self.models: dict[str, Model] = {}
+        for key in PAGE_KEYS:
+            xlsx = folder / upload_file_name(key)
+            tables = read_tables(xlsx)
+            assign_fields(tables, xlsx.name)
+            self.models[key] = Model(tables, xlsx.name, f"{'D' + key if key != 'M' else 'M'} {page_name(key)}",
+                                     xlsx.resolve())
+        self.params: dict[str, Parameter] = {}
+
+    def lit(self, m: Model, sheet: str, column: str, value) -> str:
+        """A data value written into a formula or filter: it must exist in the upload file."""
+        values = m.by_sheet[sheet].values[column]
+        if value not in values and str(value) not in {str(v) for v in values}:
+            raise ValueError(f"{sheet}.{column} has no value {value!r}")
+        if isinstance(value, bool):
+            return "true" if value else "false"
+        return quoted(value) if isinstance(value, str) else str(value)
 
 
 def analysis_snapshots(cfg: dict) -> list[str]:
@@ -416,579 +202,1490 @@ def analysis_snapshots(cfg: dict) -> list[str]:
     return sorted(str(d) for d in cfg["snapshots"]["primary"] if str(d) not in scoring)
 
 
-def default_snapshot(cfg: dict) -> str:
-    """The latest analysis snapshot (October 2021, the Headline 1 snapshot)."""
-    return analysis_snapshots(cfg)[-1]
+def define_parameters(ctx: Context) -> None:
+    cfg, P = ctx.cfg, ctx.params
+
+    def add(p: Parameter) -> None:
+        P[p.name] = p
+
+    def values(key: str, sheet: str, column: str) -> set:
+        return {v for v in ctx.models[key].by_sheet[sheet].values[column] if v is not None}
+
+    thresholds = [str(int(x)) for x in cfg["snapshots"]["inactivity_thresholds_days"]]
+    add(Parameter("p_threshold", "p_threshold", "integer", str(int(cfg["inactivity"]["primary_threshold_days"])),
+                  thresholds, {t: f"{t} days" for t in thresholds}))
+    snaps = analysis_snapshots(cfg)
+    add(Parameter("p_snapshot", "p_snapshot", "date", f"#{snaps[-1]}#", [f"#{s}#" for s in snaps],
+                  {f"#{s}#": datetime.fromisoformat(s).strftime("%B %Y") for s in snaps}))
+    add(Parameter("p_category_type", "p_category_type", "string", quoted("All"),
+                  [quoted(v) for v in ("All", *TYPES)]))
+    departments = sorted({v for key in ("2", "4") for t in ctx.models[key].tables if t.has("department")
+                          for v in t.values["department"] if v})
+    add(Parameter("p_department", "p_department", "string", quoted("All"),
+                  [quoted(v) for v in ("All", *departments)]))
+    categories = sorted({v for key, sheet, col in (("2", "d2_purchase_cycles", "category"),
+                                                   ("2", "d2_kaplan_meier", "group_name"),
+                                                   ("4", "d4_category_profile", "category"),
+                                                   ("4", "d4_forecast_category", "category"))
+                         for v in values(key, sheet, col) if v != "all panel categories"})
+    add(Parameter("p_category", "p_category", "string", quoted("All"), [quoted(v) for v in ("All", *categories)]))
+    years = sorted(int(v) for v in values("4", "d4_category_month", "year"))
+    add(Parameter("p_year", "p_year", "integer", str(years[-1]), [str(y) for y in years]))
+    add(Parameter("p_basis", "p_basis", "string", quoted("real"), [quoted("nominal"), quoted("real")]))
+    headline_year = int(cfg["exploratory"]["decomposition_headline"][1])
+    dept_years = sorted(int(v) for v in values("1", "d1_department_contribution", "year"))
+    add(Parameter("p_contribution_year", "p_contribution_year", "integer", str(headline_year),
+                  [str(y) for y in dept_years]))
+    monthly = ctx.models["4"].by_sheet["d4_forecast_monthly"].records
+    methods = list(dict.fromkeys(r["method"] for r in sorted(monthly, key=lambda r: r["method_order"])))
+    blend = next(x for x in methods if x.startswith("blend"))
+    add(Parameter("p_method", "p_method", "string", quoted(blend), [quoted(x) for x in methods]))
+    cohorts = sorted(str(v) for v in values("4", "d4_holiday_cohorts", "cohort"))
+    add(Parameter("p_cohort", "p_cohort", "string", quoted("pooled"), [quoted(c) for c in cohorts]))
+    seg_rows = sorted((r for r in ctx.models["5"].by_sheet["d5_rfm_segments"].records if r["segment"]),
+                      key=lambda r: r["segment_order"])
+    segments = list(dict.fromkeys(r["segment"] for r in seg_rows))
+    add(Parameter("p_segment", "p_segment", "string", quoted("All"), [quoted(v) for v in ("All", *segments)]))
+    add(Parameter("p_dimension", "p_dimension", "string", quoted("age group"),
+                  [quoted(v) for v in ("age group", "income bracket", "education")]))
+    sets = {r["set_order"]: r["category_set"] for r in ctx.models["6"].by_sheet["d6_targeting_policy"].records}
+    set_alias = {str(k): (v if k != max(sets) else f"{v} (context: picks rarely-rebought categories)")
+                 for k, v in sorted(sets.items())}
+    add(Parameter("p_set", "p_set", "integer", "1", list(set_alias), set_alias))
+    volumes = ["500 accounts", "top 5% of accounts", "top 10% of accounts", "top 20% of accounts",
+               "top 5% of relationships", "top 10% of relationships", "top 20% of relationships"]
+    if set(volumes) != values("6", "d6_targeting_policy", "volume_label"):
+        raise ValueError("d6_targeting_policy volume labels changed")
+    add(Parameter("p_volume", "p_volume", "string", quoted("top 10% of accounts"), [quoted(v) for v in volumes]))
+    add(Parameter("p_objective", "p_objective", "string", quoted("annual"), [quoted("annual"), quoted("holiday")]))
+    versions = sorted(values("6", "d6_lift_by_decile", "version"))
+    add(Parameter("p_version", "p_version", "string", quoted("refit, 2020 map transferred"),
+                  [quoted(v) for v in versions]))
+    models = sorted(values("6", "d6_lift_by_decile", "model"))
+    add(Parameter("p_model", "p_model", "string", quoted(models[0]), [quoted(v) for v in models]))
+    depths = [str(round(d * 100)) for d in sorted(values("6", "d6_control_rates", "depth"))]
+    add(Parameter("p_depth_pct", "p_depth_pct (percent of accounts)", "integer", "10", depths,
+                  {d: f"{d}% of accounts" for d in depths}))
+    sim = {r["name"]: r["value"] for r in ctx.models["6"].by_sheet["d6_simulator_parameters"].records}
+    add(Parameter("p_contact_cost", "p_contact_cost ($ per account, assumption)", "real",
+                  repr(float(sim[SIMULATOR_DEFAULTS["p_contact_cost"]])), domain="range", bounds=("0.0", "1.0", "0.01")))
+    add(Parameter("p_margin_pct", "p_margin_pct (percent, assumption)", "integer",
+                  str(round(sim[SIMULATOR_DEFAULTS["p_margin_pct"]] * 100)), domain="range", bounds=("5", "80", "5")))
+    add(Parameter("p_discount", "p_discount ($ per coupon, assumption)", "real", "2.0", domain="range",
+                  bounds=("0.0", "10.0", "0.5")))
+    add(Parameter("p_redemption_pct", "p_redemption_pct (percent, assumption)", "integer",
+                  str(round(sim[SIMULATOR_DEFAULTS["p_redemption_pct"]] * 100)), domain="range",
+                  bounds=("0", "100", "5")))
+    add(Parameter("p_effect_pts", "p_effect_pts (percentage points, assumption)", "real", "2.0", domain="range",
+                  bounds=("0.0", "10.0", "0.5")))
+    add(Parameter("p_purchase_value", "p_purchase_value ($, observed)", "real",
+                  repr(float(sim[SIMULATOR_DEFAULTS["p_purchase_value"]])), domain="any"))
 
 
 # --------------------------------------------------------------------------
-# Data source XML
+# Shared pieces
 # --------------------------------------------------------------------------
 
-def relation(parent: ET.Element, t: Table, connection: str) -> None:
-    last = f"{get_column_letter(len(t.columns))}{t.rows + 1}"
-    rel = el(parent, "relation", {"connection": connection, "name": t.sheet, "table": f"[{t.sheet}$]",
-                                  "type": "table"})
-    cols = el(rel, "columns", {"gridOrigin": f"A1:{last}:no:A1:{last}:0", "header": "yes", "outcome": "6"})
-    for i, (name, datatype) in enumerate(t.columns):
-        el(cols, "column", {"datatype": datatype, "name": name, "ordinal": str(i)})
+def group_rows(ctx: Context, s: Sheet, row_type: str = "group") -> None:
+    if s.m.by_sheet[s.table].has("row_type"):
+        s.keep(s.raw("row_type"), ctx.lit(s.m, s.table, "row_type", row_type))
 
 
-def metadata_records(parent: ET.Element, tables: list[Table]) -> None:
-    records = el(parent, "metadata-records")
-    for t in tables:
-        last = f"{get_column_letter(len(t.columns))}{t.rows + 1}"
-        rec = el(records, "metadata-record", {"class": "capability"})
-        el(rec, "remote-name")
-        el(rec, "remote-type", text="0")
-        el(rec, "parent-name", text=f"[{t.sheet}]")
-        el(rec, "remote-alias")
-        el(rec, "aggregation", text="Count")
-        el(rec, "contains-null", text="true")
-        attrs = el(rec, "attributes")
-        el(attrs, "attribute", {"datatype": "integer", "name": "context"}, "0")
-        el(attrs, "attribute", {"datatype": "string", "name": "gridOrigin"}, f'"A1:{last}:no:A1:{last}:0"')
-        el(attrs, "attribute", {"datatype": "boolean", "name": "header"}, "true")
-        el(attrs, "attribute", {"datatype": "integer", "name": "outcome"}, "6")
-    ordinal = 0
-    for t in tables:
-        for name, datatype in t.columns:
-            remote_type, debug, aggregation = REMOTE[datatype]
-            rec = el(records, "metadata-record", {"class": "column"})
-            el(rec, "remote-name", text=name)
-            el(rec, "remote-type", text=remote_type)
-            el(rec, "local-name", text=f"[{t.field(name)}]")
-            el(rec, "parent-name", text=f"[{t.sheet}]")
-            el(rec, "remote-alias", text=name)
-            el(rec, "ordinal", text=str(ordinal))
-            el(rec, "local-type", text=datatype)
-            el(rec, "aggregation", text=aggregation)
-            if datatype == "real":
-                el(rec, "precision", text="15")
-            el(rec, "contains-null", text="true")
-            if datatype == "string":
-                el(rec, "collation", {"flag": "1", "name": "LEN_RUS_S2"})
-            attrs = el(rec, "attributes")
-            el(attrs, "attribute", {"datatype": "string", "name": "DebugRemoteType"}, f'"{debug}"')
-            el(rec, "object-id", text=f"[{t.object_id}]")
-            ordinal += 1
+def selection(m: Model, sheet: str, name: str, type_col: str | None = None, dept_col: str | None = None,
+              cat_col: str | None = None, cat_exact: bool = False) -> str:
+    """The guide's selection filters (Section 7) for one table, as one boolean field."""
+    parts = []
+    if type_col:
+        parts.append(f'([Parameters].[p_category_type] = "All" OR [{m.f(sheet, type_col)}] = '
+                     f"[Parameters].[p_category_type])")
+    if dept_col:
+        parts.append(f'([Parameters].[p_department] = "All" OR [{m.f(sheet, dept_col)}] = [Parameters].[p_department])')
+    if cat_col:
+        exact = f"[{m.f(sheet, cat_col)}] = [Parameters].[p_category]"
+        parts.append(exact if cat_exact else f'([Parameters].[p_category] = "All" OR {exact})')
+    return m.add_calc(sheet, Calc(f"calc_selected_{name}", f"Selected ({name})", "boolean", " AND ".join(parts)))
 
 
-def write_column(parent: ET.Element, model: Model, name: str) -> None:
-    col = el(parent, "column", model.column_attrs(name))
-    if name in model.calcs:
-        el(col, "calculation", {"class": "tableau", "formula": model.calcs[name].formula})
+def equals_param(m: Model, sheet: str, column: str, param: str, name: str) -> str:
+    return m.add_calc(sheet, Calc(f"calc_{name}", f"{column} = {param}", "boolean",
+                                  f"[{m.f(sheet, column)}] = [Parameters].[{param}]"))
 
 
-def datasource(parent: ET.Element, model: Model, connection: str, file_path: Path) -> None:
-    ds = el(parent, "datasource", {"caption": model.caption, "inline": "true", "name": model.ds, "version": VERSION})
-    conn = el(ds, "connection", {"class": "federated"})
-    named = el(el(conn, "named-connections"), "named-connection", {"caption": file_path.stem, "name": connection})
-    el(named, "connection", {"class": "excel-direct", "cleaning": "no", "compat": "no", "dataRefreshTime": "",
-                             "filename": file_path.as_posix(), "interpretationMode": "0", "password": "",
-                             "server": "", "validate": "no"})
-    collection = el(conn, "relation", {"type": "collection"})
-    for t in model.tables:
-        relation(collection, t, connection)
-    cols = el(conn, "cols")
-    for key, value in sorted((f"[{t.field(c)}]", f"[{t.sheet}].[{c}]") for t in model.tables for c, _ in t.columns):
-        el(cols, "map", {"key": key, "value": value})
-    metadata_records(conn, model.tables)
-    el(ds, "aliases", {"enabled": "yes"})
-    for t in model.tables:
-        el(ds, "column", {"caption": t.sheet, "datatype": "table",
-                          "name": f"[__tableau_internal_object_id__].[{t.object_id}]", "role": "measure",
-                          "type": "quantitative"})
-    names = el(ds, "column", {"datatype": "string", "name": "[:Measure Names]", "role": "dimension",
-                              "type": "nominal"})
-    aliases = el(names, "aliases")
-    for key, label in model.measure_names.items():
-        el(aliases, "alias", {"key": quoted(key), "value": label})
-    for name in sorted(set(model.formats) | set(model.calcs)):
-        write_column(ds, model, name)
-    el(ds, "layout", {"dim-ordering": "alphabetic", "measure-ordering": "alphabetic", "show-structure": "true"})
-    rule = el(el(ds, "style"), "style-rule", {"element": "mark"})
-    for instance_name, colours in model.palettes.items():
-        enc = el(rule, "encoding", {"attr": "color", "field": instance_name, "type": "palette"})
-        for value, colour in colours.items():
-            el(el(enc, "map", {"to": colour}), "bucket", text=quoted(value))
-    graph = el(ds, "object-graph")
-    objects = el(graph, "objects")
-    for t in model.tables:
-        obj = el(objects, "object", {"caption": t.sheet, "id": t.object_id})
-        relation(el(obj, "properties", {"context": ""}), t, connection)
-    rels = el(graph, "relationships")
-    root = model.tables[0]
-    for t in model.tables[1:]:
-        r = el(rels, "relationship")
-        expr = el(r, "expression", {"op": "="})
-        el(expr, "expression", {"op": f"[{root.field(JOIN_FIELD)}]"})
-        el(expr, "expression", {"op": f"[{t.field(JOIN_FIELD)}]"})
-        el(r, "first-end-point", {"object-id": root.object_id})
-        el(r, "second-end-point", {"object-id": t.object_id})
+def colour_field(m: Model, sheet: str | None, name: str, caption: str, formula: str, colours: dict[str, str]) -> str:
+    calc = m.add_calc(sheet, Calc(f"calc_colour_{name}", caption, "string", formula))
+    m.palettes[f"[none:{calc}:nk]"] = colours
+    return calc
 
 
-# --------------------------------------------------------------------------
-# Worksheet XML
-# --------------------------------------------------------------------------
-
-def write_worksheet(parent: ET.Element, view: View, params: dict[str, Parameter]) -> None:
-    s, m = view.sheet, view.sheet.m
-    ws = el(parent, "worksheet", {"name": s.name})
-    runs(el(el(ws, "layout-options"), "title"), view.title)
-    table = el(ws, "table")
-    v = el(table, "view")
-    sources = el(v, "datasources")
-    el(sources, "datasource", {"caption": m.caption, "name": m.ds})
-    if s.params:
-        el(sources, "datasource", {"name": "Parameters"})
-        deps = el(v, "datasource-dependencies", {"datasource": "Parameters"})
-        for p in s.params:
-            params[p].write(deps)
-    deps = el(v, "datasource-dependencies", {"datasource": m.ds})
-    for name in s.fields():
-        write_column(deps, m, name)
-    for instance_name, (name, derivation, kind) in sorted(s.instances.items()):
-        el(deps, "column-instance", {"column": f"[{name}]", "derivation": derivation, "name": instance_name,
-                                     "pivot": "key", "type": kind})
-    sliced = []
-    if s.measure_filter:
-        names = el(el(v, "filter", {"class": "categorical", "column": f"[{m.ds}].[:Measure Names]"}), "groupfilter",
-                   {"function": "union", user("op"): "manual"})
-        for q in s.measure_filter:
-            el(names, "groupfilter", {"function": "member", "level": "[:Measure Names]", "member": quoted(q)})
-        order = el(el(v, "manual-sort", {"column": f"[{m.ds}].[:Measure Names]", "direction": "ASC"}),
-                   "dictionary")
-        for q in s.measure_filter:
-            el(order, "bucket", text=quoted(q))
-        sliced.append(f"[{m.ds}].[:Measure Names]")
-    for column, using in s.sorts:
-        el(v, "computed-sort", {"column": column, "direction": "ASC", "using": using})
-    for column, member in s.filters:
-        level = column[len(m.ds) + 3:]
-        el(el(v, "filter", {"class": "categorical", "column": column}), "groupfilter",
-           {"function": "member", "level": level, "member": member, user("ui-domain"): "database",
-            user("ui-enumeration"): "inclusive", user("ui-marker"): "enumerate"})
-        sliced.append(column)
-    if sliced:
-        slices = el(v, "slices")
-        for column in sliced:
-            el(slices, "column", text=column)
-    el(v, "aggregation", {"value": "true"})
-    style = el(table, "style")
-    if view.styles:
-        for element, formats in view.styles:
-            rule = el(style, "style-rule", {"element": element})
-            for attrs in formats:
-                el(rule, "format", attrs)
-    panes = el(table, "panes")
-    for p in view.panes:
-        pane = el(panes, "pane", {"id": p.id, "selection-relaxation-option": "selection-relaxation-allow",
-                                  "y-axis-name": p.y_axis})
-        el(el(pane, "view"), "breakdown", {"value": "auto"})
-        el(pane, "mark", {"class": p.mark})
-        if p.encodings:
-            enc = el(pane, "encodings")
-            for kind, column in p.encodings:
-                el(enc, kind, {"column": column})
-        for line in p.reference_lines:
-            el(pane, "reference-line", line)
-        if p.tooltip:
-            runs(el(pane, "customized-tooltip"), p.tooltip)
-        if p.label:
-            runs(el(pane, "customized-label"), p.label)
-        if p.markers or p.labels:
-            rule = el(el(pane, "style"), "style-rule", {"element": "mark"})
-            if p.labels:
-                el(rule, "format", {"attr": "mark-labels-show", "value": "true"})
-            if p.markers:
-                el(rule, "format", {"attr": "mark-markers-mode", "value": "all"})
-    el(table, "rows", text=view.rows)
-    el(table, "cols", text=view.cols)
-    el(ws, "simple-id", {"uuid": stable_uuid(f"worksheet:{s.name}")})
+def rank_field(m: Model, sheet: str, name: str) -> str:
+    return m.add_calc(sheet, Calc(f"calc_rank_{name}", f"Rank ({name})", "integer", "INDEX()", "measure",
+                                  "quantitative", table_calc=True))
 
 
-def axis_title(field_name: str, scope: str, text: str) -> dict:
-    return {"attr": "title", "class": "0", "field": field_name, "scope": scope, "value": text}
-
-
-# --------------------------------------------------------------------------
-# The worksheets of Dashboard 3
-# --------------------------------------------------------------------------
-
-def common_filters(s: Sheet, snapshot_calc: str) -> None:
-    """Every worksheet: group rows only, and the snapshot chosen in p_snapshot."""
-    s.keep(s.raw("row_type"), quoted("group"))
-    s.keep(s.use(snapshot_calc), "true")
-
-
-def label_line(t: Table, extra: str = "") -> str:
-    (labels,) = t.values["label_version"]
-    text = f"Labels: {labels}{extra}"
-    return text if text.endswith(".") else text + "."
-
-
-def define_calcs(m: Model) -> dict[str, str]:
-    """Calculated fields, one table each, and the formats and palettes the charts use."""
-    c: dict[str, str] = {}
-    for sheet in (ELSEWHERE, THRESHOLDS, OVERDUE, MATCHED, REBUY):
-        c[f"snapshot:{sheet}"] = m.add_calc(sheet, Calc(
-            f"calc_snapshot_selected_{sheet}", f"Snapshot selected ({sheet})", "boolean",
-            f"[{m.f(sheet, 'snapshot_date')}] = [Parameters].[p_snapshot]"))
-    snap = m.f(CURVES, "snapshot")
-    c[f"snapshot:{CURVES}"] = m.add_calc(CURVES, Calc(
-        f"calc_snapshot_selected_{CURVES}", f"Snapshot selected ({CURVES})", "boolean",
-        f'[{snap}] <> "pooled" AND DATE([{snap}]) = [Parameters].[p_snapshot]'))
-    c["threshold"] = m.add_calc(THRESHOLDS, Calc(
-        "calc_threshold_selected", "Threshold selected", "boolean",
-        f"[{m.f(THRESHOLDS, 'threshold_days')}] = [Parameters].[p_threshold]"))
-    c["type"] = m.add_calc(CURVES, Calc(
-        "calc_type_selected", "Category type selected", "boolean",
-        f'[Parameters].[p_category_type] = "All" OR [{m.f(CURVES, "series")}] = [Parameters].[p_category_type]'))
-    c["level"] = m.add_calc(THRESHOLDS, Calc("calc_level", "Level", "string", f"[{m.f(THRESHOLDS, 'level')}]"))
-    c["category_type"] = m.add_calc(CURVES, Calc("calc_category_type", "Category type", "string",
-                                                 f"[{m.f(CURVES, 'series')}]"))
-    for key, sheet in (("in_sample_own", OVERDUE), ("in_sample_matched", MATCHED)):
-        c[key] = m.add_calc(sheet, Calc(
-            f"calc_in_sample_{sheet}", f"In-sample ({sheet})", "string",
-            f'IF [{m.f(sheet, "is_in_sample")}] THEN "{IN_SAMPLE}" ELSE "{OUT_OF_SAMPLE}" END'))
-    total = m.f(REBUY, "returners_complete_ids")
-    for column, caption in REBUY_PARTS:
-        c[f"share:{column}"] = m.add_calc(REBUY, Calc(
-            f"calc_share_{column}", caption, "real",
-            f"IF [{total}] > 0 THEN [{m.f(REBUY, column)}] / [{total}] END", "measure", "quantitative",
-            RATE_FORMAT))
-    for sheet, column in ([(THRESHOLDS, r) for r in RATES]
-                          + [(OVERDUE, "precision"), (MATCHED, "precision_at_90_day_volume"), (CURVES, "return_rate")]
-                          + [(ELSEWHERE, x) for x in ("flagged_account_share", "active_elsewhere_share_of_flagged",
-                                                       "active_overall_share")]):
-        m.fmt(sheet, column, **{"default-format": RATE_FORMAT})
-    for column in ("eligible_accounts", "accounts_with_inactive_category", "accounts_inactive_category_active_elsewhere",
-                   "accounts_active_recently", "eligible_relationships", "inactive_relationships"):
-        m.fmt(ELSEWHERE, column, **{"default-format": COUNT_FORMAT})
-    m.fmt(REBUY, "returners_complete_ids", **{"default-format": COUNT_FORMAT})
-    for sheet, column in ((THRESHOLDS, "threshold_days"), (CURVES, "recency_bucket_start")):
-        m.fmt(sheet, column, role="dimension", type="quantitative")
-    m.palettes[f"[none:{c['level']}:nk]"] = {"account": NAVY, "relationship": TEAL}
-    for key in ("in_sample_own", "in_sample_matched"):
-        m.palettes[f"[none:{c[key]}:nk]"] = {OUT_OF_SAMPLE: NAVY, IN_SAMPLE: LIGHT_NAVY}
-    m.palettes[f"[none:{c['category_type']}:nk]"] = {t: TYPE_COLOURS[t] for t in TYPES}
-    return c
-
-
-def headline_views(m: Model, c: dict[str, str]) -> list[View]:
-    t = m.by_sheet[ELSEWHERE]
-    specs = ((WS_FLAGGED, "flagged_account_share", "of eligible accounts have a category with no purchase in 90 days",
-              "accounts_with_inactive_category", "eligible_accounts", "accounts flagged"),
-             (WS_ELSEWHERE, "active_elsewhere_share_of_flagged",
-              "of flagged accounts still bought something in the last 90 days",
-              "accounts_inactive_category_active_elsewhere", "accounts_with_inactive_category", "flagged accounts"),
-             (WS_OVERALL, "active_overall_share", "of all eligible accounts bought something in the last 90 days",
-              "accounts_active_recently", "eligible_accounts", "eligible accounts"))
-    views = []
-    for name, share, text, part, whole, unit in specs:
-        s = Sheet(m, name, ELSEWHERE)
-        common_filters(s, c[f"snapshot:{ELSEWHERE}"])
-        q_share, q_part, q_whole = (s.raw(x, "Attribute", "qk") for x in (share, part, whole))
-        q_rel, q_inactive = (s.raw(x, "Attribute", "qk") for x in ("eligible_relationships", "inactive_relationships"))
-        label = [({"bold": "true", "fontcolor": NAVY, "fontsize": "26"}, f"<{q_share}>"), ({}, NEWLINE),
-                 ({"fontcolor": SLATE, "fontsize": "10"}, text), ({}, NEWLINE),
-                 ({"fontcolor": SLATE, "fontsize": "9"}, f"<{q_part}> of <{q_whole}> {unit}")]
-        tooltip = [({"fontcolor": SLATE}, "Account level. Context, relationship level (account × category): "),
-                   ({"bold": "true"}, f"<{q_inactive}>"), ({}, " of "), ({"bold": "true"}, f"<{q_rel}>"),
-                   ({}, " eligible relationships inactive for 90+ days.")]
-        views.append(View(s, heading_runs(name, [label_line(t)]),
-                          None, None,
-                          [Pane("Text", encodings=[("text", q_share), ("text", q_part), ("text", q_whole),
-                                                   ("lod", q_rel), ("lod", q_inactive)],
-                                label=label, tooltip=tooltip)]))
-    return views
-
-
-def threshold_views(m: Model, c: dict[str, str], export_title: str, note: str) -> list[View]:
-    t = m.by_sheet[THRESHOLDS]
-    s = Sheet(m, WS_LINES, THRESHOLDS)
-    common_filters(s, c[f"snapshot:{THRESHOLDS}"])
-    rates = [s.raw(r, "Attribute", "qk") for r in RATES]
-    threshold = s.raw("threshold_days", "None", "qk")
-    level = s.use(c["level"])
-    p = s.param("p_threshold")
-    line = {"axis-column": threshold, "enable-instant-analytics": "false", "formula": "average", "id": "refline0",
-            "label": "Selected: <Value> days", "label-type": "custom", "scope": "per-table", "value-column": p,
-            "z-order": "1"}
-    panes = [Pane("Line", encodings=[("color", level)], reference_lines=[line], markers=True)]
-    panes += [Pane("Line", id=str(i + 1), y_axis=q, encodings=[("color", level)], markers=True)
-              for i, q in enumerate(rates)]
-    styles = [("axis", [axis_title(threshold, "cols", "Inactivity threshold (days); a marker at each tested threshold")]
-               + [axis_title(q, "rows", r.capitalize()) for q, r in zip(rates, RATES)]),
-              ("refline", [{"attr": "stroke-color", "id": "refline0", "value": ORANGE},
-                           {"attr": "color", "id": "refline0", "value": ORANGE},
-                           {"attr": "text-format", "id": "refline0", "value": "n#,##0"}])]
-    title = heading_runs(export_title, [
-        "Precision: share of flagged that did not return. Recall: share of non-returners flagged. Prevalence: "
-        "non-returners ÷ eligible. An inactivity flag is not churn.",
-        label_line(t, f" for relationship rows. {note}")])
-    lines = View(s, title, f"({' + '.join(rates)})", threshold, panes, styles)
-
-    s = Sheet(m, WS_STRIP, THRESHOLDS)
-    common_filters(s, c[f"snapshot:{THRESHOLDS}"])
-    s.keep(s.use(c["threshold"]), "true")
-    rates = [s.raw(r, "Attribute", "qk") for r in RATES]
-    s.measures(rates)
-    for q, r in zip(rates, RATES):
-        m.measure_names[q] = r.capitalize()
-    p = s.param("p_threshold")
-    title = [({"bold": "true", "fontcolor": NAVY, "fontsize": "13"}, "Values at the selected threshold: "),
-             ({"bold": "true", "fontcolor": ORANGE, "fontsize": "13"}, f"<{p}>"), ({}, NEWLINE),
-             ({"fontcolor": SLATE, "fontsize": "9"}, "Account vs relationship (account × category). "
-              + label_line(t, " for relationship rows"))]
-    strip = View(s, title, s.use(c["level"]), f"[{m.ds}].[:Measure Names]",
-                 [Pane("Text", encodings=[("text", f"[{m.ds}].[Multiple Values]")])])
-    return [lines, strip]
-
-
-def overdue_views(m: Model, c: dict[str, str]) -> list[View]:
-    views = []
-    for name, sheet, measure, sort_column, heading, text, key, axis in (
-            (WS_OWN, OVERDUE, "precision", "rule_sort", "Overdue rules at their own volume",
-             "Precision (share of flagged relationships that did not return) with each rule flagging as many as it "
-             "chooses. Rule 2 has one bar per fixed threshold.", "in_sample_own", "Precision"),
-            (WS_MATCHED, MATCHED, "precision_at_90_day_volume", "rule_order", "Ranking rules at the 90-day volume",
-             "Expected precision when every rule flags as many relationships as the 90-day rule (ties shared).",
-             "in_sample_matched", "Expected precision")):
-        t = m.by_sheet[sheet]
-        s = Sheet(m, name, sheet)
-        common_filters(s, c[f"snapshot:{sheet}"])
-        rule = s.raw("rule")
-        value = s.raw(measure, "Attribute", "qk")
-        s.sort_by(rule, s.raw(sort_column, "Min", "qk"))
-        colour = s.use(c[key])
-        number = s.raw("rule_order", "Attribute", "qk")
-        title = heading_runs(heading, [text + " Lighter bars: in-sample (thresholds chosen on this snapshot).",
-                                       label_line(t)])
-        styles = [("axis", [axis_title(value, "cols", axis)])]
-        views.append(View(s, title, rule, value,
-                          [Pane("Bar", encodings=[("color", colour), ("text", value), ("lod", number)], labels=True)],
-                          styles))
-    return views
-
-
-def rebuy_view(m: Model, c: dict[str, str]) -> View:
-    t = m.by_sheet[REBUY]
-    s = Sheet(m, WS_REBUY, REBUY)
-    common_filters(s, c[f"snapshot:{REBUY}"])
-    shares = [s.use(c[f"share:{column}"], "Attribute", "qk") for column, _ in REBUY_PARTS]
-    s.measures(shares)
-    for q, (_, caption), colour in zip(shares, REBUY_PARTS, REBUY_COLOURS):
-        m.measure_names[q] = caption
+def measure_colours(m: Model, pairs: list[tuple[str, str, str]]) -> None:
+    """Labels and colours of measures shown through Measure Names: (qualified measure, label, colour)."""
+    for q, label, colour in pairs:
+        m.measure_names[q] = label
         m.palettes.setdefault("[:Measure Names]", {})[q] = colour
-    total = s.raw("returners_complete_ids", "Attribute", "qk")
-    names, values = f"[{m.ds}].[:Measure Names]", f"[{m.ds}].[Multiple Values]"
-    title = heading_runs("What returning shoppers rebuy", [
-        "Returning relationships with complete product IDs: products bought before only, both, or new products only.",
-        label_line(t)])
-    tooltip = [({}, f"<{names}>: "), ({"bold": "true"}, f"<{values}>"), ({}, NEWLINE),
-               ({"fontcolor": SLATE}, f"of <{total}> returning relationships with complete product IDs")]
-    styles = [("axis", [{"attr": "display", "class": "0", "field": values, "scope": "cols", "value": "false"}])]
-    return View(s, title, None, values,
-                [Pane("Bar", encodings=[("color", names), ("text", names), ("text", values), ("lod", total)],
-                      labels=True, tooltip=tooltip)], styles)
 
 
-def curves_view(m: Model, c: dict[str, str]) -> View:
-    t = m.by_sheet[CURVES]
-    s = Sheet(m, WS_CURVES, CURVES)
-    common_filters(s, c[f"snapshot:{CURVES}"])
-    s.keep(s.raw("series_kind"), quoted("category type"))
-    s.keep(s.use(c["type"]), "true")
-    s.param("p_category_type")
-    s.param("p_snapshot")
-    band = s.raw("recency_bucket_start", "None", "qk")
-    rate = s.raw("return_rate", "Attribute", "qk")
-    title = heading_runs("Return probability by days since the last purchase", [
-        "Share of relationships returning within 12 months, by category type, in 30-day bands of days since the last "
-        "purchase in the category. Withheld bands (fewer than 30 accounts) are gaps.", label_line(t)])
-    styles = [("axis", [axis_title(band, "cols", "Days since the last purchase in the category (30-day bands)"),
-                        axis_title(rate, "rows", "Return rate")])]
-    return View(s, title, rate, band, [Pane("Line", encodings=[("color", s.use(c["category_type"]))], markers=True)],
-                styles)
+def sheet_box(name: str, size: int, show_title: bool = True, style: dict | None = None) -> Box:
+    return Box("sheet", size, attrs={"name": name, "show-title": None if show_title else "false"},
+               style=style or PAD)
 
 
-def footer_view(m: Model) -> View:
-    s = Sheet(m, WS_FOOTER, ELSEWHERE)
+def param_box(name: str, size: int) -> Box:
+    return Box("param", size, attrs={"param": f"[Parameters].[{name}]"}, style=PAD)
+
+
+def legend_box(sheet_name: str, qualified: str, size: int) -> Box:
+    return Box("legend", size, attrs={"name": sheet_name, "param": qualified}, style=PAD)
+
+
+def text_box(size: int, text: str, bold: str | None = None, colour: str = SLATE, fontsize: str = "9",
+             style: dict | None = None) -> Box:
+    parts = []
+    if bold:
+        parts += [({"bold": "true", "fontcolor": NAVY, "fontsize": "11"}, bold), ({}, NEWLINE)]
+    parts.append(({"fontcolor": colour, "fontsize": fontsize}, text))
+    return Box("text", size, text=parts, style=style or PAD)
+
+
+def footer_view(ctx: Context, key: str, sheet: str) -> View:
+    m = ctx.models[key]
+    s = Sheet(m, f"{'D' + key if key != 'M' else 'M'} Footer", sheet)
     note = s.raw("provisional_note", "Attribute", "nk")
-    return View(s, heading_runs("Footer", []), None, None,
+    return View(s, title("Footer"), None, None,
                 [Pane("Text", encodings=[("text", note)],
                       label=[({"fontcolor": SLATE, "fontsize": "9", "italic": "true"}, f"<{note}>")])])
 
 
+def frame(key: str, page: Page) -> Box:
+    nav = [Box("text", 420, text=[({"bold": "true", "fontcolor": WHITE, "fontsize": "13"}, page_name(key))],
+               style={"background-color": NAVY, "padding": "8"})]
+    for other in PAGE_KEYS:
+        nav.append(Box("button", 140, button={"caption": SHORT[other], "target": window_uuid(page_name(other)),
+                                              "background": TEAL if other == key else NAVY, "colour": WHITE},
+                       style={"background-color": NAVY, "padding": "4"}))
+    question = text_box(QUESTION_H, QUESTION[key], fontsize="10", style={"background-color": WHITE, "padding": "4"})
+    footer = Box("horz", FOOTER_H, [sheet_box(page.footer, 640, show_title=False),
+                                     text_box(760, FOOTER_TEXT + page.footer_extra, fontsize="8")])
+    return Box("vert", HEIGHT, [Box("horz", NAV_H, nav, style={"background-color": NAVY}), question,
+                                Box("vert", CONTENT_H, page.content), footer])
+
+
+def kpi(label: list[tuple[dict, str]], encodings: list[str]) -> list[Pane]:
+    return [Pane("Text", encodings=[("text", q) for q in encodings], label=label)]
+
+
+def big(text: str) -> tuple[dict, str]:
+    return {"bold": "true", "fontcolor": NAVY, "fontsize": "22"}, text
+
+
+def small(text: str, size: str = "10") -> tuple[dict, str]:
+    return {"fontcolor": SLATE, "fontsize": size}, text
+
+
 # --------------------------------------------------------------------------
-# Dashboard XML
+# Dashboard 1: Executive Overview
 # --------------------------------------------------------------------------
 
-@dataclass
-class Box:
-    """A dashboard zone: a container (vert/horz) or an item; size is in px along the parent's direction."""
-    kind: str                        # vert, horz, sheet, text, param, legend
-    size: int
-    children: list[Box] = field(default_factory=list)
-    attrs: dict = field(default_factory=dict)
-    text: list[tuple[dict, str]] | None = None
-    style: dict = field(default_factory=dict)
+def page_1(ctx: Context) -> Page:
+    m, cfg = ctx.models["1"], ctx.cfg
+    LIN, TR, ELSE, MON = "m_data_lineage", "d1_period_trends", "d3_active_elsewhere", "d1_monthly_trend"
+    DEC, DEP, CON = "d1_spending_decomposition", "d1_department_contribution", "d1_concentration_curve"
+    views: list[View] = []
+    base_month = datetime.fromisoformat(str(cfg["analysis"]["real_dollar_base_month"])).strftime("%B %Y")
+    names = f"[{m.ds}].[:Measure Names]"
 
+    # KPI: records and people (analyzed beside audited raw)
+    s = Sheet(m, "D1 KPI: records", LIN)
+    group_rows(ctx, s)
+    q = {}
+    for key, stage, measure in (("raw_records", "audited raw", "records"),
+                                ("raw_participants", "audited raw", "participants (survey respondents)"),
+                                ("records", "analyzed", "records"), ("participants", "analyzed", "participants"),
+                                ("months", "analyzed", "months")):
+        formula = (f"IF [{m.f(LIN, 'stage')}] = {ctx.lit(m, LIN, 'stage', stage)} AND [{m.f(LIN, 'measure')}] = "
+                   f"{ctx.lit(m, LIN, 'measure', measure)} THEN [{m.f(LIN, 'value')}] END")
+        name = m.add_calc(LIN, Calc(f"calc_lineage_{key}", f"{stage}: {measure}", "real", formula, "measure",
+                                    "quantitative", COUNT))
+        q[key] = s.use(name, "Max", "qk")
+    label = [big(f"<{q['records']}>"), small(" records analyzed"), ({}, NEWLINE),
+             small(f"<{q['participants']}> participants · <{q['months']}> months"), ({}, NEWLINE),
+             small(f"Audited raw: <{q['raw_records']}> records, <{q['raw_participants']}> participants", "8")]
+    views.append(View(s, title("Records and people", label_line(m.by_sheet[LIN])), None, None,
+                      kpi(label, list(q.values()))))
 
-def place(parent: ET.Element, box: Box, x: int, y: int, w: int, h: int, ids: list[int], axis: str | None) -> None:
-    def ux(px: int) -> int:
-        return round(px * 100000 / WIDTH)
+    # KPI: spending (calendar-year total row)
+    s = Sheet(m, "D1 KPI: spending", TR)
+    group_rows(ctx, s, "total")
+    s.keep(s.raw("period_type"), ctx.lit(m, TR, "period_type", "calendar year"))
+    for col in ("spending_nominal", "spending_real"):
+        m.fmt(TR, col, **{"default-format": MONEY_M})
+    nominal, real = s.raw("spending_nominal", "Attribute", "qk"), s.raw("spending_real", "Attribute", "qk")
+    label = [big(f"<{nominal}>"), small(" spent (nominal)"), ({}, NEWLINE),
+             small(f"<{real}> in {base_month} dollars (real)"), ({}, NEWLINE),
+             small("All calendar years in the window (the last one to October)", "8")]
+    views.append(View(s, title("Spending", label_line(m.by_sheet[TR])), None, None, kpi(label, [nominal, real])))
 
-    def uy(px: int) -> int:
-        return round(px * 100000 / HEIGHT)
+    # KPI: January-October change
+    year = int(cfg["exploratory"]["decomposition_headline"][1])
+    s = Sheet(m, "D1 KPI: change", TR)
+    group_rows(ctx, s)
+    s.keep(s.raw("period_type"), ctx.lit(m, TR, "period_type", "January-October"))
+    m.fmt(TR, "year", role="dimension", type="ordinal")
+    s.keep(s.raw("year", "None", "ok"), ctx.lit(m, TR, "year", year))
+    for col in ("nominal_change_pct", "real_change_pct"):
+        m.fmt(TR, col, **{"default-format": POINTS})
+    nom, rea = s.raw("nominal_change_pct", "Attribute", "qk"), s.raw("real_change_pct", "Attribute", "qk")
+    label = [big(f"<{nom}>"), small(" nominal"), ({}, NEWLINE), small(f"<{rea}> real"), ({}, NEWLINE),
+             small(f"January–October {year} vs {year - 1}", "8")]
+    views.append(View(s, title("January–October change", label_line(m.by_sheet[TR])), None, None,
+                      kpi(label, [nom, rea])))
 
-    ids[0] += 1
-    attrs = {"fixed-size": str(box.size) if axis else None, "h": str(uy(y + h) - uy(y)), "id": str(ids[0]),
-             "is-fixed": "true" if axis else None}
-    if box.kind in ("vert", "horz"):
-        attrs.update({"param": box.kind, "type-v2": "layout-flow"})
-    elif box.kind == "text":
-        attrs["type-v2"] = "text"
-    elif box.kind == "param":
-        attrs.update({"mode": "compact", "type-v2": "paramctrl"})
-    elif box.kind == "legend":
-        attrs.update({"pane-specification-id": "0", "type-v2": "color"})
-    attrs.update(box.attrs)
-    attrs.update({"w": str(ux(x + w) - ux(x)), "x": str(ux(x)), "y": str(uy(y))})
-    zone = el(parent, "zone", dict(sorted(attrs.items())))
-    if box.text:
-        runs(zone, box.text)
-    offset = 0
-    for child in box.children:
-        if box.kind == "vert":
-            place(zone, child, x, y + offset, w, child.size, ids, "vert")
-        else:
-            place(zone, child, x + offset, y, child.size, h, ids, "horz")
-        offset += child.size
-    if box.children and offset != (h if box.kind == "vert" else w):
-        raise ValueError(f"zone sizes add up to {offset}, not {h if box.kind == 'vert' else w}")
-    if box.style:
-        style = el(zone, "zone-style")
-        for key, value in box.style.items():
-            el(style, "format", {"attr": key, "value": value})
+    # KPI: Headline 1 at the headline snapshot
+    snapshot = analysis_snapshots(cfg)[-1]
+    s = Sheet(m, "D1 KPI: Headline 1", ELSE)
+    group_rows(ctx, s)
+    at = m.add_calc(ELSE, Calc("calc_headline_snapshot_d1", "Headline snapshot", "boolean",
+                               f"[{m.f(ELSE, 'snapshot_date')}] = #{snapshot}#"))
+    s.keep(s.use(at), "true")
+    shares = {}
+    for col in ("flagged_account_share", "active_elsewhere_share_of_flagged", "active_overall_share"):
+        m.fmt(ELSE, col, **{"default-format": RATE})
+        shares[col] = s.raw(col, "Attribute", "qk")
+    label = [big(f"<{shares['flagged_account_share']}>"), small(" of accounts flagged by the 90-day category rule"),
+             ({}, NEWLINE), small(f"<{shares['active_elsewhere_share_of_flagged']}> of them active elsewhere · "
+                                  f"<{shares['active_overall_share']}> of all accounts active"), ({}, NEWLINE),
+             small(f"Account level, {datetime.fromisoformat(snapshot).strftime('%B %Y')}. Inactivity is not churn.",
+                   "8")]
+    views.append(View(s, title("Headline 1", label_line(m.by_sheet[ELSE])), None, None,
+                      kpi(label, list(shares.values()))))
 
+    # Monthly trend: spending (nominal and real on a dual axis) and active accounts
+    s = Sheet(m, "D1 Monthly spending", MON)
+    group_rows(ctx, s)
+    month = s.raw("month_start", "None", "qk")
+    for col in ("spending_nominal", "spending_real"):
+        m.fmt(MON, col, **{"default-format": MONEY})
+    nominal, real = s.raw("spending_nominal", "Attribute", "qk"), s.raw("spending_real", "Attribute", "qk")
+    measure_colours(m, [(nominal, "Nominal", GREY), (real, f"Real ({base_month} dollars)", NAVY)])
+    views.append(View(s, title("Monthly spending, nominal and real",
+                               f"Real = {base_month} dollars (CPI-U). " + label_line(m.by_sheet[MON])),
+                      f"({nominal} + {real})", month,
+                      [Pane("Line", encodings=[("color", names)]),
+                       Pane("Line", "1", nominal, encodings=[("color", names)]),
+                       Pane("Line", "2", real, encodings=[("color", names)])],
+                      [("axis", [axis_space(real, "rows", fold="true", synchronized="true"),
+                                 axis_hidden(real, "rows"), axis_title(nominal, "rows", "Spending ($)"),
+                                 axis_title(month, "cols", "")])]))
+    s = Sheet(m, "D1 Monthly active accounts", MON)
+    group_rows(ctx, s)
+    month = s.raw("month_start", "None", "qk")
+    m.fmt(MON, "active_accounts", **{"default-format": COUNT})
+    active = s.raw("active_accounts", "Attribute", "qk")
+    start = m.f(MON, "month_start")
+    pandemic = colour_field(m, MON, "pandemic", "Pandemic year 1",
+                            f'IF [{start}] >= #2020-03-01# AND [{start}] <= #2021-02-01# THEN '
+                            f'"Pandemic year 1 (March 2020 – February 2021)" ELSE "Other months" END',
+                            {"Pandemic year 1 (March 2020 – February 2021)": SLATE, "Other months": PALE})
+    views.append(View(s, title("Active accounts per month", "Darker bars: pandemic year 1 (March 2020 – February "
+                               "2021). " + label_line(m.by_sheet[MON])), active, month,
+                      [Pane("Bar", encodings=[("color", s.use(pandemic))])],
+                      [("axis", [axis_title(active, "rows", "Active accounts"), axis_title(month, "cols", "")])]))
 
-def layout(m: Model, c: dict[str, str]) -> Box:
-    """The guide's wireframe for Dashboard 3 on a 1400 x 900 canvas."""
-    pad = {"padding": "4"}
+    # Decomposition
+    s = Sheet(m, "D1 Decomposition", DEC)
+    group_rows(ctx, s)
+    s.keep(s.raw("is_headline"), ctx.lit(m, DEC, "is_headline", True))
+    s.keep(s.use(equals_param(m, DEC, "basis", "p_basis", "basis_d1")), "true")
+    factor = s.raw("factor")
+    s.sort_by(factor, s.raw("factor_order", "Min", "qk"))
+    m.fmt(DEC, "dollar_contribution", **{"default-format": MONEY})
+    value = s.raw("dollar_contribution", "Attribute", "qk")
+    sign = colour_field(m, DEC, "sign_d1", "Direction",
+                        f'IF [{m.f(DEC, "dollar_contribution")}] >= 0 THEN "Increase" ELSE "Decrease" END',
+                        {"Increase": TEAL, "Decrease": GREY})
+    (comparison,) = {r["comparison"] for r in m.by_sheet[DEC].records if r["is_headline"]}
+    views.append(View(s, title(f"What changed spending: {comparison}", "Dollar contribution of each factor; nominal "
+                               "or real with p_basis; both record variants. " + label_line(m.by_sheet[DEC])),
+                      f"({s.raw('variant')} / {factor})", value,
+                      [Pane("Bar", encodings=[("color", s.use(sign)), ("text", value)], labels=True)],
+                      [("axis", [axis_title(value, "cols", "Dollar contribution")])]))
 
-    def sheet(name: str, size: int, title: bool = True) -> Box:
-        return Box("sheet", size, attrs={"name": name, "show-title": None if title else "false"}, style=pad)
+    # Department contribution
+    s = Sheet(m, "D1 Department contribution", DEP)
+    group_rows(ctx, s)
+    s.keep(s.use(equals_param(m, DEP, "year", "p_contribution_year", "year_d1")), "true")
+    department = s.raw("department")
+    s.keep_all(department)
+    m.fmt(DEP, "spending", **{"default-format": MONEY})
+    m.fmt(DEP, "change_pct", **{"default-format": POINTS})
+    m.fmt(DEP, "shoppers", **{"default-format": COUNT})
+    spending = s.raw("spending", "Attribute", "qk")
+    s.sort_by(department, s.raw("spending", "Max", "qk"), "DESC")
+    change, shoppers = s.raw("change_pct", "Attribute", "qk"), s.raw("shoppers", "Attribute", "qk")
+    total = m.add_calc(DEP, Calc("calc_year_shoppers_d1", "Shoppers in the year (total row)", "integer",
+                                 f'{{ FIXED [{m.f(DEP, "year")}] : MAX(IF [{m.f(DEP, "row_type")}] = "total" THEN '
+                                 f'[{m.f(DEP, "shoppers")}] END) }}', "measure", "quantitative", COUNT))
+    year_total = s.use(total, "Attribute", "qk")
+    navy = colour_field(m, None, "navy_d1", "Colour", '"navy"', {"navy": NAVY})
+    tooltip = [({"bold": "true"}, f"<{department}>"), ({}, f": <{spending}>"), ({}, NEWLINE),
+               ({}, f"Change vs the previous year: <{change}>"), ({}, NEWLINE),
+               ({}, f"Shoppers: <{shoppers}> of <{year_total}> in the year (distinct accounts)")]
+    views.append(View(s, title("Department contribution", "Spending by department in p_contribution_year (the last "
+                               "year runs to October); label = change vs the previous year. "
+                               + label_line(m.by_sheet[DEP])), department, spending,
+                      [Pane("Bar", encodings=[("color", s.use(navy)), ("text", change), ("lod", shoppers),
+                                              ("lod", year_total)], labels=True, tooltip=tooltip)],
+                      [("axis", [axis_title(spending, "cols", "Spending")])]))
 
-    def param(name: str, size: int) -> Box:
-        return Box("param", size, attrs={"param": f"[Parameters].[{name}]"}, style=pad)
+    # Concentration curve
+    s = Sheet(m, "D1 Concentration curve", CON)
+    group_rows(ctx, s)
+    s.keep(s.raw("variant"), ctx.lit(m, CON, "variant", "original (real)"))
+    m.fmt(CON, "account_decile", role="dimension", type="quantitative")
+    m.fmt(CON, "cumulative_spending_share", **{"default-format": RATE})
+    decile = s.raw("account_decile", "None", "qk")
+    share = s.raw("cumulative_spending_share", "Attribute", "qk")
+    years = sorted({v.year for v in m.by_sheet[CON].values["window_end"] if v})
+    shades = [PALE, LIGHT_NAVY, SLATE, NAVY][-len(years):]
+    window = colour_field(m, CON, "window_d1", "12 months ending",
+                          f'"12 months to October " + STR(YEAR([{m.f(CON, "window_end")}]))',
+                          {f"12 months to October {y}": c for y, c in zip(years, shades)})
+    views.append(View(s, title("Spending concentration", "Cumulative share of 12-month real spending held by the top "
+                               "10%, 20%, … of accounts (decile 1 = top 10%). " + label_line(m.by_sheet[CON])),
+                      share, decile, [Pane("Line", encodings=[("color", s.use(window))], markers=True)],
+                      [("axis", [axis_title(decile, "cols", "Account decile (1 = top 10%)"),
+                                 axis_title(share, "rows", "Cumulative share of spending")])]))
+    views.append(footer_view(ctx, "1", LIN))
 
-    def legend(sheet_name: str, instance_name: str, size: int) -> Box:
-        return Box("legend", size, attrs={"name": sheet_name, "param": m.q(instance_name)}, style=pad)
-
-    title = Box("text", 56, text=[({"bold": "true", "fontcolor": WHITE, "fontsize": "18"}, DASHBOARD_NAME),
-                                  ({"fontcolor": PANEL, "fontsize": "11"}, f"   {QUESTION}")],
-                style={"background-color": NAVY, "padding": "12"})
-    headline_text = Box("text", 290, text=[
-        ({"bold": "true", "fontcolor": NAVY, "fontsize": "12"}, "Headline 1 (account level)"), ({}, NEWLINE),
-        ({"fontcolor": SLATE, "fontsize": "10"}, "The 90-day category rule flags almost every account, and most "
-         "flagged accounts are still buying in other categories, about as often as accounts overall.")],
-        style={"background-color": PANEL, "padding": "10"})
     kpi_style = {"background-color": PANEL, "padding": "6"}
-    headline = Box("horz", 130, [headline_text] + [Box("sheet", 370, attrs={"name": n, "show-title": "false"},
-                                                       style=kpi_style)
-                                                   for n in (WS_FLAGGED, WS_ELSEWHERE, WS_OVERALL)])
-    left = Box("vert", 420, [param("p_snapshot", 52), param("p_threshold", 52), sheet(WS_STRIP, 130),
-                             legend(WS_LINES, f"[none:{c['level']}:nk]", 36)])
-    thresholds = Box("horz", 270, [left, sheet(WS_LINES, 980)])
-    rules = Box("horz", 220, [sheet(WS_OWN, 470), sheet(WS_MATCHED, 470), sheet(WS_REBUY, 460)])
-    curves = Box("horz", 170, [sheet(WS_CURVES, 1120),
-                               Box("vert", 280, [param("p_category_type", 52),
-                                                 legend(WS_CURVES, f"[none:{c['category_type']}:nk]", 118)])])
-    footer = Box("horz", 54, [sheet(WS_FOOTER, 700, title=False),
-                              Box("text", 700, text=[({"fontcolor": SLATE, "fontsize": "8"},
-                                  "Aggregates only. Groups under 30 accounts are withheld. Merged gift-card labels "
-                                  "unless stated. Sample: volunteers who shared their Amazon histories and held "
-                                  "active accounts (selection bias).")], style=pad)])
-    return Box("vert", HEIGHT, [title, headline, thresholds, rules, curves, footer])
-
-
-def write_dashboard(parent: ET.Element, m: Model, c: dict[str, str], params: dict[str, Parameter]) -> list[str]:
-    d = el(parent, "dashboard", {"name": DASHBOARD_NAME})
-    runs(el(el(d, "layout-options"), "title"), [({}, DASHBOARD_NAME)])
-    el(d, "size", {"maxheight": str(HEIGHT), "maxwidth": str(WIDTH), "minheight": str(HEIGHT),
-                   "minwidth": str(WIDTH)})
-    el(el(d, "datasources"), "datasource", {"name": "Parameters"})
-    deps = el(d, "datasource-dependencies", {"datasource": "Parameters"})
-    for p in ("p_snapshot", "p_threshold", "p_category_type"):
-        params[p].write(deps)
-    root = layout(m, c)
-    zones = el(d, "zones")
-    basic = el(zones, "zone", {"h": "100000", "id": "1", "type-v2": "layout-basic", "w": "100000", "x": "0",
-                               "y": "0"})
-    place(basic, root, 0, 0, WIDTH, HEIGHT, [1], None)
-    el(d, "simple-id", {"uuid": stable_uuid(f"dashboard:{DASHBOARD_NAME}")})
-    return [z.get("name") for z in d.iter("zone") if z.get("name") and z.get("type-v2") is None]
-
-
-def write_windows(parent: ET.Element, views: list[View], sheets_on_dashboard: list[str]) -> None:
-    windows = el(parent, "windows", {"source-height": "30"})
-    win = el(windows, "window", {"class": "dashboard", "maximized": "true", "name": DASHBOARD_NAME})
-    points = el(win, "viewpoints")
-    for name in sorted(set(sheets_on_dashboard)):
-        el(points, "viewpoint", {"name": name})
-    el(win, "active", {"id": "-1"})
-    el(win, "simple-id", {"uuid": stable_uuid(f"window:{DASHBOARD_NAME}")})
-    for view in views:
-        s = view.sheet
-        win = el(windows, "window", {"class": "worksheet", "name": s.name})
-        cards = el(win, "cards")
-        left = el(el(cards, "edge", {"name": "left"}), "strip", {"size": "160"})
-        for kind in ("pages", "filters", "marks"):
-            el(left, "card", {"type": kind})
-        top = el(cards, "edge", {"name": "top"})
-        for kind, size in (("columns", "2147483647"), ("rows", "2147483647"), ("title", "31")):
-            el(el(top, "strip", {"size": size}), "card", {"type": kind})
-        colours = [col for p in view.panes[:1] for kind, col in p.encodings if kind == "color"]
-        if s.params or colours:
-            right = el(el(cards, "edge", {"name": "right"}), "strip", {"size": "180"})
-            for p in s.params:
-                el(right, "card", {"mode": "compact", "param": f"[Parameters].[{p}]", "type": "parameter"})
-            for col in colours:
-                el(right, "card", {"pane-specification-id": "0", "param": col, "type": "color"})
-        el(win, "simple-id", {"uuid": stable_uuid(f"window:{s.name}")})
+    content = [
+        Box("horz", 132, [sheet_box(n, 350, show_title=False, style=kpi_style)
+                          for n in ("D1 KPI: records", "D1 KPI: spending", "D1 KPI: change", "D1 KPI: Headline 1")]),
+        Box("horz", 330, [Box("vert", 930, [sheet_box("D1 Monthly spending", 210),
+                                            sheet_box("D1 Monthly active accounts", 120)]),
+                          Box("vert", 470, [param_box("p_basis", 52), sheet_box("D1 Decomposition", 278)])]),
+        Box("horz", 326, [Box("vert", 640, [Box("horz", 52, [param_box("p_contribution_year", 320),
+                                                             Box("filter", 320, attrs={
+                                                                 "name": "D1 Department contribution",
+                                                                 "param": department}, style=PAD)]),
+                                            sheet_box("D1 Department contribution", 274)]),
+                          sheet_box("D1 Concentration curve", 440),
+                          text_box(320, "Four short findings (Headlines 1–4 of the specification as reproduced), each "
+                                   "naming its source export, are written only after the owner's approval and the "
+                                   "Harvard comparison (D-031).", bold="Findings",
+                                   style={"background-color": PANEL, "padding": "10"})]),
+    ]
+    return Page("1", views, content, "D1 Footer", params=["p_basis", "p_contribution_year"])
 
 
 # --------------------------------------------------------------------------
-# Build, validate, check
+# Dashboard 2: Customer Retention and Purchase Cycles
 # --------------------------------------------------------------------------
 
-def upload_path(cfg: dict) -> Path:
-    return resolve_path(cfg, "public_exports_dir") / UPLOAD_SUBDIR / upload_file_name(DASHBOARD)
+def page_2(ctx: Context) -> Page:
+    m = ctx.models["2"]
+    HEAT, REP, KM, MED = "d2_cohort_heatmap", "d2_repeat_rates", "d2_kaplan_meier", "d2_time_to_second_purchase"
+    CYC, COH = "d2_purchase_cycles", "d2_customer_cohorts"
+    views: list[View] = []
+
+    # Retention heatmap
+    s = Sheet(m, "D2 Retention heatmap", HEAT)
+    group_rows(ctx, s)
+    ctx.lit(m, HEAT, "group_name", "all panel categories")
+    for t in TYPES:
+        ctx.lit(m, HEAT, "group_name", f"type: {t}")
+    group = m.add_calc(HEAT, Calc("calc_selected_heatmap_d2", "Selected group (heatmap)", "boolean",
+                                  f'[{m.f(HEAT, "group_name")}] = IF [Parameters].[p_category_type] = "All" THEN '
+                                  f'"all panel categories" ELSE "type: " + [Parameters].[p_category_type] END'))
+    s.keep(s.use(group), "true")
+    for col in ("cohort_year", "month_offset"):
+        m.fmt(HEAT, col, role="dimension", type="ordinal")
+    m.fmt(HEAT, "retention_rate", **{"default-format": RATE})
+    cohort, offset = s.raw("cohort_year", "None", "ok"), s.raw("month_offset", "None", "ok")
+    rate = s.raw("retention_rate", "Attribute", "qk")
+    blank = m.add_calc(HEAT, Calc("calc_blank_reason_d2", "Why blank", "string",
+                                  f'IF [{m.f(HEAT, "is_unobservable")}] THEN "Not yet observable (follow-up ends '
+                                  f'October 2022)" ELSEIF ISNULL([{m.f(HEAT, "retention_rate")}]) THEN "Withheld: '
+                                  f'fewer than 30 accounts" ELSE "" END'))
+    reason = s.use(blank, "Attribute", "nk")
+    heat_tip = [({"bold": "true"}, f"Cohort <{cohort}>, month <{offset}>"), ({}, f": <{rate}> retained"),
+                ({}, NEWLINE), ({"fontcolor": SLATE}, f"<{reason}>")]
+    views.append(View(s, title("Cohort retention by month since adoption", "Share of each adoption cohort buying "
+                               "again, by months since adoption. Blank cells are not yet observable (follow-up ends "
+                               "October 2022) or withheld: blank is not zero.", label_line(m.by_sheet[HEAT])),
+                      cohort, offset, [Pane("Square", encodings=[("color", rate), ("lod", reason)],
+                                            tooltip=heat_tip)],
+                      [("mark", [colour_range(rate, [PANEL, NAVY])])]))
+
+    # Repeat-rate curves
+    s = Sheet(m, "D2 Repeat-rate curves", REP)
+    group_rows(ctx, s)
+    f = {c: m.f(REP, c) for c in ("scope", "group_name", "department", "category_type")}
+    ctx.lit(m, REP, "scope", "category")
+    ctx.lit(m, REP, "scope", "category type")
+    type_ok = f'([Parameters].[p_category_type] = "All" OR [{f["category_type"]}] = [Parameters].[p_category_type])'
+    shown = m.add_calc(REP, Calc("calc_selected_repeat_d2", "Selected (repeat curves)", "boolean",
+                                 f'IF [Parameters].[p_category] <> "All" THEN [{f["scope"]}] = "category" AND '
+                                 f'[{f["group_name"]}] = [Parameters].[p_category] '
+                                 f'ELSEIF [Parameters].[p_department] <> "All" THEN [{f["scope"]}] = "category" AND '
+                                 f'[{f["department"]}] = [Parameters].[p_department] AND {type_ok} '
+                                 f'ELSE [{f["scope"]}] = "category type" AND ([Parameters].[p_category_type] = "All" '
+                                 f'OR [{f["group_name"]}] = [Parameters].[p_category_type]) END'))
+    s.keep(s.use(shown), "true")
+    colour = colour_field(m, REP, "type_repeat_d2", "Category type",
+                          f'IF [{f["scope"]}] = "category type" THEN [{f["group_name"]}] ELSE [{f["category_type"]}] END',
+                          TYPE_COLOURS)
+    m.fmt(REP, "horizon_days", role="dimension", type="quantitative")
+    m.fmt(REP, "repeat_rate", **{"default-format": RATE})
+    horizon, rate = s.raw("horizon_days", "None", "qk"), s.raw("repeat_rate", "Attribute", "qk")
+    views.append(View(s, title("Repeat-rate curves", "Share of adopters buying again within 30–365 days: category "
+                               "types, or the categories of the selected department or category. Colour = type; "
+                               "withheld points are gaps.", label_line(m.by_sheet[REP])), rate, horizon,
+                      [Pane("Line", encodings=[("color", s.use(colour)), ("lod", s.raw("group_name"))], markers=True)],
+                      [("axis", [axis_title(horizon, "cols", "Days after adoption"),
+                                 axis_title(rate, "rows", "Repeat rate")])]))
+
+    # Kaplan-Meier curves and median labels
+    def km_selection(sheet: str, name: str) -> str:
+        g, t_, d_ = (m.f(sheet, c) for c in ("group_name", "category_type", "department"))
+        return m.add_calc(sheet, Calc(
+            f"calc_selected_{name}", f"Selected ({name})", "boolean",
+            f'[{g}] = "all panel categories" OR (([Parameters].[p_category_type] = "All" OR [{t_}] = '
+            f'[Parameters].[p_category_type]) AND ([Parameters].[p_department] = "All" OR [{d_}] = '
+            f'[Parameters].[p_department]) AND ([Parameters].[p_category] = "All" OR [{g}] = '
+            f"[Parameters].[p_category]))"))
+
+    ctx.lit(m, KM, "group_name", "all panel categories")
+    s = Sheet(m, "D2 Kaplan-Meier curves", KM)
+    group_rows(ctx, s)
+    s.keep(s.use(km_selection(KM, "km_d2")), "true")
+    colour = colour_field(m, KM, "type_km_d2", "Category type",
+                          f'IFNULL([{m.f(KM, "category_type")}], "all panel categories")',
+                          {**TYPE_COLOURS, "all panel categories": SLATE})
+    m.fmt(KM, "day", role="dimension", type="quantitative")
+    m.fmt(KM, "repeat_probability", **{"default-format": RATE})
+    day, prob = s.raw("day", "None", "qk"), s.raw("repeat_probability", "Attribute", "qk")
+    views.append(View(s, title("Time to the second purchase (Kaplan–Meier)", "Probability of a second purchase in the "
+                               "category by days since the first; featured categories and all panel categories. Lines "
+                               "stop where fewer than 30 are at risk.", label_line(m.by_sheet[KM])), prob, day,
+                      [Pane("Line", encodings=[("color", s.use(colour)), ("lod", s.raw("group_name"))])],
+                      [("axis", [axis_title(day, "cols", "Days since the first purchase"),
+                                 axis_title(prob, "rows", "Repeat probability")])]))
+    s = Sheet(m, "D2 Kaplan-Meier medians", MED)
+    group_rows(ctx, s)
+    s.keep(s.use(km_selection(MED, "km_median_d2")), "true")
+    group = s.raw("group_name")
+    m.fmt(MED, "km_median_days", **{"default-format": DAYS})
+    median = s.raw("km_median_days", "Attribute", "qk")
+    s.sort_by(group, s.raw("km_median_days", "Min", "qk"))
+    views.append(View(s, title("Median days to a second purchase", label_line(m.by_sheet[MED])), group, None,
+                      [Pane("Text", encodings=[("text", median)],
+                            label=[({"fontcolor": NAVY, "fontsize": "9"}, f"<{median}> days")])]))
+
+    # Purchase-cycle distributions: 25th-75th percentile bar, line at the median, top 25 by repeat customers
+    s = Sheet(m, "D2 Purchase cycles", CYC)
+    group_rows(ctx, s)
+    s.keep(s.raw("scope"), ctx.lit(m, CYC, "scope", "category"))
+    s.keep(s.use(selection(m, CYC, "cycles_d2", "category_type", "department", "category")), "true")
+    category = s.raw("category")
+    s.sort_by(category, s.raw("repeat_customers", "Max", "qk"), "DESC")
+    s.keep_range(s.use(rank_field(m, CYC, "cycles_d2"), "User", "qk"), "1", "25")
+    for col in ("interval_p25", "interval_median", "interval_p75"):
+        m.fmt(CYC, col, **{"default-format": DAYS})
+    p25, median = s.raw("interval_p25", "Attribute", "qk"), s.raw("interval_median", "Attribute", "qk")
+    width = m.add_calc(CYC, Calc("calc_iqr_d2", "Interquartile range (days)", "real",
+                                 f"[{m.f(CYC, 'interval_p75')}] - [{m.f(CYC, 'interval_p25')}]", "measure",
+                                 "quantitative", DAYS))
+    colour = colour_field(m, CYC, "type_cycles_d2", "Category type", f"[{m.f(CYC, 'category_type')}]", TYPE_COLOURS)
+    line = {"axis-column": p25, "enable-instant-analytics": "false", "formula": "average", "id": "refline0",
+            "label-type": "none", "scope": "per-cell", "value-column": median, "z-order": "1"}
+    views.append(View(s, title("Purchase-cycle distributions", "Days between purchases: bar from the 25th to the 75th "
+                               "percentile, line at the median; the 25 categories with the most repeat customers in "
+                               "the selection.", label_line(m.by_sheet[CYC])), category, p25,
+                      [Pane("GanttBar", encodings=[("color", s.use(colour)),
+                                                   ("size", s.use(width, "Attribute", "qk")), ("lod", median),
+                                                   ("lod", s.raw("repeat_customers", "Attribute", "qk"))],
+                            reference_lines=[line])],
+                      [("axis", [axis_title(p25, "cols", "Days between purchases")]),
+                       ("refline", [N("format", {"attr": "stroke-color", "id": "refline0", "value": NAVY})])]))
+
+    # Annual customer cohorts
+    s = Sheet(m, "D2 Customer cohorts", COH)
+    group_rows(ctx, s)
+    m.fmt(COH, "month_offset", role="dimension", type="quantitative")
+    m.fmt(COH, "retention_rate", **{"default-format": RATE})
+    offset, rate = s.raw("month_offset", "None", "qk"), s.raw("retention_rate", "Attribute", "qk")
+    cohorts = sorted({r["cohort_year"]: r["is_left_censored"] for r in m.by_sheet[COH].records
+                      if r["cohort_year"] is not None}.items())
+    shades = [GREY, LIGHT_NAVY, TEAL, NAVY, SLATE]
+    colour = colour_field(m, COH, "cohort_d2", "Cohort",
+                          f'STR([{m.f(COH, "cohort_year")}]) + IF [{m.f(COH, "is_left_censored")}] THEN '
+                          f'" (left-censored)" ELSE "" END',
+                          {f"{y}{' (left-censored)' if lc else ''}": c for (y, lc), c in zip(cohorts, shades)})
+    views.append(View(s, title("Annual customer cohorts (supplementary)", "Share of each first-purchase-year cohort "
+                               "buying in each month since its first purchase. 2018 is left-censored; the 2022 cohort "
+                               "is withheld and the 2021 cohort's counts are withheld (its rates show).",
+                               label_line(m.by_sheet[COH])), rate, offset,
+                      [Pane("Line", encodings=[("color", s.use(colour))])],
+                      [("axis", [axis_title(offset, "cols", "Months since the first purchase"),
+                                 axis_title(rate, "rows", "Active share")])]))
+    views.append(footer_view(ctx, "2", HEAT))
+
+    content = [
+        Box("horz", 56, [param_box("p_category_type", 350), param_box("p_department", 350),
+                         param_box("p_category", 350),
+                         text_box(350, "Type, department and category filter the repeat, Kaplan–Meier and cycle "
+                                  "charts; the type also picks the heatmap group. Blank is not zero.")]),
+        Box("horz", 282, [sheet_box("D2 Retention heatmap", 700), sheet_box("D2 Repeat-rate curves", 700)]),
+        Box("horz", 280, [sheet_box("D2 Kaplan-Meier curves", 560), sheet_box("D2 Kaplan-Meier medians", 200),
+                          sheet_box("D2 Purchase cycles", 640)]),
+        Box("horz", 170, [sheet_box("D2 Customer cohorts", 1400)]),
+    ]
+    return Page("2", views, content, "D2 Footer", params=["p_category_type", "p_department", "p_category"])
+
+
+# --------------------------------------------------------------------------
+# Dashboard 3: Churn and Inactivity Diagnostics
+# --------------------------------------------------------------------------
+
+def page_3(ctx: Context) -> Page:
+    m = ctx.models["3"]
+    ELSE, THR, OWN = "d3_active_elsewhere", "d3_inactivity_thresholds", "d3_overdue_rules"
+    MAT, REB, CUR = "d3_overdue_rules_matched", "d3_same_product_returns", "d4_return_curves"
+    views: list[View] = []
+    snap = {sheet: equals_param(m, sheet, "snapshot_date", "p_snapshot", f"snapshot_selected_{sheet}")
+            for sheet in (ELSE, THR, OWN, MAT, REB)}
+    c = m.f(CUR, "snapshot")
+    ctx.lit(m, CUR, "snapshot", "pooled")
+    snap[CUR] = m.add_calc(CUR, Calc(f"calc_snapshot_selected_{CUR}", f"Snapshot selected ({CUR})", "boolean",
+                                     f'[{c}] <> "pooled" AND DATE([{c}]) = [Parameters].[p_snapshot]'))
+
+    def base(name: str, sheet: str) -> Sheet:
+        s = Sheet(m, name, sheet)
+        group_rows(ctx, s)
+        s.keep(s.use(snap[sheet]), "true")
+        return s
+
+    # Headline 1 band
+    t = m.by_sheet[ELSE]
+    for col in ("flagged_account_share", "active_elsewhere_share_of_flagged", "active_overall_share"):
+        m.fmt(ELSE, col, **{"default-format": RATE})
+    for col in ("eligible_accounts", "accounts_with_inactive_category", "accounts_inactive_category_active_elsewhere",
+                "accounts_active_recently", "eligible_relationships", "inactive_relationships"):
+        m.fmt(ELSE, col, **{"default-format": COUNT})
+    for name, share, text, part, whole, unit in (
+            ("D3 Headline: flagged", "flagged_account_share",
+             "of eligible accounts have a category with no purchase in 90 days", "accounts_with_inactive_category",
+             "eligible_accounts", "accounts flagged"),
+            ("D3 Headline: active elsewhere", "active_elsewhere_share_of_flagged",
+             "of flagged accounts still bought something in the last 90 days",
+             "accounts_inactive_category_active_elsewhere", "accounts_with_inactive_category", "flagged accounts"),
+            ("D3 Headline: active overall", "active_overall_share",
+             "of all eligible accounts bought something in the last 90 days", "accounts_active_recently",
+             "eligible_accounts", "eligible accounts")):
+        s = base(name, ELSE)
+        q_share, q_part, q_whole = (s.raw(x, "Attribute", "qk") for x in (share, part, whole))
+        q_rel, q_inactive = (s.raw(x, "Attribute", "qk") for x in ("eligible_relationships", "inactive_relationships"))
+        label = [({"bold": "true", "fontcolor": NAVY, "fontsize": "26"}, f"<{q_share}>"), ({}, NEWLINE),
+                 small(text), ({}, NEWLINE), small(f"<{q_part}> of <{q_whole}> {unit}", "9")]
+        tooltip = [({"fontcolor": SLATE}, "Account level. Context, relationship level (account × category): "),
+                   ({"bold": "true"}, f"<{q_inactive}>"), ({}, " of "), ({"bold": "true"}, f"<{q_rel}>"),
+                   ({}, " eligible relationships inactive for 90+ days.")]
+        views.append(View(s, title(name[3:], label_line(t)), None, None,
+                          [Pane("Text", encodings=[("text", q_share), ("text", q_part), ("text", q_whole),
+                                                   ("lod", q_rel), ("lod", q_inactive)], label=label,
+                                tooltip=tooltip)]))
+
+    # Threshold views and the value strip
+    t = m.by_sheet[THR]
+    rate_cols = ("precision", "recall", "prevalence")
+    for col in rate_cols:
+        m.fmt(THR, col, **{"default-format": RATE})
+    m.fmt(THR, "threshold_days", role="dimension", type="quantitative")
+    level_colour = colour_field(m, THR, "level_d3", "Level", f"[{m.f(THR, 'level')}]",
+                                {"account": NAVY, "relationship": TEAL})
+    export = next(e for e in exports(ctx.cfg) if e.name == THR)
+    s = base("D3 Threshold views", THR)
+    rates = [s.raw(r, "Attribute", "qk") for r in rate_cols]
+    threshold = s.raw("threshold_days", "None", "qk")
+    level = s.use(level_colour)
+    line = {"axis-column": threshold, "enable-instant-analytics": "false", "formula": "average", "id": "refline0",
+            "label": "Selected: <Value> days", "label-type": "custom", "scope": "per-table",
+            "value-column": s.param("p_threshold"), "z-order": "1"}
+    panes = [Pane("Line", encodings=[("color", level)], reference_lines=[line], markers=True)]
+    panes += [Pane("Line", str(i + 1), q, encodings=[("color", level)], markers=True) for i, q in enumerate(rates)]
+    views.append(View(s, title(export.title, "Precision: share of flagged that did not return. Recall: share of "
+                               "non-returners flagged. Prevalence: non-returners ÷ eligible. An inactivity flag is not "
+                               "churn.", label_line(t, f" for relationship rows. {export.note}")),
+                      f"({' + '.join(rates)})", threshold, panes,
+                      [("axis", [axis_title(threshold, "cols", "Inactivity threshold (days); a marker at each tested "
+                                                               "threshold")]
+                        + [axis_title(q, "rows", r.capitalize()) for q, r in zip(rates, rate_cols)]),
+                       ("refline", [N("format", {"attr": "stroke-color", "id": "refline0", "value": ORANGE}),
+                                    N("format", {"attr": "color", "id": "refline0", "value": ORANGE}),
+                                    N("format", {"attr": "text-format", "id": "refline0", "value": "n#,##0"})])]))
+    s = base("D3 Threshold values", THR)
+    s.keep(s.use(equals_param(m, THR, "threshold_days", "p_threshold", "threshold_selected_d3")), "true")
+    rates = [s.raw(r, "Attribute", "qk") for r in rate_cols]
+    s.measures(rates)
+    for q, r in zip(rates, rate_cols):
+        m.measure_names[q] = r.capitalize()
+    views.append(View(s, param_title("Values at the selected threshold: ", s.param("p_threshold"), "",
+                                     "Account vs relationship (account × category). "
+                                     + label_line(t, " for relationship rows")),
+                      s.use(level_colour), f"[{m.ds}].[:Measure Names]",
+                      [Pane("Text", encodings=[("text", f"[{m.ds}].[Multiple Values]")])]))
+
+    # Overdue rules (lighter bars in-sample)
+    in_sample, out_sample = "In-sample: thresholds chosen on this snapshot", "Out-of-sample"
+    for name, sheet, measure, sort_column, heading, text, axis in (
+            ("D3 Overdue rules: own volume", OWN, "precision", "rule_sort", "Overdue rules at their own volume",
+             "Precision (share of flagged relationships that did not return) with each rule flagging as many as it "
+             "chooses. Rule 2 has one bar per fixed threshold.", "Precision"),
+            ("D3 Overdue rules: 90-day volume", MAT, "precision_at_90_day_volume", "rule_order",
+             "Ranking rules at the 90-day volume", "Expected precision when every rule flags as many relationships as "
+             "the 90-day rule (ties shared).", "Expected precision")):
+        s = base(name, sheet)
+        m.fmt(sheet, measure, **{"default-format": RATE})
+        rule, value = s.raw("rule"), s.raw(measure, "Attribute", "qk")
+        s.sort_by(rule, s.raw(sort_column, "Min", "qk"))
+        colour = colour_field(m, sheet, f"in_sample_{sheet}", "In-sample",
+                              f'IF [{m.f(sheet, "is_in_sample")}] THEN "{in_sample}" ELSE "{out_sample}" END',
+                              {out_sample: NAVY, in_sample: LIGHT_NAVY})
+        views.append(View(s, title(heading, text + " Lighter bars: in-sample (thresholds chosen on this snapshot).",
+                                   label_line(m.by_sheet[sheet])), rule, value,
+                          [Pane("Bar", encodings=[("color", s.use(colour)), ("text", value),
+                                                  ("lod", s.raw("rule_order", "Attribute", "qk"))], labels=True)],
+                          [("axis", [axis_title(value, "cols", axis)])]))
+
+    # What returners rebuy
+    s = base("D3 What returners rebuy", REB)
+    total_col = m.f(REB, "returners_complete_ids")
+    m.fmt(REB, "returners_complete_ids", **{"default-format": COUNT})
+    shares = []
+    for (column, caption), colour in zip((("identical_only", "Only products bought before"), ("mixed", "Both"),
+                                          ("different_only", "Only new products")), (NAVY, TEAL, GREY)):
+        calc = m.add_calc(REB, Calc(f"calc_share_{column}", caption, "real",
+                                    f"IF [{total_col}] > 0 THEN [{m.f(REB, column)}] / [{total_col}] END", "measure",
+                                    "quantitative", RATE))
+        shares.append(s.use(calc, "Attribute", "qk"))
+        measure_colours(m, [(shares[-1], caption, colour)])
+    s.measures(shares)
+    total = s.raw("returners_complete_ids", "Attribute", "qk")
+    names, values = f"[{m.ds}].[:Measure Names]", f"[{m.ds}].[Multiple Values]"
+    tooltip = [({}, f"<{names}>: "), ({"bold": "true"}, f"<{values}>"), ({}, NEWLINE),
+               ({"fontcolor": SLATE}, f"of <{total}> returning relationships with complete product IDs")]
+    views.append(View(s, title("What returning shoppers rebuy", "Returning relationships with complete product IDs: "
+                               "products bought before only, both, or new products only.",
+                               label_line(m.by_sheet[REB])), None, values,
+                      [Pane("Bar", encodings=[("color", names), ("text", names), ("text", values), ("lod", total)],
+                            labels=True, tooltip=tooltip)], [("axis", [axis_hidden(values, "cols")])]))
+
+    # Return curves by category type
+    s = base("D3 Return curves by type", CUR)
+    s.keep(s.raw("series_kind"), ctx.lit(m, CUR, "series_kind", "category type"))
+    type_sel = m.add_calc(CUR, Calc("calc_type_selected_d3", "Category type selected", "boolean",
+                                    f'[Parameters].[p_category_type] = "All" OR [{m.f(CUR, "series")}] = '
+                                    f"[Parameters].[p_category_type]"))
+    s.keep(s.use(type_sel), "true")
+    m.fmt(CUR, "recency_bucket_start", role="dimension", type="quantitative")
+    m.fmt(CUR, "return_rate", **{"default-format": RATE})
+    band, rate = s.raw("recency_bucket_start", "None", "qk"), s.raw("return_rate", "Attribute", "qk")
+    type_colour = colour_field(m, CUR, "type_d3", "Category type", f"[{m.f(CUR, 'series')}]", TYPE_COLOURS)
+    views.append(View(s, title("Return probability by days since the last purchase", "Share of relationships "
+                               "returning within 12 months, by category type, in 30-day bands of days since the last "
+                               "purchase in the category. Withheld bands (fewer than 30 accounts) are gaps.",
+                               label_line(m.by_sheet[CUR])), rate, band,
+                      [Pane("Line", encodings=[("color", s.use(type_colour))], markers=True)],
+                      [("axis", [axis_title(band, "cols", "Days since the last purchase in the category (30-day bands)"),
+                                 axis_title(rate, "rows", "Return rate")])]))
+    views.append(footer_view(ctx, "3", ELSE))
+
+    kpi_style = {"background-color": PANEL, "padding": "6"}
+    content = [
+        Box("horz", 120, [text_box(290, "The 90-day category rule flags almost every account, and most flagged "
+                                   "accounts are still buying in other categories, about as often as accounts "
+                                   "overall.", bold="Headline 1 (account level)", fontsize="10",
+                                   style={"background-color": PANEL, "padding": "10"})]
+              + [sheet_box(n, 370, show_title=False, style=kpi_style)
+                 for n in ("D3 Headline: flagged", "D3 Headline: active elsewhere", "D3 Headline: active overall")]),
+        Box("horz", 252, [Box("vert", 420, [param_box("p_snapshot", 52), param_box("p_threshold", 52),
+                                            sheet_box("D3 Threshold values", 112),
+                                            legend_box("D3 Threshold views", m.q(f"[none:{level_colour}:nk]"), 36)]),
+                          sheet_box("D3 Threshold views", 980)]),
+        Box("horz", 230, [sheet_box("D3 Overdue rules: own volume", 470),
+                          sheet_box("D3 Overdue rules: 90-day volume", 470), sheet_box("D3 What returners rebuy", 460)]),
+        Box("horz", 186, [sheet_box("D3 Return curves by type", 1120),
+                          Box("vert", 280, [param_box("p_category_type", 52),
+                                            legend_box("D3 Return curves by type", m.q(f"[none:{type_colour}:nk]"),
+                                                       134)])]),
+    ]
+    return Page("3", views, content, "D3 Footer", params=["p_snapshot", "p_threshold", "p_category_type"])
+
+
+# --------------------------------------------------------------------------
+# Dashboard 4: Seasonality and Demand Planning
+# --------------------------------------------------------------------------
+
+def page_4(ctx: Context) -> Page:
+    m, cfg = ctx.models["4"], ctx.cfg
+    MOY, CM, PROF, CUR = "d4_category_month_of_year", "d4_category_month", "d4_category_profile", "d4_return_curves"
+    HOL, FM, ACC, TC, FC = ("d4_holiday_cohorts", "d4_forecast_monthly", "d4_forecast_accuracy",
+                            "d4_forecast_type_choice", "d4_forecast_category")
+    views: list[View] = []
+    names, values = f"[{m.ds}].[:Measure Names]", f"[{m.ds}].[Multiple Values]"
+
+    # Seasonality by month of year: the 30 most seasonal categories in the selection
+    s = Sheet(m, "D4 Seasonality by month of year", MOY)
+    group_rows(ctx, s)
+    s.keep(s.use(selection(m, MOY, "moy_d4", "category_type", "department", "category")), "true")
+    category = s.raw("category")
+    s.sort_by(category, s.raw("panel_adjusted_index", "Max", "qk"), "DESC")
+    s.keep_range(s.use(rank_field(m, MOY, "moy_d4"), "User", "qk"), "1", "30")
+    m.fmt(MOY, "month", role="dimension", type="ordinal")
+    m.fmt(MOY, "monthly_index", **{"default-format": INDEX2})
+    month, index = s.raw("month", "None", "ok"), s.raw("monthly_index", "Attribute", "qk")
+    views.append(View(s, title("Seasonality by month of year", "Monthly index (1 = an average month) for the 30 most "
+                               "seasonal categories in the selection.", label_line(m.by_sheet[MOY])), category, month,
+                      [Pane("Square", encodings=[("color", index)])],
+                      [("mark", [colour_range(index, [TEAL, WHITE, PURPLE], diverging=True, center="1.0")])]))
+
+    # Calendar months of the selected year
+    s = Sheet(m, "D4 Calendar months", CM)
+    group_rows(ctx, s)
+    s.keep(s.use(equals_param(m, CM, "year", "p_year", "year_d4")), "true")
+    s.keep(s.use(selection(m, CM, "calendar_d4", "category_type", "department", "category")), "true")
+    category = s.raw("category")
+    s.sort_by(category, s.raw("purchase_days", "Sum", "qk"), "DESC")
+    s.keep_range(s.use(rank_field(m, CM, "calendar_d4"), "User", "qk"), "1", "30")
+    m.fmt(CM, "month", role="dimension", type="ordinal")
+    m.fmt(CM, "purchase_days", **{"default-format": COUNT})
+    month, days = s.raw("month", "None", "ok"), s.raw("purchase_days", "Attribute", "qk")
+    m.fmt(CM, "shoppers", **{"default-format": COUNT})
+    shoppers = s.raw("shoppers", "Attribute", "qk")
+    cm_tip = [({"bold": "true"}, f"<{category}>, month <{month}>"), ({}, NEWLINE),
+              ({}, f"<{days}> purchase-days by <{shoppers}> shoppers (blank: withheld, fewer than 30 accounts)")]
+    views.append(View(s, param_title("Calendar months of ", s.param("p_year"), "", "Purchase-days by category and "
+                                     "month for the 30 largest categories; about half the cells are withheld (fewer "
+                                     "than 30 accounts) and show blank. " + label_line(m.by_sheet[CM])),
+                      category, month, [Pane("Square", encodings=[("color", days), ("lod", shoppers)],
+                                              tooltip=cm_tip)],
+                      [("mark", [colour_range(days, [PANEL, NAVY])])]))
+
+    # Cycle vs seasonality scatter (log x), lines at index 1 and the primary threshold
+    s = Sheet(m, "D4 Cycle vs seasonality", PROF)
+    group_rows(ctx, s)
+    s.keep(s.use(selection(m, PROF, "profile_d4", "category_type", "department", "category")), "true")
+    m.fmt(PROF, "interval_median", **{"default-format": DAYS})
+    m.fmt(PROF, "panel_adjusted_index", **{"default-format": INDEX2})
+    m.fmt(PROF, "category_shoppers", **{"default-format": COUNT})
+    x, y = s.raw("interval_median", "Attribute", "qk"), s.raw("panel_adjusted_index", "Attribute", "qk")
+    days = int(cfg["inactivity"]["primary_threshold_days"])
+    one = m.add_calc(None, Calc("calc_index_one", "Average month (index 1)", "real", "1", "measure", "quantitative"))
+    threshold = m.add_calc(None, Calc("calc_threshold_days", f"{days} days", "real", str(days), "measure",
+                                      "quantitative"))
+    q_one, q_threshold = s.use(one, "Attribute", "qk"), s.use(threshold, "Attribute", "qk")
+    colour = colour_field(m, PROF, "type_profile_d4", "Category type", f"[{m.f(PROF, 'category_type')}]",
+                          TYPE_COLOURS)
+    lines = [{"axis-column": y, "enable-instant-analytics": "false", "formula": "average", "id": "refline0",
+              "label-type": "none", "scope": "per-table", "value-column": q_one, "z-order": "1"},
+             {"axis-column": x, "enable-instant-analytics": "false", "formula": "average", "id": "refline1",
+              "label-type": "none", "scope": "per-table", "value-column": q_threshold, "z-order": "1"}]
+    views.append(View(s, title("Purchase cycle vs seasonality", f"Each dot is a category: median days between "
+                               f"purchases (log scale) against the panel-adjusted seasonal index; lines at index 1 and "
+                               f"{days} days. Categories with too few repeat customers drop out.",
+                               label_line(m.by_sheet[PROF])), y, x,
+                      [Pane("Circle", encodings=[("color", s.use(colour)),
+                                                 ("size", s.raw("category_shoppers", "Attribute", "qk")),
+                                                 ("lod", s.raw("category")), ("lod", q_one), ("lod", q_threshold)],
+                            reference_lines=lines)],
+                      [("axis", [axis_space(x, "cols", scale="log"),
+                                 axis_title(x, "cols", "Median days between purchases (log scale)"),
+                                 axis_title(y, "rows", "Panel-adjusted seasonal index")]),
+                       ("refline", [N("format", {"attr": "stroke-color", "id": i, "value": SLATE})
+                                    for i in ("refline0", "refline1")])]))
+
+    # Signature curves (pooled)
+    s = Sheet(m, "D4 Signature curves", CUR)
+    group_rows(ctx, s)
+    s.keep(s.raw("snapshot"), ctx.lit(m, CUR, "snapshot", "pooled"))
+    for series in ("CALENDAR", "HANGING_ORNAMENT"):
+        ctx.lit(m, CUR, "series", series)
+    m.fmt(CUR, "recency_bucket_start", role="dimension", type="quantitative")
+    m.fmt(CUR, "return_rate", **{"default-format": RATE})
+    band, rate = s.raw("recency_bucket_start", "None", "qk"), s.raw("return_rate", "Attribute", "qk")
+    colour = colour_field(m, CUR, "series_d4", "Curve", f"[{m.f(CUR, 'series')}]",
+                          {**TYPE_COLOURS, "CALENDAR": BROWN, "HANGING_ORNAMENT": GREEN})
+    kind = s.raw("series_kind")
+    curve = s.use(colour)
+    sig_tip = [({"bold": "true"}, f"<{curve}>"), ({}, f" (<{kind}>), <{band}>+ days: <{rate}> returned")]
+    views.append(View(s, title("Signature return curves (pooled snapshots)", "Share returning within 12 months by days "
+                               "since the last purchase: the four category types and the calendar and hanging-ornament "
+                               "curves. Calendar buyers come back a year later, so a 90-day rule mislabels them.",
+                               label_line(m.by_sheet[CUR])), rate, band,
+                      [Pane("Line", encodings=[("color", curve), ("lod", kind)], markers=True, tooltip=sig_tip)],
+                      [("axis", [axis_title(band, "cols", "Days since the last purchase (30-day bands)"),
+                                 axis_title(rate, "rows", "Return rate")])]))
+
+    # Holiday cohorts: two rates side by side, the 20 largest categories
+    s = Sheet(m, "D4 Holiday cohorts", HOL)
+    group_rows(ctx, s)
+    s.keep(s.use(equals_param(m, HOL, "cohort", "p_cohort", "cohort_d4")), "true")
+    s.keep(s.use(selection(m, HOL, "holiday_d4", "category_type", "department", "category")), "true")
+    category = s.raw("category")
+    s.sort_by(category, s.raw("eligible", "Max", "qk"), "DESC")
+    s.keep_range(s.use(rank_field(m, HOL, "holiday_d4"), "User", "qk"), "1", "20")
+    for col in ("next_holiday_rate", "jan_oct_rate"):
+        m.fmt(HOL, col, **{"default-format": RATE})
+    m.fmt(HOL, "eligible", **{"default-format": COUNT})
+    nxt, jo = s.raw("next_holiday_rate", "Attribute", "qk"), s.raw("jan_oct_rate", "Attribute", "qk")
+    measure_colours(m, [(nxt, "Next holiday season", NAVY), (jo, "January–October", TEAL)])
+    total = m.add_calc(HOL, Calc("calc_cohort_accounts_d4", "Accounts in the cohort (total row)", "integer",
+                                 f'{{ FIXED [{m.f(HOL, "cohort")}] : MAX(IF [{m.f(HOL, "row_type")}] = "total" THEN '
+                                 f'[{m.f(HOL, "eligible")}] END) }}', "measure", "quantitative", COUNT))
+    q_total, q_elig = s.use(total, "Attribute", "qk"), s.raw("eligible", "Attribute", "qk")
+    tooltip = [({"bold": "true"}, f"<{category}>"), ({}, NEWLINE), ({}, f"Next holiday season: <{nxt}>"),
+               ({}, NEWLINE), ({}, f"January–October: <{jo}>"), ({}, NEWLINE),
+               ({}, f"Eligible in this category: <{q_elig}> of <{q_total}> accounts in the cohort (distinct)")]
+    panes = [Pane("Bar", encodings=[("color", names), ("lod", q_total), ("lod", q_elig)], tooltip=tooltip)]
+    panes += [Pane("Bar", str(i + 1), q, encodings=[("color", names), ("text", q), ("lod", q_total),
+                                                     ("lod", q_elig)], labels=True, tooltip=tooltip)
+              for i, q in enumerate((nxt, jo))]
+    views.append(View(s, param_title("Holiday cohort ", s.param("p_cohort"), "", "Share of holiday buyers buying again "
+                                     "in the next holiday season vs January–October, for the 20 largest categories in "
+                                     "the selection. " + label_line(m.by_sheet[HOL])), category, f"({nxt} + {jo})",
+                      panes, [("axis", [axis_title(nxt, "cols", "Next holiday season"),
+                                        axis_title(jo, "cols", "January–October")])]))
+
+    # Panel forecast and category forecast (actual vs forecast for the selected method)
+    for name, sheet, actual_col, forecast_col, sel in (
+            ("D4 Panel forecast", FM, "actual_total", "forecast_total", None),
+            ("D4 Category forecast", FC, "actual", "forecast", "category")):
+        s = Sheet(m, name, sheet)
+        group_rows(ctx, s)
+        s.keep(s.use(equals_param(m, sheet, "method", "p_method", f"method_{sheet}")), "true")
+        if sel:
+            s.keep(s.use(selection(m, sheet, "forecast_category_d4", "category_type", "department", "category",
+                                   cat_exact=True)), "true")
+        for col in (actual_col, forecast_col):
+            m.fmt(sheet, col, **{"default-format": COUNT})
+        month = s.raw("month_start", "None", "qk")
+        actual, forecast = s.raw(actual_col, "Attribute", "qk"), s.raw(forecast_col, "Attribute", "qk")
+        s.measures([actual, forecast])
+        measure_colours(m, [(actual, "Actual", NAVY), (forecast, "Forecast", TEAL)])
+        method = s.param("p_method")
+        if sel:
+            heading = param_title("Forecast for ", s.param("p_category"), "", "Pick one of the 60 categories with 30+ "
+                                  "shoppers in every month in p_category (blank when All); method from p_method. "
+                                  + label_line(m.by_sheet[sheet]))
+        else:
+            heading = param_title("Panel forecast: ", method, "", "Monthly purchase-days in the panel categories. "
+                                  "Panel forecasts describe this sample, not Amazon-wide demand; part of any "
+                                  "under-forecast is better labelling and the panel's structure (D-054). "
+                                  + label_line(m.by_sheet[sheet]))
+        views.append(View(s, heading, values, month, [Pane("Line", encodings=[("color", names)])],
+                          [("axis", [axis_title(values, "rows", "Purchase-days"), axis_title(month, "cols", "")])]))
+
+    # Forecast accuracy and the method chosen per type
+    s = Sheet(m, "D4 Forecast accuracy", ACC)
+    group_rows(ctx, s)
+    s.keep(s.raw("period_type"), ctx.lit(m, ACC, "period_type", "period"))
+    ctx.lit(m, ACC, "scope", "all panel categories")
+    scope_sel = m.add_calc(ACC, Calc("calc_scope_accuracy_d4", "Scope selected (accuracy)", "boolean",
+                                     f'[{m.f(ACC, "scope")}] = IF [Parameters].[p_category_type] = "All" THEN '
+                                     f'"all panel categories" ELSE [Parameters].[p_category_type] END'))
+    s.keep(s.use(scope_sel), "true")
+    for col, fmt_ in (("wape", RATE), ("bias", RATE), ("mae", DECIMAL1)):
+        m.fmt(ACC, col, **{"default-format": fmt_})
+    period, method = s.raw("period"), s.raw("method")
+    s.sort_by(period, s.raw("period_order", "Min", "qk"))
+    s.sort_by(method, s.raw("method_order", "Min", "qk"))
+    measures = [s.raw(col, "Attribute", "qk") for col in ("wape", "mae", "bias")]
+    s.measures(measures)
+    m.measure_names.update(dict(zip(measures, ("WAPE", "MAE", "Bias"))))
+    views.append(View(s, title("Forecast accuracy", "All panel categories or the selected category type; periods 2020, "
+                               "2021 and January–October 2022.", label_line(m.by_sheet[ACC])),
+                      f"({period} / {method})", names, [Pane("Text", encodings=[("text", values)])]))
+    s = Sheet(m, "D4 Method per type", TC)
+    group_rows(ctx, s)
+    for col in ("evaluation_wape", "evaluation_wape_blend"):
+        m.fmt(TC, col, **{"default-format": RATE})
+    scope = s.raw("scope")
+    s.sort_by(scope, s.raw("scope_order", "Min", "qk"))
+    measures = [s.raw(col, "Attribute", "qk") for col in ("evaluation_wape", "evaluation_wape_blend")]
+    s.measures(measures)
+    m.measure_names.update(dict(zip(measures, ("WAPE, chosen", "WAPE, blend"))))
+    views.append(View(s, title("Method chosen per category type", "Chosen on 2021, judged on January–October 2022 "
+                               "against the blend; the best method within the evaluation period (last column) is "
+                               "description only.", label_line(m.by_sheet[TC])),
+                      f"({scope} / {s.raw('chosen_method')} / {s.raw('evaluation_best_method')})", names,
+                      [Pane("Text", encodings=[("text", values)])]))
+    views.append(footer_view(ctx, "4", MOY))
+
+    controls = [param_box(p, w) for p, w in (("p_category_type", 233), ("p_department", 233), ("p_category", 234),
+                                             ("p_year", 233), ("p_method", 233), ("p_cohort", 234))]
+    content = [
+        Box("horz", 56, controls),
+        Box("horz", 252, [sheet_box("D4 Seasonality by month of year", 470), sheet_box("D4 Calendar months", 470),
+                          sheet_box("D4 Cycle vs seasonality", 460)]),
+        Box("horz", 230, [sheet_box("D4 Signature curves", 560), sheet_box("D4 Holiday cohorts", 840)]),
+        Box("horz", 250, [sheet_box("D4 Panel forecast", 460), sheet_box("D4 Category forecast", 380),
+                          sheet_box("D4 Forecast accuracy", 300), sheet_box("D4 Method per type", 260)]),
+    ]
+    return Page("4", views, content, "D4 Footer",
+                params=["p_category_type", "p_department", "p_category", "p_year", "p_method", "p_cohort"])
+
+
+# --------------------------------------------------------------------------
+# Dashboard 5: Customer Segmentation and Value
+# --------------------------------------------------------------------------
+
+def page_5(ctx: Context) -> Page:
+    m = ctx.models["5"]
+    SEG, MIG, VAL, SHR, COMP = ("d5_rfm_segments", "d5_rfm_migration", "d5_customer_value", "d5_top_decile_sharing",
+                                "d5_account_composition")
+    views: list[View] = []
+    names = f"[{m.ds}].[:Measure Names]"
+    seg_rows = sorted((r for r in m.by_sheet[SEG].records if r["segment"]), key=lambda r: r["segment_order"])
+    segments = list(dict.fromkeys(r["segment"] for r in seg_rows))
+    seg_colours = dict(zip(segments, (NAVY, TEAL, SLATE, LIGHT_NAVY, LIGHT_TEAL, GREY)))
+
+    # RFM mix
+    s = Sheet(m, "D5 RFM mix", SEG)
+    group_rows(ctx, s)
+    m.fmt(SEG, "share_of_accounts", **{"default-format": RATE})
+    for col in ("median_recency_days", "median_purchase_days"):
+        m.fmt(SEG, col, **{"default-format": DAYS})
+    m.fmt(SEG, "median_real_spending", **{"default-format": MONEY})
+    snapshot, share = s.raw("snapshot_date", "None", "ok"), s.raw("share_of_accounts", "Attribute", "qk")
+    segment = s.use(colour_field(m, SEG, "segment_d5", "Segment", f"[{m.f(SEG, 'segment')}]", seg_colours))
+    s.sort_by(segment, s.raw("segment_order", "Min", "qk"))
+    medians = [s.raw(x, "Attribute", "qk") for x in ("median_recency_days", "median_purchase_days",
+                                                     "median_real_spending")]
+    tooltip = [({"bold": "true"}, f"<{segment}>"), ({}, f": <{share}> of accounts"), ({}, NEWLINE),
+               ({}, f"Median days since the last purchase: <{medians[0]}>"), ({}, NEWLINE),
+               ({}, f"Median purchase-days: <{medians[1]}> · median real spending: <{medians[2]}>")]
+    views.append(View(s, title("RFM segment mix by snapshot", "Share of accounts in each segment; segment names describe "
+                               "recency only.", label_line(m.by_sheet[SEG])), snapshot, share,
+                      [Pane("Bar", encodings=[("color", segment)] + [("lod", q) for q in medians], tooltip=tooltip)],
+                      [("axis", [axis_title(share, "cols", "Share of accounts")])]))
+
+    # Migration (highlight table)
+    s = Sheet(m, "D5 RFM migration", MIG)
+    group_rows(ctx, s)
+    s.keep(s.use(equals_param(m, MIG, "base_snapshot", "p_snapshot", "base_snapshot_d5")), "true")
+    seg_sel = m.add_calc(MIG, Calc("calc_segment_selected_d5", "Segment selected", "boolean",
+                                   f'[Parameters].[p_segment] = "All" OR [{m.f(MIG, "base_segment")}] = '
+                                   f"[Parameters].[p_segment]"))
+    s.keep(s.use(seg_sel), "true")
+    ctx.lit(m, MIG, "next_segment", "Lapsed (no purchase in the last 12 months)")
+    m.fmt(MIG, "row_share", **{"default-format": RATE})
+    m.fmt(MIG, "accounts", **{"default-format": COUNT})
+    base, nxt = s.raw("base_segment"), s.raw("next_segment")
+    s.sort_by(base, s.raw("base_segment_order", "Min", "qk"))
+    s.sort_by(nxt, s.raw("next_segment_order", "Min", "qk"))
+    row_share, accounts = s.raw("row_share", "Attribute", "qk"), s.raw("accounts", "Attribute", "qk")
+    views.append(View(s, title("Where each segment is a year later", "Rows: segment at the selected snapshot; columns: "
+                               "segment 12 months later (Lapsed = no purchase in its 12 months). Colour = share of the "
+                               "row; label = accounts. Withheld cells are blank.", label_line(m.by_sheet[MIG])),
+                      base, nxt,
+                      [Pane("Square", encodings=[("color", row_share), ("text", row_share), ("text", accounts)],
+                            labels=True, label=[({"fontsize": "8"}, f"<{row_share}>"), ({}, NEWLINE),
+                                                ({"fontsize": "7"}, f"<{accounts}>")])],
+                      [("mark", [colour_range(row_share, [PANEL, NAVY])])]))
+
+    # Value persistence and declining accounts (original, real)
+    for name, measures, heading, text in (
+            ("D5 Value persistence", (("top_share_of_base_spending", "Share of base-year spending"),
+                                      ("top_share_of_next_year_spending", "Share of next-year spending"),
+                                      ("persistence", "Still in the top decile")),
+             "Does the top decile stay valuable?", "Top 10% of accounts: their share of spending in the base year and "
+             "the next year, and the share still in the top decile."),
+            ("D5 Declining accounts", (("top_declining_share", "Declining top accounts"),),
+             "Declining top accounts", "Share of the top decile whose real spending fell the next year.")):
+        s = Sheet(m, name, VAL)
+        group_rows(ctx, s)
+        s.keep(s.raw("variant"), ctx.lit(m, VAL, "variant", "original (real)"))
+        snapshot = s.raw("snapshot_date", "None", "ok")
+        qs = []
+        for (col, label_text), colour in zip(measures, (NAVY, TEAL, SLATE)):
+            m.fmt(VAL, col, **{"default-format": RATE})
+            qs.append(s.raw(col, "Attribute", "qk"))
+            measure_colours(m, [(qs[-1], label_text, colour)])
+        if len(qs) > 1:
+            panes = [Pane("Bar", encodings=[("color", names)])]
+            panes += [Pane("Bar", str(i + 1), q, encodings=[("color", names), ("text", q)], labels=True)
+                      for i, q in enumerate(qs)]
+            cols = f"({' + '.join(qs)})"
+        else:
+            panes, cols = [Pane("Bar", encodings=[("color", names), ("text", qs[0])], labels=True)], qs[0]
+        views.append(View(s, title(heading, text + " Real dollars.", label_line(m.by_sheet[VAL])), snapshot, cols,
+                          panes, [("axis", [axis_title(q, "cols", m.measure_names[q]) for q in qs])]))
+
+    # Account sharing in the top decile
+    s = Sheet(m, "D5 Account sharing", SHR)
+    group_rows(ctx, s)
+    for col in ("top_shared_share", "base_shared_share"):
+        m.fmt(SHR, col, **{"default-format": RATE})
+    m.fmt(SHR, "over_representation", **{"default-format": RATIO})
+    top, base_share, over = (s.raw(x, "Attribute", "qk") for x in ("top_shared_share", "base_shared_share",
+                                                                   "over_representation"))
+    label = [big(f"<{top}>"), small(" of top-decile accounts are shared"), ({}, NEWLINE),
+             small(f"vs <{base_share}> of all accounts (<{over}> the share)"), ({}, NEWLINE),
+             small("Sharing was asked after the period it describes; shared accounts spend more partly because more "
+                   "people use them.", "8")]
+    views.append(View(s, title("Account sharing in the top decile", label_line(m.by_sheet[SHR])), None, None,
+                      kpi(label, [top, base_share, over])))
+
+    # Survey groups (data-quality groups only as a count)
+    dim_sel = equals_param(m, COMP, "dimension", "p_dimension", "dimension_d5")
+    for col, fmt_ in (("median_spending", MONEY), ("median_purchase_days", DECIMAL1),
+                      ("median_categories", DECIMAL1), ("participants", COUNT)):
+        m.fmt(COMP, col, **{"default-format": fmt_})
+    s = Sheet(m, "D5 Survey groups", COMP)
+    group_rows(ctx, s)
+    s.keep(s.raw("is_data_quality_group"), ctx.lit(m, COMP, "is_data_quality_group", False))
+    s.keep(s.use(dim_sel), "true")
+    group = s.raw("group_value")
+    qs = []
+    for col, colour, label_text in (("median_spending", NAVY, "Median spending"),
+                                    ("median_purchase_days", TEAL, "Median purchase-days"),
+                                    ("median_categories", SLATE, "Median categories")):
+        qs.append(s.raw(col, "Attribute", "qk"))
+        measure_colours(m, [(qs[-1], label_text, colour)])
+    panes = [Pane("Bar", encodings=[("color", names)])]
+    panes += [Pane("Bar", str(i + 1), q, encodings=[("color", names), ("text", q)], labels=True)
+              for i, q in enumerate(qs)]
+    views.append(View(s, param_title("Survey groups by ", s.param("p_dimension"), "", "Medians per participant over the "
+                                     "latest 12 months; groups under 30 accounts are withheld; survey answers are never "
+                                     "model features. " + label_line(m.by_sheet[COMP])),
+                      group, f"({' + '.join(qs)})", panes,
+                      [("axis", [axis_title(q, "cols", m.measure_names[q]) for q in qs])]))
+    s = Sheet(m, "D5 Data-quality groups", COMP)
+    group_rows(ctx, s)
+    s.keep(s.raw("is_data_quality_group"), ctx.lit(m, COMP, "is_data_quality_group", True))
+    s.keep(s.use(dim_sel), "true")
+    count = s.raw("participants", "Attribute", "qk")
+    views.append(View(s, title("Not shown as bars", "Data-quality groups (no survey response, state not matched): "
+                               "counts only (D-050). Empty when the dimension has none.", label_line(m.by_sheet[COMP])),
+                      s.raw("group_value"), None,
+                      [Pane("Text", encodings=[("text", count)], label=[({}, f"<{count}> participants")])]))
+    views.append(footer_view(ctx, "5", SEG))
+
+    content = [
+        Box("horz", 56, [param_box("p_snapshot", 350), param_box("p_segment", 350), param_box("p_dimension", 350),
+                         text_box(350, "The snapshot and segment pick the migration rows; the dimension picks the "
+                                  "survey groups.")]),
+        Box("horz", 250, [sheet_box("D5 RFM mix", 560), sheet_box("D5 RFM migration", 840)]),
+        Box("horz", 230, [sheet_box("D5 Value persistence", 560),
+                          sheet_box("D5 Account sharing", 480, style={"background-color": PANEL, "padding": "8"}),
+                          sheet_box("D5 Declining accounts", 360)]),
+        Box("horz", 252, [sheet_box("D5 Survey groups", 1050), sheet_box("D5 Data-quality groups", 350)]),
+    ]
+    return Page("5", views, content, "D5 Footer", params=["p_snapshot", "p_segment", "p_dimension"])
+
+
+# --------------------------------------------------------------------------
+# Dashboard 6: Predictive Targeting and Campaign Economics (with the simulator)
+# --------------------------------------------------------------------------
+
+SIM = {  # the guide's simulator fields (Section 8), on d6_control_rates; {control_rate} = that column's field
+    "calc_effect": ("Effect", "[Parameters].[p_effect_pts] / 100", None),
+    "calc_margin": ("Margin", "[Parameters].[p_margin_pct] / 100", None),
+    "calc_redemption": ("Redemption", "[Parameters].[p_redemption_pct] / 100", None),
+    "calc_treatment_rate": ("Treatment rate", "[{control_rate}] + [calc_effect]", RATE),
+    "calc_contribution_per_purchase": ("Contribution per purchase",
+                                       "[Parameters].[p_purchase_value] * [calc_margin]", 'c"$"#,##0.00'),
+    "calc_incremental_per_1000": ("Incremental purchases / 1,000", "1000 * [calc_effect]", DECIMAL1),
+    "calc_contribution_per_1000": ("Contribution / 1,000", "1000 * [calc_effect] * [calc_contribution_per_purchase]",
+                                   MONEY),
+    "calc_coupon_cost_per_1000": ("Coupon cost / 1,000",
+                                  "1000 * [calc_treatment_rate] * [calc_redemption] * [Parameters].[p_discount]", MONEY),
+    "calc_contact_cost_per_1000": ("Contact cost / 1,000", "1000 * [Parameters].[p_contact_cost]", MONEY),
+    "calc_net_per_1000": ("Net / 1,000", "[calc_contribution_per_1000] - [calc_coupon_cost_per_1000] - "
+                                         "[calc_contact_cost_per_1000]", MONEY),
+    "calc_break_even_lift": ("Break-even lift", "IF [calc_contribution_per_purchase] - [calc_redemption] * "
+                             "[Parameters].[p_discount] <= 0 THEN NULL ELSE ([{control_rate}] * "
+                             "[calc_contribution_per_purchase] + [Parameters].[p_contact_cost]) / "
+                             "([calc_contribution_per_purchase] - [calc_redemption] * [Parameters].[p_discount]) - "
+                             "[{control_rate}] END", RATE),
+    "calc_coupon_negative": ("Coupons", "-[calc_coupon_cost_per_1000]", MONEY),
+    "calc_contact_negative": ("Contacts", "-[calc_contact_cost_per_1000]", MONEY),
+}
+
+
+def simulate(control_rate: float, params: dict[str, float]) -> float:
+    """Net per 1,000 accounts: the same arithmetic as the simulator fields (for the check against the export)."""
+    effect, margin = params["p_effect_pts"] / 100, params["p_margin_pct"] / 100
+    redemption = params["p_redemption_pct"] / 100
+    contribution = 1000 * effect * params["p_purchase_value"] * margin
+    coupons = 1000 * (control_rate + effect) * redemption * params["p_discount"]
+    return contribution - coupons - 1000 * params["p_contact_cost"]
+
+
+def page_6(ctx: Context) -> Page:
+    m = ctx.models["6"]
+    BE, TP, MC, LD, CMX = ("d6_break_even", "d6_targeting_policy", "d6_model_comparison", "d6_lift_by_decile",
+                           "d6_category_mix")
+    SA, CR, SP, PS = "d6_sharing_audit", "d6_control_rates", "d6_simulator_parameters", "d6_profit_sensitivity"
+    views: list[View] = []
+    names, values = f"[{m.ds}].[:Measure Names]", f"[{m.ds}].[Multiple Values]"
+    light = colour_field(m, None, "interval_d6", "Colour", '"interval"', {"interval": LIGHT_NAVY})
+    navy = colour_field(m, None, "navy_d6", "Colour", '"navy"', {"navy": NAVY})
+
+    # Break-even band (headline)
+    s = Sheet(m, "D6 Break-even lift", BE)
+    group_rows(ctx, s)
+    depth_label = m.add_calc(BE, Calc("calc_depth_label_d6", "Targeting depth", "string",
+                                      f'STR(ROUND([{m.f(BE, "depth")}] * 100, 0)) + "% of accounts"'))
+    discount_label = m.add_calc(BE, Calc("calc_discount_label_d6", "Discount", "string",
+                                         f'"$" + STR([{m.f(BE, "discount")}]) + " coupon"'))
+    cell = m.add_calc(BE, Calc("calc_break_even_label_d6", "Break-even lift (points)", "string",
+                               f'IF [{m.f(BE, "is_unreachable")}] THEN "unreachable" ELSE '
+                               f'STR(ROUND([{m.f(BE, "break_even_lift")}] * 100, 1)) + " pts" END'))
+    rows, cols = s.use(depth_label), s.use(discount_label)
+    s.sort_by(rows, s.raw("depth", "Min", "qk"))
+    s.sort_by(cols, s.raw("discount", "Min", "qk"))
+    lift = s.use(cell, "Attribute", "nk")
+    views.append(View(s, title("Break-even lift (percentage points)", "The extra purchase rate a win-back campaign "
+                               "needs to pay for coupons and contacts, by targeting depth and discount; simulated "
+                               "under labelled assumptions. " + label_line(m.by_sheet[BE])), rows, cols,
+                      [Pane("Text", encodings=[("text", lift), ("lod", s.raw("break_even_lift", "Attribute", "qk")),
+                                               ("lod", s.raw("is_unreachable", "Attribute", "nk"))],
+                            label=[({"bold": "true", "fontcolor": NAVY, "fontsize": "11"}, f"<{lift}>")])]))
+
+    # Simulator inputs
+    s = Sheet(m, "D6 Simulator inputs", SP)
+    group_rows(ctx, s)
+    wanted = " OR ".join(f"[{m.f(SP, 'name')}] = {ctx.lit(m, SP, 'name', n)}" for n in SIMULATOR_DEFAULTS.values())
+    s.keep(s.use(m.add_calc(SP, Calc("calc_simulator_default_d6", "Simulator default", "boolean", wanted))), "true")
+    m.fmt(SP, "value", **{"default-format": "n#,##0.00##"})
+    views.append(View(s, title("Simulator inputs (defaults)", "Observed = measured, no new intervention; assumption = "
+                               "labelled input. " + label_line(m.by_sheet[SP])),
+                      f"({s.raw('kind')} / {s.raw('name')} / {s.raw('unit')})", None,
+                      [Pane("Text", encodings=[("text", s.raw("value", "Attribute", "qk"))])]))
+
+    # Targeting precision: interval bars with a line at the estimate, population average lines
+    s = Sheet(m, "D6 Targeting precision", TP)
+    group_rows(ctx, s)
+    s.keep(s.use(equals_param(m, TP, "set_order", "p_set", "set_d6")), "true")
+    s.keep(s.use(equals_param(m, TP, "volume_label", "p_volume", "volume_d6")), "true")
+    for col in ("precision", "ci_low", "ci_high", "baseline", "baseline_ci_low", "baseline_ci_high"):
+        m.fmt(TP, col, **{"default-format": RATE})
+    approach = s.raw("approach")
+    s.sort_by(approach, s.raw("approach_order", "Min", "qk"))
+    low, high, precision = (s.raw(x, "Attribute", "qk") for x in ("ci_low", "ci_high", "precision"))
+    width = m.add_calc(TP, Calc("calc_ci_width_tp_d6", "Interval width", "real",
+                                f"[{m.f(TP, 'ci_high')}] - [{m.f(TP, 'ci_low')}]", "measure", "quantitative", RATE))
+    baseline = [s.raw(x, "Attribute", "qk") for x in ("baseline", "baseline_ci_low", "baseline_ci_high")]
+    lines = [{"axis-column": low, "enable-instant-analytics": "false", "formula": "average", "id": "refline0",
+              "label-type": "none", "scope": "per-cell", "value-column": precision, "z-order": "2"}]
+    lines += [{"axis-column": low, "enable-instant-analytics": "false", "formula": "average", "id": f"refline{i + 1}",
+               "label": "Population average, no ranking" if i == 0 else None,
+               "label-type": "custom" if i == 0 else "none", "scope": "per-table", "value-column": q, "z-order": "1"}
+              for i, q in enumerate(baseline)]
+    category_set = s.raw("category_set")
+    tooltip = [({"bold": "true"}, f"<{approach}>"),
+               ({}, f": <{precision}> did not return (95% interval <{low}> to <{high}>)"), ({}, NEWLINE),
+               ({"fontcolor": SLATE}, f"Categories: <{category_set}>")]
+    views.append(View(s, [({"bold": "true", "fontcolor": NAVY, "fontsize": "12"}, "Targeting precision: "),
+                          ({"bold": "true", "fontcolor": ORANGE, "fontsize": "12"},
+                           f"<{s.param('p_set')}>, <{s.param('p_volume')}>"), ({}, NEWLINE),
+                          small("Share of selected relationships that did not return within 12 months: 95% interval "
+                                "(bar), estimate (line); grey lines: population average and its interval. Predicted "
+                                "lapse is not campaign responsiveness. " + label_line(m.by_sheet[TP]), "9")],
+                      approach, low,
+                      [Pane("GanttBar", encodings=[("color", s.use(light)), ("size", s.use(width, "Attribute", "qk")),
+                                                   ("lod", precision), ("lod", high), ("lod", category_set)]
+                                                  + [("lod", q) for q in baseline],
+                            reference_lines=lines, tooltip=tooltip)],
+                      [("axis", [axis_title(low, "cols", "Did not return within 12 months")]),
+                       ("refline", [N("format", {"attr": "stroke-color", "id": "refline0", "value": NAVY})]
+                        + [N("format", {"attr": "stroke-color", "id": f"refline{i}", "value": GREY})
+                           for i in (1, 2, 3)])]))
+
+    # Model comparison (2021 benchmark)
+    s = Sheet(m, "D6 Model comparison", MC)
+    group_rows(ctx, s)
+    s.keep(s.raw("stage"), ctx.lit(m, MC, "stage", "benchmark"))
+    s.keep(s.use(equals_param(m, MC, "objective", "p_objective", "objective_mc_d6")), "true")
+    for col in ("auc", "auc_ci_low", "auc_ci_high"):
+        m.fmt(MC, col, **{"default-format": AUC})
+    model = s.raw("model")
+    s.sort_by(model, s.raw("model_order", "Min", "qk"))
+    low, auc, high = (s.raw(x, "Attribute", "qk") for x in ("auc_ci_low", "auc", "auc_ci_high"))
+    width = m.add_calc(MC, Calc("calc_ci_width_mc_d6", "AUC interval width", "real",
+                                f"[{m.f(MC, 'auc_ci_high')}] - [{m.f(MC, 'auc_ci_low')}]", "measure", "quantitative",
+                                AUC))
+    line = {"axis-column": low, "enable-instant-analytics": "false", "formula": "average", "id": "refline0",
+            "label-type": "none", "scope": "per-cell", "value-column": auc, "z-order": "1"}
+    views.append(View(s, param_title("Model comparison, ", s.param("p_objective"), "", "AUC with 95% intervals (bar) "
+                                     "and the estimate (line). 2021 is a retrospective benchmark, not a blind holdout. "
+                                     + label_line(m.by_sheet[MC])), model, low,
+                      [Pane("GanttBar", encodings=[("color", s.use(light)), ("size", s.use(width, "Attribute", "qk")),
+                                                   ("lod", auc), ("lod", high)], reference_lines=[line],
+                            tooltip=[({"bold": "true"}, f"<{model}>"),
+                                     ({}, f": AUC <{auc}> (95% interval <{low}> to <{high}>)")])],
+                      [("axis", [axis_title(low, "cols", "AUC")]),
+                       ("refline", [N("format", {"attr": "stroke-color", "id": "refline0", "value": NAVY})])]))
+
+    # Lift by decile: observed bars with the mean prediction as a line (dual axis)
+    s = Sheet(m, "D6 Lift by decile", LD)
+    group_rows(ctx, s)
+    for col, param, name in (("objective", "p_objective", "objective_ld_d6"), ("version", "p_version", "version_d6"),
+                             ("model", "p_model", "model_d6")):
+        s.keep(s.use(equals_param(m, LD, col, param, name)), "true")
+    m.fmt(LD, "decile", role="dimension", type="ordinal")
+    for col in ("observed_rate", "mean_predicted"):
+        m.fmt(LD, col, **{"default-format": RATE})
+    decile = s.raw("decile", "None", "ok")
+    observed, predicted = s.raw("observed_rate", "Attribute", "qk"), s.raw("mean_predicted", "Attribute", "qk")
+    measure_colours(m, [(observed, "Observed return rate", LIGHT_NAVY), (predicted, "Mean predicted", NAVY)])
+    views.append(View(s, title("Observed vs predicted by decile", "Bars: observed 12-month return rate by decile of "
+                               "predicted probability; line: mean predicted (p_model, p_objective, p_version). "
+                               + label_line(m.by_sheet[LD])), f"({observed} + {predicted})", decile,
+                      [Pane("Bar", encodings=[("color", names)]),
+                       Pane("Bar", "1", observed, encodings=[("color", names)]),
+                       Pane("Line", "2", predicted, encodings=[("color", names)], markers=True)],
+                      [("axis", [axis_space(predicted, "rows", fold="true", synchronized="true"),
+                                 axis_hidden(predicted, "rows"), axis_title(observed, "rows", "Return rate"),
+                                 axis_title(decile, "cols", "Decile of predicted probability (10 = highest)")])]))
+
+    # Category-type mix of the selections
+    s = Sheet(m, "D6 Category-type mix", CMX)
+    group_rows(ctx, s)
+    s.keep(s.use(equals_param(m, CMX, "volume_label", "p_volume", "volume_mix_d6")), "true")
+    sets = sorted({r["set_order"]: r["category_set"] for r in m.by_sheet[TP].records}.items())
+    for _, v in sets:
+        ctx.lit(m, CMX, "category_set", v)
+    set_sel = m.add_calc(CMX, Calc("calc_set_mix_d6", "Set selected (mix)", "boolean",
+                                   f"[{m.f(CMX, 'category_set')}] = CASE [Parameters].[p_set] "
+                                   + " ".join(f"WHEN {k} THEN {quoted(v)}" for k, v in sets) + " END"))
+    s.keep(s.use(set_sel), "true")
+    m.fmt(CMX, "share", **{"default-format": RATE})
+    approach = s.raw("approach")
+    s.sort_by(approach, s.raw("approach_order", "Min", "qk"))
+    share = s.raw("share", "Attribute", "qk")
+    colour = colour_field(m, CMX, "type_mix_d6", "Category type", f"[{m.f(CMX, 'category_type')}]", TYPE_COLOURS)
+    views.append(View(s, title("Category-type mix of the selections", "Share of selected accounts by category type for "
+                               "the selected set and volume (account volumes only); withheld cells are blank. "
+                               + label_line(m.by_sheet[CMX])), approach, share,
+                      [Pane("Bar", encodings=[("color", s.use(colour)), ("text", share)], labels=True)],
+                      [("axis", [axis_title(share, "cols", "Share of selected accounts")])]))
+
+    # Sharing audit
+    s = Sheet(m, "D6 Sharing audit", SA)
+    group_rows(ctx, s)
+    s.keep(s.use(equals_param(m, SA, "objective", "p_objective", "objective_sa_d6")), "true")
+    m.fmt(SA, "auc", **{"default-format": AUC})
+    auc = s.raw("auc", "Attribute", "qk")
+    group = s.use(colour_field(m, SA, "account_group_d6", "Account group", f"[{m.f(SA, 'account_group')}]",
+                               {"shared": TEAL, "individual": NAVY}))
+    views.append(View(s, title("Sharing audit", "AUC for shared and individual accounts per model; account sharing is "
+                               "never a model feature. " + label_line(m.by_sheet[SA])),
+                      f"({s.raw('model')} / {group})", auc,
+                      [Pane("Bar", encodings=[("color", group), ("text", auc)], labels=True)],
+                      [("axis", [axis_title(auc, "cols", "AUC")])]))
+
+    # Financial simulator
+    cr = m.f(CR, "control_rate")
+    for name, (caption, formula, fmt_) in SIM.items():
+        m.add_calc(CR, Calc(name, caption, "real", formula.replace("{control_rate}", cr), "measure", "quantitative",
+                            fmt_))
+    depth_sel = m.add_calc(CR, Calc("calc_depth_selected_d6", "Depth selected", "boolean",
+                                    f"ROUND([{m.f(CR, 'depth')}] * 100, 0) = [Parameters].[p_depth_pct]"))
+    for col in ("control_rate", "ci_low", "ci_high"):
+        m.fmt(CR, col, **{"default-format": RATE})
+    for col in ("purchases", "accounts"):
+        m.fmt(CR, col, **{"default-format": COUNT})
+
+    s = Sheet(m, "D6 Simulator: net", CR)
+    group_rows(ctx, s)
+    s.keep(s.use(depth_sel), "true")
+    net, contribution, coupons, contacts = (s.use(x, "Attribute", "qk") for x in (
+        "calc_net_per_1000", "calc_contribution_per_1000", "calc_coupon_cost_per_1000", "calc_contact_cost_per_1000"))
+    label = [big(f"<{net}>"), small(" simulated net per 1,000 targeted accounts", "9"), ({}, NEWLINE),
+             small(f"Contribution <{contribution}> − coupons <{coupons}> − contacts <{contacts}>", "9")]
+    views.append(View(s, title("Simulated net per 1,000 accounts", label_line(m.by_sheet[CR])), None, None,
+                      kpi(label, [net, contribution, coupons, contacts])))
+    s = Sheet(m, "D6 Simulator: control rate", CR)
+    group_rows(ctx, s)
+    s.keep(s.use(depth_sel), "true")
+    rate, lo, hi, purchases, accounts = (s.raw(x, "Attribute", "qk") for x in ("control_rate", "ci_low", "ci_high",
+                                                                               "purchases", "accounts"))
+    label = [small("Observed control purchase rate (no new intervention): ", "9"),
+             ({"bold": "true", "fontcolor": NAVY, "fontsize": "9"}, f"<{rate}>"),
+             small(f" (95% interval <{lo}>–<{hi}>), <{purchases}> purchases of <{accounts}> accounts.", "9"),
+             ({}, NEWLINE), small("Within 5–20% the differences between depths are noise.", "8")]
+    views.append(View(s, title("Observed control rate", label_line(m.by_sheet[CR])), None, None,
+                      kpi(label, [rate, lo, hi, purchases, accounts])))
+    s = Sheet(m, "D6 Simulator: steps", CR)
+    group_rows(ctx, s)
+    s.keep(s.use(depth_sel), "true")
+    steps = [s.use(x, "Attribute", "qk") for x in ("calc_contribution_per_1000", "calc_coupon_negative",
+                                                   "calc_contact_negative", "calc_net_per_1000")]
+    s.measures(steps)
+    measure_colours(m, list(zip(steps, ("Contribution", "Coupons", "Contacts", "Net"), (TEAL, GREY, GREY, NAVY))))
+    views.append(View(s, title("From contribution to net", "Per 1,000 targeted accounts at the selected depth "
+                               "(simulated). " + label_line(m.by_sheet[CR])), names, values,
+                      [Pane("Bar", encodings=[("color", names), ("text", values)], labels=True)],
+                      [("axis", [axis_hidden(values, "cols")])]))
+    s = Sheet(m, "D6 Simulator: net by depth", CR)
+    group_rows(ctx, s)
+    depth_pct = m.add_calc(CR, Calc("calc_depth_pct_d6", "Depth (% of accounts)", "real",
+                                    f"[{m.f(CR, 'depth')}] * 100", "dimension", "quantitative", "n0"))
+    x = s.use(depth_pct, "None", "qk")
+    net = s.use("calc_net_per_1000", "Attribute", "qk")
+    line = {"axis-column": x, "enable-instant-analytics": "false", "formula": "average", "id": "refline0",
+            "label": "Selected depth", "label-type": "custom", "scope": "per-table",
+            "value-column": s.param("p_depth_pct"), "z-order": "1"}
+    views.append(View(s, title("Net per 1,000 accounts by depth", "Simulated with the current parameters; the orange "
+                               "line marks the selected depth. " + label_line(m.by_sheet[CR])), net, x,
+                      [Pane("Line", encodings=[("color", s.use(navy))], reference_lines=[line], markers=True)],
+                      [("axis", [axis_title(x, "cols", "Targeting depth (% of accounts)"),
+                                 axis_title(net, "rows", "Net per 1,000 ($)")]),
+                       ("refline", [N("format", {"attr": "stroke-color", "id": "refline0", "value": ORANGE})])]))
+    s = Sheet(m, "D6 Simulator: export check", PS)
+    group_rows(ctx, s)
+    match = m.add_calc(PS, Calc("calc_export_match_d6", "Matches the parameters", "boolean",
+                                f"ABS([{m.f(PS, 'discount')}] - [Parameters].[p_discount]) < 0.001 AND "
+                                f"ABS([{m.f(PS, 'depth')}] * 100 - [Parameters].[p_depth_pct]) < 0.5 AND "
+                                f"ABS([{m.f(PS, 'assumed_effect')}] * 100 - [Parameters].[p_effect_pts]) < 0.001"))
+    s.keep(s.use(match), "true")
+    m.fmt(PS, "net_contribution_per_1000_accounts", **{"default-format": MONEY})
+    exported = s.raw("net_contribution_per_1000_accounts", "Attribute", "qk")
+    views.append(View(s, title("Export check", label_line(m.by_sheet[PS])), None, None,
+                      kpi([small("d6_profit_sensitivity for this discount, depth and effect at the default costs: "
+                                 f"<{exported}> (blank off its grid).", "8")], [exported])))
+    views.append(footer_view(ctx, "6", BE))
+
+    sim_a = [param_box(p, h) for p, h in (("p_depth_pct", 59), ("p_discount", 59), ("p_effect_pts", 60),
+                                          ("p_redemption_pct", 60))]
+    sim_b = [param_box(p, h) for p, h in (("p_margin_pct", 59), ("p_contact_cost", 59), ("p_purchase_value", 60))]
+    sim_b.append(text_box(60, "Purchase value and control rates: observed (no new intervention). Margin, costs, "
+                              "discount, redemption and effect: assumptions.", fontsize="8"))
+    content = [
+        Box("horz", 130, [sheet_box("D6 Break-even lift", 760), sheet_box("D6 Simulator inputs", 640)]),
+        Box("horz", 220, [Box("vert", 260, [param_box("p_set", 56), param_box("p_volume", 56),
+                                            text_box(108, "Replenishable sets first (D-052). The set and volume drive "
+                                                          "the precision and mix charts.")]),
+                          sheet_box("D6 Targeting precision", 560), sheet_box("D6 Model comparison", 580)]),
+        Box("horz", 200, [Box("vert", 560, [Box("horz", 50, [param_box("p_objective", 186), param_box("p_version", 187),
+                                                             param_box("p_model", 187)]),
+                                            sheet_box("D6 Lift by decile", 150)]),
+                          sheet_box("D6 Category-type mix", 420), sheet_box("D6 Sharing audit", 420)]),
+        Box("horz", 238, [Box("vert", 200, sim_a), Box("vert", 200, sim_b),
+                          Box("vert", 300, [sheet_box("D6 Simulator: net", 110, show_title=False,
+                                                      style={"background-color": PANEL, "padding": "6"}),
+                                            sheet_box("D6 Simulator: control rate", 70, show_title=False),
+                                            sheet_box("D6 Simulator: export check", 58, show_title=False)]),
+                          sheet_box("D6 Simulator: steps", 350), sheet_box("D6 Simulator: net by depth", 350)]),
+    ]
+    params = ["p_set", "p_volume", "p_objective", "p_version", "p_model", "p_depth_pct", "p_discount", "p_effect_pts",
+              "p_redemption_pct", "p_margin_pct", "p_contact_cost", "p_purchase_value"]
+    return Page("6", views, content, "D6 Footer", SIMULATION_TEXT, params)
+
+
+# --------------------------------------------------------------------------
+# Methodology and Data Quality
+# --------------------------------------------------------------------------
+
+def page_m(ctx: Context) -> Page:
+    m = ctx.models["M"]
+    LIN, MISS, MAN = "m_data_lineage", "m_missing_categories", "export_manifest"
+    views: list[View] = []
+
+    s = Sheet(m, "M Lineage", LIN)
+    group_rows(ctx, s)
+    m.fmt(LIN, "step", role="dimension", type="ordinal")
+    m.fmt(LIN, "value", **{"default-format": COUNT})
+    value = s.raw("value", "Attribute", "qk")
+    stage = s.use(colour_field(m, LIN, "stage_m", "Stage", f"[{m.f(LIN, 'stage')}]",
+                               {"audited raw": NAVY, "excluded": GREY, "analyzed": TEAL, "sensitivity": SLATE}))
+    views.append(View(s, title("From audited raw records to the analysis", "Audited raw records and participants, the "
+                               "exclusions, and the analyzed records, participants and months; the sensitivity row "
+                               "removes repeated rows. " + label_line(m.by_sheet[LIN])),
+                      f"({s.raw('step', 'None', 'ok')} / {stage} / {s.raw('measure')})", None,
+                      [Pane("Text", encodings=[("text", value), ("color", stage)])]))
+
+    s = Sheet(m, "M Missing categories", MISS)
+    group_rows(ctx, s)
+    m.fmt(MISS, "year", role="dimension", type="ordinal")
+    m.fmt(MISS, "missing_category_rate", **{"default-format": RATE})
+    year, rate = s.raw("year", "None", "ok"), s.raw("missing_category_rate", "Attribute", "qk")
+    navy = colour_field(m, None, "navy_m", "Colour", '"navy"', {"navy": NAVY})
+    views.append(View(s, title("Records without a category, by year", "Falling missingness raises named-category counts "
+                               "in later years. " + label_line(m.by_sheet[MISS])), rate, year,
+                      [Pane("Bar", encodings=[("color", s.use(navy)), ("text", rate)], labels=True)],
+                      [("axis", [axis_title(rate, "rows", "Share of records")])]))
+
+    s = Sheet(m, "M Suppression", MAN)
+    for col in ("rows", "withheld_rows", "complementary_rows", "smallest_published_group"):
+        m.fmt(MAN, col, **{"default-format": COUNT})
+    measures = [s.raw(col, "Attribute", "qk") for col in ("rows", "withheld_rows", "complementary_rows",
+                                                          "smallest_published_group")]
+    s.measures(measures)
+    m.measure_names.update(dict(zip(measures, ("Rows", "Withheld", "Complementary", "Smallest group"))))
+    views.append(View(s, title("Suppression by export", "Rows published, rows withheld (fewer than 30 accounts), rows "
+                               "with counts withheld so a small group cannot be derived, and the smallest published "
+                               "group. Labels: as in each export."),
+                      f"({s.raw('dashboard')} / {s.raw('export')})", f"[{m.ds}].[:Measure Names]",
+                      [Pane("Text", encodings=[("text", f"[{m.ds}].[Multiple Values]")])]))
+    views.append(footer_view(ctx, "M", LIN))
+
+    text = [({"bold": "true", "fontcolor": NAVY, "fontsize": "11"}, "Method and limits"), ({}, NEWLINE),
+            small(source_label(ctx.cfg), "9"), ({}, NEWLINE), ({}, NEWLINE)]
+    for heading, body in (
+            ("Records. ", "The lineage separates the audited raw records and participants from the analyzed records, "
+                          "participants and months."),
+            ("Labels. ", "Merged gift-card labels are the main figures; the original labels are the basis of the "
+                         "reproducibility checks (D-046). Each chart states its label version."),
+            ("Privacy. ", "Aggregates only. Every group under 30 accounts is withheld (blank, never zero), with "
+                          "complementary suppression where a withheld count could be derived; distinct counts are "
+                          "never summed across overlapping groups."),
+            ("Selection bias. ", "Participants volunteered their histories and had to hold an active account; results "
+                                 "describe this sample, not Amazon customers in general."),
+            ("Limits. ", "Inactivity is not churn. Predicted lapse is not campaign responsiveness. Campaign economics "
+                         "are simulations under labelled assumptions. Forecasts describe this panel's purchase-days. "
+                         "Real dollars use CPI-U. Survey answers describe the account when surveyed and are never model "
+                         "features. Model results are a retrospective 2021 benchmark, not a blind holdout.")):
+        text += [({"bold": "true", "fontcolor": NAVY, "fontsize": "9"}, heading), small(body, "9"), ({}, NEWLINE)]
+    content = [
+        Box("horz", 380, [sheet_box("M Lineage", 700), sheet_box("M Missing categories", 700)]),
+        Box("horz", 408, [sheet_box("M Suppression", 840),
+                          Box("text", 560, text=text, style={"background-color": PANEL, "padding": "12"})]),
+    ]
+    return Page("M", views, content, "M Footer")
+
+
+# --------------------------------------------------------------------------
+# Build, check
+# --------------------------------------------------------------------------
+
+def upload_folder(cfg: dict) -> Path:
+    return resolve_path(cfg, "public_exports_dir") / UPLOAD_SUBDIR
 
 
 def output_path() -> Path:
-    return OUT_DIR / upload_file_name(DASHBOARD).replace(".xlsx", ".twb")
+    return OUT_DIR / OUTPUT_NAME
 
 
-def build(cfg: dict, xlsx: Path | None = None) -> tuple[bytes, list[Table]]:
-    """The workbook as UTF-8 bytes, and the tables it reads."""
-    xlsx = xlsx or upload_path(cfg)
-    tables = read_tables(xlsx)
-    seed = xlsx.name
-    assign_fields(tables, seed)
-    params = parameters(cfg, {t.sheet: t for t in tables})
-    model = Model(tables, tableau_name("federated", seed), "D3 " + DASHBOARDS[DASHBOARD].split(" ", 1)[1])
-    calcs = define_calcs(model)
-    export = next(e for e in exports(cfg) if e.name == THRESHOLDS)
-    views = (headline_views(model, calcs) + threshold_views(model, calcs, export.title, export.note)
-             + overdue_views(model, calcs) + [rebuy_view(model, calcs), curves_view(model, calcs),
-                                              footer_view(model)])
-    for view in views:
-        if any(model.table_of(name) != view.sheet.table for name, _, _ in view.sheet.instances.values()):
-            raise ValueError(f"{view.sheet.name} uses fields from more than one table")
+def build(cfg: dict, folder: Path | None = None) -> tuple[bytes, Context, list[Page]]:
+    ctx = Context(cfg, folder or upload_folder(cfg))
+    define_parameters(ctx)
+    pages = [page_1(ctx), page_2(ctx), page_3(ctx), page_4(ctx), page_5(ctx), page_6(ctx), page_m(ctx)]
+    names = [v.sheet.name for p in pages for v in p.views]
+    if len(names) != len(set(names)):
+        raise ValueError("worksheet names repeat")
+    for page in pages:
+        for view in page.views:
+            tables = {view.sheet.m.table_of(n) for n, _, _ in view.sheet.instances.values()} - {None}
+            if tables - {view.sheet.table}:
+                raise ValueError(f"{view.sheet.name} uses fields from more than one table: {sorted(tables)}")
 
     root = ET.Element("workbook", {"source-build": SOURCE_BUILD, "source-platform": "win", "version": VERSION})
     manifest = el(root, "document-format-change-manifest")
@@ -998,58 +1695,28 @@ def build(cfg: dict, xlsx: Path | None = None) -> tuple[bytes, list[Table]]:
     pds = el(sources, "datasource", {"hasconnection": "false", "inline": "true", "name": "Parameters",
                                      "version": VERSION})
     el(pds, "aliases", {"enabled": "yes"})
-    for p in params.values():
+    for p in ctx.params.values():
         p.write(pds)
-    datasource(sources, model, tableau_name("excel-direct", seed), xlsx.resolve())
+    for key in PAGE_KEYS:
+        write_datasource(sources, ctx.models[key])
     worksheets = el(root, "worksheets")
-    for view in views:
-        write_worksheet(worksheets, view, params)
-    on_dashboard = write_dashboard(el(root, "dashboards"), model, calcs, params)
-    write_windows(root, views, on_dashboard)
+    for page in pages:
+        for view in page.views:
+            write_worksheet(worksheets, view, ctx.params)
+    dashboards = el(root, "dashboards")
+    placed = []
+    for page in pages:
+        sheets = write_dashboard(dashboards, page_name(page.key), frame(page.key, page), ctx.params, page.params,
+                                 (WIDTH, HEIGHT))
+        placed.append((page_name(page.key), sheets))
+    write_windows(root, placed, [v for p in pages for v in p.views])
     ET.indent(root, space="  ")
     body = ET.tostring(root, encoding="unicode")
-    return ("<?xml version='1.0' encoding='utf-8' ?>\n\n" + body + "\n").encode("utf-8"), tables
-
-
-_VALIDATOR = r"""
-$ErrorActionPreference = 'Stop'
-$settings = New-Object System.Xml.XmlReaderSettings
-$settings.ValidationType = [System.Xml.ValidationType]::Schema
-$settings.ValidationFlags = [System.Xml.Schema.XmlSchemaValidationFlags]::ReportValidationWarnings -bor `
-    [System.Xml.Schema.XmlSchemaValidationFlags]::ProcessIdentityConstraints
-$issues = New-Object System.Collections.Generic.List[string]
-try {
-    [void]$settings.Schemas.Add('http://www.tableausoftware.com/xml/user', $env:TWB_USER_SCHEMA)
-    [void]$settings.Schemas.Add($null, $env:TWB_SCHEMA)
-    $settings.Schemas.Compile()
-} catch { $issues.Add(('Error|0|0|schema: {0}' -f $_.Exception.Message)); 'checked'; $issues; exit 0 }
-$settings.add_ValidationEventHandler({ param($s, $e)
-    $issues.Add(('{0}|{1}|{2}|{3}' -f $e.Severity, $e.Exception.LineNumber, $e.Exception.LinePosition, $e.Message)) })
-try {
-    $reader = [System.Xml.XmlReader]::Create($env:TWB_FILE, $settings)
-    try { while ($reader.Read()) {} } finally { $reader.Close() }
-} catch { $issues.Add(('Error|0|0|{0}' -f $_.Exception.Message)) }
-'checked'
-$issues
-"""
-
-
-def validate(twb: Path, schema: Path = SCHEMA, user_schema: Path = USER_SCHEMA) -> list[str]:
-    """Schema problems (errors and warnings) from the .NET XML Schema validator that ships with Windows, with the
-    published schema plus our stub for the unpublished user namespace. Raises if the validator cannot run."""
-    if os.name != "nt":
-        raise RuntimeError("validation uses the .NET XML Schema validator in Windows PowerShell")
-    env = {**os.environ, "TWB_FILE": str(twb), "TWB_SCHEMA": str(schema), "TWB_USER_SCHEMA": str(user_schema)}
-    result = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", _VALIDATOR],
-                            capture_output=True, text=True, env=env, timeout=300)
-    lines = [line.strip() for line in result.stdout.splitlines() if line.strip()]
-    if result.returncode != 0 or "checked" not in lines:
-        raise RuntimeError(f"validator did not run: {result.stderr.strip() or result.stdout.strip()}")
-    return [line for line in lines if line != "checked"]
+    return ("<?xml version='1.0' encoding='utf-8' ?>\n\n" + body + "\n").encode("utf-8"), ctx, pages
 
 
 def _referenced(ws: ET.Element) -> set[str]:
-    """Data source fields a worksheet uses: column instances, and the fields inside its calculated fields."""
+    """Fields a worksheet uses: column instances and the fields inside its calculated fields."""
     out = {c.get("column")[1:-1] for c in ws.iter("column-instance")}
     for col in ws.iter("column"):
         calc = col.find("calculation")
@@ -1058,117 +1725,187 @@ def _referenced(ws: ET.Element) -> set[str]:
     return out
 
 
-def check(content: bytes, tables: list[Table], cfg: dict) -> list[str]:
-    """Checks the schema cannot make: fields exist in the upload file; each worksheet uses one table; the build
-    guide's chart requirements are met; parameters match config.yaml and the data; labels are shown."""
-    problems = []
+def check(content: bytes, ctx: Context, pages: list[Page]) -> dict[str, list[str]]:
+    """Problems by page (and "workbook"): what the schema cannot check."""
+    problems: dict[str, list[str]] = {page_name(k): [] for k in PAGE_KEYS}
+    problems["workbook"] = []
     root = ET.fromstring(content)
-    ds = next(d for d in root.iter("datasource") if d.get("name", "").startswith("federated."))
-    mapping = {m.get("key")[1:-1]: m.get("value") for m in ds.findall("connection/cols/map")}
-    calcs = {c.get("name")[1:-1] for c in ds.findall("column") if c.find("calculation") is not None}
-    by_sheet = {t.sheet: t for t in tables}
-    for key, value in mapping.items():
-        sheet, column = value[1:-1].split("].[")
-        if sheet not in by_sheet or column not in dict(by_sheet[sheet].columns):
-            problems.append(f"data source field {key} -> {value} is not in the upload file")
-    for t in tables:
-        if any(t.field(c) not in mapping for c, _ in t.columns):
-            problems.append(f"{t.sheet}: not every column is in the data source")
+    sources = {d.get("name"): d for d in root.find("datasources")}
+    mappings = {name: {x.get("key")[1:-1]: x.get("value") for x in d.findall("connection/cols/map")}
+                for name, d in sources.items()}
+    calcs = {name: {c.get("name")[1:-1] for c in d.findall("column") if c.find("calculation") is not None}
+             for name, d in sources.items()}
     sheets = {ws.get("name"): ws for ws in root.iter("worksheet")}
-    used_by_sheet = {}
+    page_of = {v.sheet.name: page_name(p.key) for p in pages for v in p.views}
+
+    # fields: present in the upload files, one table per worksheet, chart requirements
+    for key in PAGE_KEYS:
+        m = ctx.models[key]
+        for local, value in mappings[m.ds].items():
+            sheet, column = value[1:-1].split("].[")
+            if sheet not in m.by_sheet or not m.by_sheet[sheet].has(column):
+                problems[page_name(key)].append(f"{local} -> {value} is not in {m.file_path.name}")
+    used: dict[str, set[tuple[str, str]]] = {}
     for name, ws in sheets.items():
-        used = _referenced(ws) - calcs - {"Multiple Values", ":Measure Names"}
-        missing = sorted(u for u in used if u not in mapping)
-        if missing:
-            problems.append(f"{name} uses fields that are not in the data source: {missing}")
-        owners = {mapping[u][1:].split("]")[0] for u in used if u in mapping}
-        if len(owners) > 1:
-            problems.append(f"{name} uses fields from more than one table: {sorted(owners)}")
-        used_by_sheet[name] = {tuple(mapping[u][1:-1].split("].[")) for u in used if u in mapping}
-    for chart in (ch for ch in CHARTS if ch.dashboard == DASHBOARD):
-        drawn = set().union(*(used_by_sheet.get(n, set()) for n in CHART_SHEETS.get(chart.name, ())))
-        for f in chart.fields:
-            if (chart.export, f) not in drawn:
-                problems.append(f"chart requirement ({chart.name}): field {f} is not used")
-    params = {c.get("name")[1:-1]: c for c in root.find("datasources/datasource[@name='Parameters']").findall("column")}
-    thresholds = [str(int(x)) for x in cfg["snapshots"]["inactivity_thresholds_days"]]
-    snapshots = analysis_snapshots(cfg)
-    expected = {"p_threshold": (thresholds, str(int(cfg["inactivity"]["primary_threshold_days"]))),
-                "p_snapshot": ([f"#{s}#" for s in snapshots], f"#{snapshots[-1]}#"),
-                "p_category_type": ([quoted(v) for v in ("All", *TYPES)], quoted("All"))}
-    for name, (members, default) in expected.items():
-        p = params.get(name)
-        if p is None:
-            problems.append(f"parameter {name} is missing")
+        ds = [d.get("name") for d in ws.find("table/view/datasources") if d.get("name") != "Parameters"]
+        if len(ds) != 1:
+            problems[page_of[name]].append(f"{name} uses {len(ds)} data sources")
             continue
-        if [m.get("value") for m in p.iter("member")] != members or p.get("value") != default:
-            problems.append(f"{name}: members or default differ from config.yaml and the data")
-        aliases = {m.get("value"): m.get("alias") for m in p.iter("member")}
-        if aliases.get(p.get("value")) != p.get("alias"):
-            problems.append(f"{name}: the control would not show the current value's label")
-    if set(thresholds) != {str(v) for v in by_sheet[THRESHOLDS].values["threshold_days"]}:
-        problems.append(f"{THRESHOLDS}.threshold_days values differ from p_threshold members")
-    for t in tables:
-        dates = iso_dates(t.values.get("snapshot_date", set()) or t.values.get("snapshot", set()))
-        if not set(snapshots) <= dates:
-            problems.append(f"{t.sheet}: no rows for some p_snapshot members")
-    lines = sheets.get(WS_LINES)
-    if lines is None or not any(r.get("value-column") == "[Parameters].[p_threshold]"
-                                for r in lines.iter("reference-line")):
-        problems.append("no reference line at p_threshold")
-    for name, ws in sheets.items():
-        if name != WS_FOOTER and "Labels: " not in "".join(r.text or "" for r in ws.find("layout-options").iter("run")):
-            problems.append(f"{name}: the title does not state the label version")
-    note = next(iter(by_sheet[ELSEWHERE].values["provisional_note"]))
-    if note != source_label(cfg):
-        problems.append("provisional note in the upload file differs from source_label()")
-    footer = sheets.get(WS_FOOTER)
-    if footer is None or not any("provisional_note" in (r.text or "") for r in footer.iter("run")):
-        problems.append("the footer does not show provisional_note")
-    dash = root.find("dashboards/dashboard")
-    on_dashboard = {z.get("name") for z in dash.iter("zone") if z.get("name")} if dash is not None else set()
+        mapping = mappings[ds[0]]
+        fields = _referenced(ws) - calcs[ds[0]] - {"Multiple Values", ":Measure Names"}
+        missing = sorted(x for x in fields if x not in mapping)
+        if missing:
+            problems[page_of[name]].append(f"{name} uses fields not in its data source: {missing}")
+        owners = {mapping[x][1:].split("]")[0] for x in fields if x in mapping}
+        if len(owners) > 1:
+            problems[page_of[name]].append(f"{name} uses fields from more than one table: {sorted(owners)}")
+        used[name] = {tuple(mapping[x][1:-1].split("].[")) for x in fields if x in mapping}
+    for chart in CHARTS:
+        names = CHART_SHEETS.get((chart.dashboard, chart.name))
+        where = page_name(chart.dashboard)
+        if not names:
+            problems[where].append(f"chart requirement ({chart.name}) has no worksheet")
+            continue
+        drawn = set().union(*(used.get(n, set()) for n in names))
+        missing = [x for x in chart.fields if (chart.export, x) not in drawn]
+        if missing:
+            problems[where].append(f"chart requirement ({chart.name}): not used: {missing}")
+
+    # pages: footer, navigation, parameter controls, label versions, every worksheet on one page
+    dashboards = {d.get("name"): d for d in root.iter("dashboard")}
+    windows = list(root.iter("window"))
+    window_ids = {w.get("name"): w.find("simple-id").get("uuid") for w in windows if w.get("class") == "dashboard"}
+    targets = {f'tabdoc:goto-sheet window-id="{window_ids.get(page_name(k))}"' for k in PAGE_KEYS}
+    placed: dict[str, int] = {}
+    for page in pages:
+        name = page_name(page.key)
+        d = dashboards.get(name)
+        if d is None:
+            problems[name].append("dashboard missing")
+            continue
+        zones = {z.get("name") for z in d.iter("zone") if z.get("name") and z.get("type-v2") is None}
+        for z in zones:
+            placed[z] = placed.get(z, 0) + 1
+        if page.footer not in zones or "provisional_note" not in "".join(
+                r.text or "" for r in sheets[page.footer].iter("run")):
+            problems[name].append("no footer with the provisional label")
+        texts = " ".join(r.text or "" for z in d.iter("zone") if z.get("type-v2") == "text" for r in z.iter("run"))
+        if FOOTER_TEXT not in texts or (page.key == "6" and SIMULATION_TEXT.strip() not in texts):
+            problems[name].append("footer text missing")
+        buttons = list(d.iter("button"))
+        if {b.get("action") for b in buttons} != targets or len(buttons) != len(PAGE_KEYS):
+            problems[name].append("navigation buttons do not reach every page's window")
+        current = [b.find("button-visual-state/caption").text for b in buttons
+                   if b.find("button-visual-state/format").get("value") == TEAL]
+        if current != [SHORT[page.key]]:
+            problems[name].append("the current page's button is not the only teal one")
+        controls = {z.get("param")[len("[Parameters]."):][1:-1] for z in d.iter("zone")
+                    if z.get("type-v2") == "paramctrl"}
+        needed = {p for v in page.views for p in v.sheet.params}
+        if needed - controls:
+            problems[name].append(f"parameters used without a control on the page: {sorted(needed - controls)}")
     for name in sheets:
-        if name not in on_dashboard:
-            problems.append(f"{name} is not on the dashboard")
+        if placed.get(name) != 1:
+            problems[page_of[name]].append(f"{name} is on {placed.get(name, 0)} pages, not 1")
+        if not name.endswith("Footer") and "Labels: " not in "".join(
+                r.text or "" for r in sheets[name].find("layout-options").iter("run")):
+            problems[page_of[name]].append(f"{name}: the title does not state the label version")
+    visible = [w.get("name") for w in windows if w.get("hidden") != "true"]
+    if visible != [page_name(k) for k in PAGE_KEYS]:
+        problems["workbook"].append(f"visible tabs are not the seven pages in order: {visible}")
+    if [w.get("name") for w in windows if w.get("maximized")] != [page_name("1")]:
+        problems["workbook"].append("the workbook does not open on the Executive Overview")
+
+    # colours: orange only for the selected value; holiday-seasonal purple; every colour field has a palette
+    for d in sources.values():
+        for enc in d.iter("encoding"):
+            for mp in enc.iter("map"):
+                if mp.get("to", "").lower() == ORANGE:
+                    problems["workbook"].append(f"orange in a palette of {d.get('caption')}")
+                if any(b.text == quoted("holiday-seasonal") for b in mp.iter("bucket")) and mp.get("to") != PURPLE:
+                    problems["workbook"].append(f"holiday-seasonal is not purple in {d.get('caption')}")
+    for name, ws in sheets.items():
+        if any((c.text or "").lower() == ORANGE for c in ws.iter("color")):
+            problems[page_of[name]].append(f"{name}: orange in a colour range")
+        for col in {e.get("column") for e in ws.iter("color") if e.get("column")}:
+            ds_name, instance_name = col[1:].split("].", 1)
+            palettes = {enc.get("field") for enc in sources[ds_name].iter("encoding")}
+            continuous = any(enc.get("field") == col for enc in ws.iter("encoding"))
+            if instance_name not in palettes and not continuous:
+                problems[page_of[name]].append(f"{name}: colour field {instance_name} has no palette")
+
+    # parameters: config.yaml, display labels, simulator defaults
+    params = {c.get("name")[1:-1]: c for c in sources["Parameters"].findall("column")}
+    cfg = ctx.cfg
+    snaps = analysis_snapshots(cfg)
+    for name, members, default in (
+            ("p_threshold", [str(int(x)) for x in cfg["snapshots"]["inactivity_thresholds_days"]],
+             str(int(cfg["inactivity"]["primary_threshold_days"]))),
+            ("p_snapshot", [f"#{s}#" for s in snaps], f"#{snaps[-1]}#"),
+            ("p_category_type", [quoted(v) for v in ("All", *TYPES)], quoted("All"))):
+        p = params[name]
+        if [x.get("value") for x in p.iter("member")] != members or p.get("value") != default:
+            problems["workbook"].append(f"{name}: members or default differ from config.yaml")
+    for name, p in params.items():
+        aliases = {x.get("value"): x.get("alias") for x in p.iter("member")}
+        if aliases and aliases.get(p.get("value")) != p.get("alias"):
+            problems["workbook"].append(f"{name}: the control would not show the current value's label")
+    for t in ctx.models["3"].tables:
+        if t.has("snapshot_date") and not set(snaps) <= iso_dates(t.values["snapshot_date"]):
+            problems[page_name("3")].append(f"{t.sheet}: no rows for some p_snapshot members")
+    note = next(iter(ctx.models["1"].by_sheet["m_data_lineage"].values["provisional_note"]))
+    if note != source_label(cfg):
+        problems["workbook"].append("provisional note in the upload files differs from source_label()")
+
+    # simulator: the same arithmetic as its fields, against the export's validation row (guide Section 8)
+    defaults = {n: float(params[n].get("value")) for n in ("p_effect_pts", "p_margin_pct", "p_redemption_pct",
+                                                           "p_purchase_value", "p_discount", "p_contact_cost",
+                                                           "p_depth_pct")}
+    m6 = ctx.models["6"]
+    control = next(r["control_rate"] for r in m6.by_sheet["d6_control_rates"].records
+                   if round(r["depth"] * 100) == defaults["p_depth_pct"])
+    expected = [r["net_contribution_per_1000_accounts"] for r in m6.by_sheet["d6_profit_sensitivity"].records
+                if abs(r["discount"] - defaults["p_discount"]) < 1e-9 and round(r["depth"] * 100) ==
+                defaults["p_depth_pct"] and abs(r["assumed_effect"] * 100 - defaults["p_effect_pts"]) < 1e-9]
+    simulated = simulate(control, defaults)
+    if len(expected) != 1 or abs(simulated - expected[0]) > 0.01:
+        problems[page_name("6")].append(f"simulator gives {simulated:.2f} per 1,000, the export {expected}")
+    for name, (_, formula, _) in SIM.items():
+        if m6.calcs[name].formula != formula.replace("{control_rate}", m6.f("d6_control_rates", "control_rate")):
+            problems[page_name("6")].append(f"simulator field {name} differs from the guide")
     return problems
-
-
-def schema_intact(schema: Path = SCHEMA) -> bool:
-    return hashlib.sha256(schema.read_bytes()).hexdigest() == SCHEMA_SHA256
 
 
 def main() -> int:
     cfg = load_config()
-    xlsx = upload_path(cfg)
-    if not xlsx.is_file():
-        print(f"Missing {xlsx.relative_to(PROJECT_ROOT)}: run the pipeline stage dashboard_exports first.")
+    folder = upload_folder(cfg)
+    missing = [upload_file_name(k) for k in PAGE_KEYS if not (folder / upload_file_name(k)).is_file()]
+    if missing:
+        print(f"Missing upload files {missing}: run the pipeline stage dashboard_exports first.")
         return 1
     if not schema_intact():
         print(f"{SCHEMA.relative_to(PROJECT_ROOT)} differs from Tableau's published schema (SHA-256).")
         return 1
-    content, tables = build(cfg, xlsx)
+    content, ctx, pages = build(cfg, folder)
     out = output_path()
     out.parent.mkdir(parents=True, exist_ok=True)
     changed = not out.is_file() or out.read_bytes() != content
     if changed:
         out.write_bytes(content)
     issues = validate(out)
-    problems = check(content, tables, cfg)
-    root = ET.fromstring(content)
+    problems = check(content, ctx, pages)
     print(f"{out.relative_to(PROJECT_ROOT).as_posix()}: {len(content):,} bytes" + ("" if changed else " (unchanged)"))
-    print(f"  data source: {xlsx.relative_to(PROJECT_ROOT).as_posix()}, {len(tables)} sheets related on "
-          f"{JOIN_FIELD}")
-    print(f"  {len(list(root.iter('worksheet')))} worksheets, dashboard '{DASHBOARD_NAME}' "
-          f"({WIDTH} x {HEIGHT}); parameters p_threshold, p_snapshot, p_category_type")
-    print(f"  format: version {VERSION}, features {', '.join(FEATURES)}")
+    print(f"  {len(pages)} pages, {sum(len(p.views) for p in pages)} worksheets (tabs hidden), {len(ctx.params)} "
+          f"parameters, {len(ctx.models)} data sources; format version {VERSION}")
     print(f"  published schema {SCHEMA.name}: " + ("valid" if not issues else f"{len(issues)} problem(s)"))
-    for issue in issues:
+    for issue in issues[:40]:
         severity, line, pos, message = issue.split("|", 3)
         print(f"    {severity} line {line}:{pos} {message}")
-    print("  checks against the upload file, the build guide and config.yaml: " + ("pass" if not problems else "FAIL"))
-    for p in problems:
-        print(f"    {p}")
-    return 0 if not issues and not problems else 1
+    for name, found in problems.items():
+        print(f"  {name}: " + ("pass" if not found else "FAIL"))
+        for p in found:
+            print(f"    {p}")
+    return 0 if not issues and not any(problems.values()) else 1
 
 
 if __name__ == "__main__":
