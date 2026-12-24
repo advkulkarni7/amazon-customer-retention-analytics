@@ -2,7 +2,7 @@
 
 > **Provisional: based on the Kaggle copy of doi:10.7910/DVN/YGLYDY. The comparison with the Harvard Dataverse original is pending (decision D-031).**
 >
-> Run `af50fd662fb5`, generated 2026-12-23 by `python run_pipeline.py` (stage `data_quality_report`). Aggregates only: no customer identifiers, product titles or record-level values. Specification: Section 6; plan: Phase 2.
+> Run `82dad82b01be`, generated 2026-12-24 by `python run_pipeline.py` (stage `data_quality_report`). Aggregates only: no customer identifiers, product titles or record-level values. Specification: Section 6; plan: Phase 2. Category figures use the **original labels** (as delivered); the merged gift-card labels start in Phase 3 (decision D-035). Every other figure does not use category labels.
 
 ## 1. From raw records to the analytical dataset
 
@@ -20,10 +20,10 @@
 | Months with valid records | 58 of 58 in the window (first 2018-01-01, last 2022-10-31) |
 | Spending (unit price × quantity, exact decimals) | $41,258,953.83 |
 | Units | 1,890,924 |
-| Named categories | 1,870 |
-| Records with a missing category | 88,717 (5.11%) |
+| Named categories (original labels) | 1,870 |
+| Records with a missing category (original labels) | 88,717 (5.11%) |
 | Customer purchase-days | 776,421 |
-| Customer-category purchase-days (named categories) | 1,436,579 |
+| Customer-category purchase-days (named categories, original labels) | 1,436,579 |
 | Customer-product purchase-days (known product IDs) | 1,720,433 |
 | De-duplicated version: records / spending | 1,726,147 / $41,090,967.55 |
 
@@ -56,7 +56,7 @@ Flags never remove records. Gift-card candidates feed the include/exclude sensit
 
 None. Every record has a customer ID, a parseable date, a price in whole cents and a positive whole quantity.
 
-## 4. Metadata completeness by year
+## 4. Metadata completeness by year (original labels)
 
 | Year | Records | Missing category | Missing title | Missing product ID | Missing shipping state |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -68,7 +68,7 @@ None. Every record has a customer ID, a parseable date, a price in whole cents a
 
 Monthly detail: `data/processed/phase2/dq_missingness_by_month.csv` (local only).
 
-## 5. Missing categories alongside missing titles
+## 5. Missing categories alongside missing titles (original labels)
 
 | Category | Title | Product ID | Records | Spending |
 | --- | --- | --- | ---: | ---: |
@@ -83,7 +83,7 @@ Monthly detail: `data/processed/phase2/dq_missingness_by_month.csv` (local only)
 
 88,146 of 88,717 missing-category records (99.36%) also lack a title.
 
-## 6. Product IDs and category labels
+## 6. Product IDs and category labels (original labels)
 
 | Named categories per product | Products | Records |
 | --- | ---: | ---: |
@@ -105,7 +105,7 @@ Monthly detail: `data/processed/phase2/dq_missingness_by_month.csv` (local only)
 
 Category stays on the purchase record and no single category is forced onto a product (spec Section 6).
 
-## 7. Category coverage by year
+## 7. Category coverage by year (original labels)
 
 | Year | Named categories | First seen | Last seen | Uncategorized records | Uncategorized spending |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -178,7 +178,7 @@ Category stays on the purchase record and no single category is forced onto a pr
 
 Without order identifiers, a repeated row can be a genuine second order of the same item on the same day or a duplicate in the export. Repeated rows are kept; the de-duplicated version is a sensitivity check.
 
-## 11. Missing categories inside snapshot history windows
+## 11. Missing categories inside snapshot history windows (original labels)
 
 | Snapshot | History window | Records | Missing category | Participants with a missing-category record |
 | --- | --- | ---: | ---: | ---: |

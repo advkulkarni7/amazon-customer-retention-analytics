@@ -319,3 +319,80 @@ def test_inactivity_cross_checks():
     for day, v in x["one_purchase_day_return_pct_365_days"].items():
         assert round(100 * ext[(day, "earlier category history")], 2) == v["with_earlier_history"]
         assert round(100 * ext[(day, "no earlier category history")], 2) == v["without_earlier_history"]
+
+
+# ---------------------------------------------------------------------------
+# Phase 6 robustness (D-045) and Phase 7 seasonality benchmarks and cross-checks.
+# ---------------------------------------------------------------------------
+
+def _latest_mart(query_map):
+    if not DATABASE.is_file():
+        return None
+    con = duckdb.connect(str(DATABASE), read_only=True)
+    try:
+        tables = {r[0] for r in con.execute(
+            "SELECT table_name FROM information_schema.tables WHERE table_schema = 'mart'").fetchall()}
+        if not all(t in tables for t in query_map["requires"]):
+            return None
+        return {k: con.execute(q).fetchall() for k, q in query_map.items() if k != "requires"}
+    finally:
+        con.close()
+
+
+ROBUSTNESS = _latest_mart({
+    "requires": ["category_interval_robustness", "overdue_rules_matched_volume"],
+    "variants": "SELECT label_version, variant_order, expected_nonreturned, fixed_rule_nonreturned "
+                "FROM mart.category_interval_robustness",
+    "rule5": "SELECT label_version, expected_nonreturned FROM mart.overdue_rules_matched_volume "
+             "WHERE rule_order = 5 AND snapshot_date = DATE '2021-10-31'",
+})
+
+
+@pytest.mark.skipif(ROBUSTNESS is None, reason="Phase 6 robustness has not run on real data")
+def test_category_interval_robustness():
+    rule5 = dict(ROBUSTNESS["rule5"])
+    for version in ("source", "analysis"):
+        rows = [r for r in ROBUSTNESS["variants"] if r[0] == version]
+        assert len(rows) == 18                                    # the official definition and 17 alternatives
+        official = next(r for r in rows if r[1] == 0)
+        assert abs(official[2] - rule5[version]) < 1e-9           # the official figure is rule 5
+        assert all(r[2] < r[3] for r in rows)                     # every definition ranks below the 90-day rule
+
+
+SEASONALITY = _latest_mart({
+    "requires": ["holiday_summary", "holiday_indices", "holiday_cohorts"],
+    "summary": "SELECT panel_index, panel_categories_raw_at_threshold, panel_categories_adjusted_at_threshold, "
+               "calendar_adjusted_index FROM mart.holiday_summary WHERE variant_order = 1 AND label_version = 'source'",
+    "indices": "SELECT category, raw_index FROM mart.holiday_indices WHERE label_version = 'source'",
+    "cohorts": "SELECT category, eligible, returned_jan_feb, returned_next_holiday, returned_next_holiday_skipping_jan_oct "
+               "FROM mart.holiday_cohorts WHERE label_version = 'source' AND cohort = 'pooled'",
+})
+phase7 = pytest.mark.skipif(SEASONALITY is None, reason="Phase 7 has not run on real data")
+
+
+@phase7
+def test_seasonality_matches_benchmarks():
+    b = BENCHMARKS["seasonality"]
+    panel_index, raw2, adjusted2, calendar = SEASONALITY["summary"][0]
+    assert round(panel_index, 3) == b["overall_panel_holiday_index"]
+    assert raw2 == b["categories_raw_holiday_index_ge_2"]
+    assert adjusted2 == b["categories_panel_adjusted_index_ge_2"]
+    assert round(calendar, 2) == b["calendar_panel_adjusted_holiday_index"]
+    cohorts = {c: rest for c, *rest in SEASONALITY["cohorts"]}
+    _, _, next_holiday, skipped = cohorts["CALENDAR"]
+    assert (next_holiday, skipped) == (b["calendar_next_holiday_returners"], b["calendar_next_holiday_returners_skipped_jan_oct"])
+
+
+@phase7
+def test_seasonality_cross_checks():
+    x = BENCHMARKS["seasonality_cross_checks"]
+    indices = dict(SEASONALITY["indices"])
+    for category, value in x["raw_holiday_index"].items():
+        assert round(indices[category], 2) == value, category
+    cohorts = {c: rest for c, *rest in SEASONALITY["cohorts"]}
+    for category, v in x["holiday_cohorts"].items():
+        n, jf, nh, sk = cohorts[category]
+        assert n == v["eligible"], category
+        assert round(100 * jf / n, 2) == v["jan_feb_pct"]
+        assert round(100 * nh / n, 2) == v["next_holiday_pct"]
+        assert round(100 * sk / n, 2) == v["next_holiday_skipping_pct"]

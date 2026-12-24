@@ -29,7 +29,7 @@ REVIEW_DIR = PROJECT_ROOT / "data" / "processed" / "phase6"
 REVIEW_TABLES = (
     "inactivity_thresholds", "active_elsewhere", "overdue_rules", "overdue_rules_matched_volume",
     "calibrated_thresholds", "extended_history", "extended_history_features", "missingness_sensitivity",
-    "same_product_returns",
+    "same_product_returns", "category_interval_robustness",
 )
 
 
@@ -87,12 +87,14 @@ def snapshots_inactivity(ctx: StageContext) -> None:
     }
     run_sql_file(ctx.con, sql_dir / "17_snapshots.sql", params)
     run_sql_file(ctx.con, sql_dir / "18_inactivity.sql", params)
+    run_sql_file(ctx.con, sql_dir / "19_interval_robustness.sql", {
+        **params, "evaluation_snapshot": cfg["modeling"]["evaluation_snapshot"].isoformat()})
 
     for snapshot, version, rel, accounts, inactive, returned in ctx.con.execute(
         "SELECT snapshot_date, label_version, eligible_relationships, eligible_accounts, inactive_relationships, "
         "inactive_returned FROM mart.active_elsewhere WHERE label_version = 'source' ORDER BY snapshot_date"
     ).fetchall():
-        ctx.log(f"  {snapshot} (delivered labels): {rel:,} relationships, {accounts:,} accounts, {inactive:,} inactive "
+        ctx.log(f"  {snapshot} (original labels): {rel:,} relationships, {accounts:,} accounts, {inactive:,} inactive "
                 f"90+ days, {'scoring only' if returned is None else f'{returned:,} returned'}")
 
     checks = snapshot_checks(ctx)
@@ -199,10 +201,14 @@ def _table(headers: list[str], rows: list[list[Any]], align: str | None = None) 
     return "\n".join(lines + ["| " + " | ".join(str(c) for c in row) + " |" for row in rows])
 
 
+LABEL_NAMES = {"analysis": "merged gift-card labels", "source": "original labels"}
+
+
 def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str:
     con, cfg = ctx.con, ctx.cfg
     T = cfg["inactivity"]["primary_threshold_days"]
     evaluation = cfg["modeling"]["evaluation_snapshot"]
+    merged, original = LABEL_NAMES["analysis"], LABEL_NAMES["source"]
     out: list[str] = []
     add = out.append
     add("# Historical snapshots and inactivity (Phase 6)\n")
@@ -222,21 +228,23 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
     add("- **Return / non-return:** a purchase (in the category, or anywhere for accounts) in the 12 calendar months "
         "after the snapshot. For October 2019 that window contains February 29, 2020, so it has 366 days; an exact "
         "365-day version is kept for comparison (decision D-044).")
-    add("- **Labels:** analysis labels (gift cards under one category, D-035) unless marked \"delivered labels\"; "
-        "the reference figures use delivered labels.\n")
+    add(f"- **Labels (decision D-046):** every table says which category labels it uses. **{merged.capitalize()}** "
+        "count every gift-card candidate under one gift-card category (D-035) and give the main figures; "
+        f"**{original}** are the labels as delivered and are the basis of the reference figures. Account-level "
+        "figures do not use category labels.\n")
 
     add("## 2. Snapshot overview\n")
     ov = con.execute(
         "SELECT snapshot_date, label_version, eligible_relationships, eligible_accounts, inactive_relationships, "
         "accounts_with_inactive_category, accounts_inactive_category_active_elsewhere, accounts_active_recently, "
         "inactive_active_elsewhere, inactive_returned, inactive_holiday_returns FROM mart.active_elsewhere "
-        "ORDER BY label_version DESC, snapshot_date"
+        "ORDER BY label_version, snapshot_date"
     ).fetchall()
-    add(f"Relationship level, inactive = {T}+ days.\n")
+    add(f"Relationship level, inactive = {T}+ days; both label versions.\n")
     add(_table(["Snapshot", "Labels", "Eligible relationships", "Eligible accounts", "Inactive relationships",
                 "Accounts with an inactive category", "… active elsewhere", "Inactive relationships active elsewhere",
                 "Inactive that returned", "Holiday returns"], [
-        [d, "delivered" if v == "source" else "analysis", _num(r), _num(a), _num(i), _num(ai),
+        [d, LABEL_NAMES[v], _num(r), _num(a), _num(i), _num(ai),
          f"{_num(ae)} ({_pct(ae / ai if ai else None)})", f"{_num(ie)} ({_pct(ie / i if i else None)})",
          "scoring only" if ret is None else _num(ret), "–" if hol is None else _num(hol)]
         for d, v, r, a, i, ai, ae, ar, ie, ret, hol in ov
@@ -245,7 +253,7 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
         "SELECT snapshot_date, eligible, flagged, flagged_returned, precision FROM mart.inactivity_thresholds "
         "WHERE level = 'account' AND threshold_days = ? ORDER BY snapshot_date", [T]
     ).fetchall()
-    add(f"\nAccount level ({T}+ days without any purchase):\n")
+    add(f"\nAccount level ({T}+ days without any purchase; category labels not used):\n")
     add(_table(["Snapshot", "Eligible accounts", f"Inactive {T}+ days", "Returned within 12 months",
                 "Non-return precision"], [[d, _num(e), _num(f), _num(r), _pct(p)] for d, e, f, r, p in cust]))
     add("\nEvery participant held an active account in 2022–2023, so account-level return rates are inflated by "
@@ -253,20 +261,23 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
 
     add(f"## 3. Inactivity thresholds, {evaluation}\n")
     th = con.execute(
-        "SELECT level, threshold_days, eligible, flagged, flagged_returned, precision, recall, prevalence, lift "
-        "FROM mart.inactivity_thresholds WHERE snapshot_date = ? AND label_version IN ('analysis', 'all purchases') "
-        "ORDER BY level DESC, threshold_days", [evaluation]
+        "SELECT level, label_version, threshold_days, eligible, flagged, flagged_returned, precision, recall, prevalence, "
+        "lift FROM mart.inactivity_thresholds WHERE snapshot_date = ? "
+        "ORDER BY level DESC, CASE label_version WHEN 'analysis' THEN 0 WHEN 'source' THEN 1 ELSE 2 END, threshold_days",
+        [evaluation]
     ).fetchall()
-    add(_table(["Level", "Threshold (days)", "Eligible", "Flagged", "Flagged and returned", "Non-return precision",
-                "Recall", "Prevalence", "Lift"], [
-        [lv, t, _num(e), _num(f), _num(r), _pct(p), _pct(rc), _pct(pv), _num(l, 2)] for lv, t, e, f, r, p, rc, pv, l in th
-    ], "lrrrrrrrr"))
-    ae = con.execute(
-        "SELECT return_rate_active_elsewhere, return_rate_not_active_elsewhere FROM mart.active_elsewhere "
-        "WHERE snapshot_date = ? AND label_version = 'analysis'", [evaluation]
-    ).fetchone()
-    add(f"\nInactive relationships whose account was active elsewhere returned to the category at "
-        f"{_pct(ae[0])}, against {_pct(ae[1])} for those whose account was quiet everywhere: inactivity in one "
+    add(_table(["Level", "Labels", "Threshold (days)", "Eligible", "Flagged", "Flagged and returned",
+                "Non-return precision", "Recall", "Prevalence", "Lift"], [
+        [lv, LABEL_NAMES.get(v, "not used"), t, _num(e), _num(f), _num(r), _pct(p, 2), _pct(rc), _pct(pv), _num(l, 2)]
+        for lv, v, t, e, f, r, p, rc, pv, l in th
+    ], "llrrrrrrrr"))
+    ae = {v: (a, b) for v, a, b in con.execute(
+        "SELECT label_version, return_rate_active_elsewhere, return_rate_not_active_elsewhere FROM mart.active_elsewhere "
+        "WHERE snapshot_date = ?", [evaluation]).fetchall()}
+    a_m = ae.get("analysis", (None, None))
+    add(f"\nInactive relationships whose account was active elsewhere returned to the category at {_pct(a_m[0])}, "
+        f"against {_pct(a_m[1])} for those whose account was quiet everywhere ({merged}; {original}: "
+        f"{_pct(ae.get('source', (None,))[0])} and {_pct(ae.get('source', (None, None))[1])}). Inactivity in one "
         "category is mostly not account-level churn.\n")
 
     add(f"## 4. Overdue rules, {evaluation}\n")
@@ -274,8 +285,8 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
         "SELECT rule, flagged, flagged_nonreturned, precision, recall, prevalence FROM mart.overdue_rules "
         "WHERE snapshot_date = ? AND label_version = 'analysis' ORDER BY rule_sort", [evaluation]
     ).fetchall()
-    add("**At each rule's own volume** (rule 7's thresholds were chosen on the 2019 and 2020 snapshots, so 2021 is out "
-        "of sample for it):\n")
+    add(f"**At each rule's own volume** ({merged}; rule 7's thresholds were chosen on the 2019 and 2020 snapshots, so "
+        "2021 is out of sample for it):\n")
     add(_table(["Rule", "Flagged", "Flagged non-returners", "Non-return precision", "Recall", "Lift"], [
         [r, _num(f), _num(n), _pct(p, 2), _pct(rc), _num(p / pv if p is not None else None, 2)]
         for r, f, n, p, rc, pv in rules
@@ -289,16 +300,25 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
             f"fixed rule closest in volume ({near[0].split(': ')[1]}, {_num(near[1])} flagged) reaches {_pct(near[3], 2)} "
             f"and {_pct(near[4])}, so calibrating thresholds by category "
             + ("does not beat a simple fixed threshold." if dominated else "improves on the nearest fixed threshold "
-               "on at least one of the two measures.") + "\n")
+               "on at least one of the two measures.") + f" ({merged})\n")
     mv = con.execute(
-        "SELECT rule, volume, expected_nonreturned, expected_precision FROM mart.overdue_rules_matched_volume "
-        "WHERE snapshot_date = ? AND label_version = 'analysis' ORDER BY rule_order", [evaluation]
+        "SELECT rule_order, rule, label_version, volume, expected_nonreturned, expected_precision "
+        "FROM mart.overdue_rules_matched_volume WHERE snapshot_date = ? ORDER BY rule_order", [evaluation]
     ).fetchall()
+    by_rule: dict[int, dict[str, tuple]] = {}
+    names = {}
+    for ro, r, v, vol, n, p in mv:
+        by_rule.setdefault(ro, {})[v] = (vol, n, p)
+        names[ro] = r
     add(f"\n**At the {T}-day rule's volume** (each ranking flags the same number of relationships; ties at the cut-off "
-        "scored by expected precision):\n")
-    add(_table(["Ranking", "Flagged", "Expected non-returners", "Non-return precision"], [
-        [r, _num(v), _num(n, 1), _pct(p, 2)] for r, v, n, p in mv
-    ], "lrrr"))
+        "scored by expected precision), both label versions:\n")
+    add(_table(["Ranking", f"Expected non-returners ({merged})", f"Precision ({merged})",
+                f"Expected non-returners ({original})", f"Precision ({original})"], [
+        [names[ro], _num(by_rule[ro].get("analysis", (None, None, None))[1], 1),
+         _pct(by_rule[ro].get("analysis", (None, None, None))[2], 2),
+         _num(by_rule[ro].get("source", (None, None, None))[1], 1),
+         _pct(by_rule[ro].get("source", (None, None, None))[2], 2)] for ro in sorted(by_rule)
+    ], "lrrrr"))
     across = con.execute(
         "SELECT snapshot_date, rule_order, expected_precision FROM mart.overdue_rules_matched_volume "
         "WHERE label_version = 'analysis' ORDER BY snapshot_date, rule_order"
@@ -306,7 +326,7 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
     grid: dict[date, dict[int, float]] = {}
     for d, ro, p in across:
         grid.setdefault(d, {})[ro] = p
-    add("\nSame comparison for every evaluated snapshot (non-return precision at the 90-day volume):\n")
+    add(f"\nSame comparison for every evaluated snapshot (non-return precision at the 90-day volume; {merged}):\n")
     add(_table(["Snapshot", "Rule 1 recency", "Rule 4 / p75", "Rule 5 / median", "Rule 6 own rhythm", "Rule 7 calibrated"], [
         [d] + [_pct(grid[d].get(k), 2) for k in (1, 4, 5, 6, 7)] for d in sorted(grid)
     ]))
@@ -316,35 +336,75 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
         "AND c.label_version = 'analysis' AND c.category = 'PET_FOOD'"
     ).fetchone() if "purchase_cycles" in {r[0] for r in con.execute(
         "SELECT table_name FROM information_schema.tables WHERE table_schema = 'mart'").fetchall()} else None
-    r1 = next((p for r, v, n, p in mv if r.startswith("Rule 1")), None)
-    r5 = next((p for r, v, n, p in mv if r.startswith("Rule 5")), None)
+    r1 = by_rule.get(1, {}).get("analysis", (None, None, None))[2]
+    r5 = by_rule.get(5, {}).get("analysis", (None, None, None))[2]
     if r1 is not None and r5 is not None:
         verdict = "underperforms" if r5 < r1 else "outperforms"
         add(f"\n**Why the category-interval rule {verdict} the fixed rule.** Ranked by recency relative to the "
             f"category's median gap, the top relationships are {_pct(r5, 2)} non-returners, against {_pct(r1, 2)} for "
-            "plain recency at the same volume. The category median is a pooled gap, dominated by heavy, regular buyers"
+            f"plain recency at the same volume ({merged}). The category median is a pooled gap, dominated by heavy, "
+            "regular buyers"
             + (f" (pet food: {pet[0]:.0f} days, while half of new pet food buyers take more than {pet[1]:.0f} days to "
                "buy again; Phase 5)" if pet and pet[1] is not None else "")
             + ", so in fast-cycling categories ordinary occasional buyers look badly overdue and fill the top of the "
             "ranking even though many of them do come back. Failed approaches are kept, as the specification requires.\n")
 
+    rob = con.execute(
+        "SELECT label_version, variant_order, variant, uses_outcome_year, expected_nonreturned, expected_precision, "
+        "fixed_rule_nonreturned, fixed_rule_precision FROM mart.category_interval_robustness ORDER BY variant_order"
+    ).fetchall()
+    if rob:
+        rgrid: dict[int, dict[str, tuple]] = {}
+        rname = {}
+        for v, vo, name, leak, n, p, fn, fp in rob:
+            rgrid.setdefault(vo, {})[v] = (n, p, fn, fp)
+            rname[vo] = (name, leak)
+        add(f"### Robustness of the category-interval ranking ({evaluation})\n")
+        add("The official figure uses the specification's rule 5. Seventeen alternative definitions of the category "
+            "interval are scored the same way at the 90-day volume; the last two use purchases after the snapshot and "
+            "only bound the range (not admissible).\n")
+        add(_table(["#", "Interval definition", f"Expected non-returners ({merged})", f"Precision ({merged})",
+                    f"Expected non-returners ({original})", f"Precision ({original})"], [
+            ["official" if vo == 0 else vo, rname[vo][0] + (" *" if rname[vo][1] else ""),
+             _num(rgrid[vo].get("analysis", (None,) * 4)[0], 1), _pct(rgrid[vo].get("analysis", (None,) * 4)[1], 2),
+             _num(rgrid[vo].get("source", (None,) * 4)[0], 1), _pct(rgrid[vo].get("source", (None,) * 4)[1], 2)]
+            for vo in sorted(rgrid)
+        ], "llrrrr"))
+        summary = []
+        for v in ("analysis", "source"):
+            alts = [rgrid[vo][v][0] for vo in rgrid if vo != 0 and v in rgrid[vo]]
+            fixed_n = next(rgrid[vo][v][2] for vo in rgrid if v in rgrid[vo])
+            fixed_p = next(rgrid[vo][v][3] for vo in rgrid if v in rgrid[vo])
+            summary.append(f"{LABEL_NAMES[v]}: {_num(min(alts), 1)} to {_num(max(alts), 1)} against "
+                           f"{_num(fixed_n)} ({_pct(fixed_p, 2)}) for the 90-day rule"
+                           + (", every one below it" if max(alts) < fixed_n else ""))
+        add("\n\\* Uses purchases after the snapshot (the whole window). Range of the 17 alternatives — "
+            + "; ".join(summary) + ".\n")
+
     add("## 5. Extended history\n")
     ext = con.execute(
-        "SELECT snapshot_date, history_group, relationships, return_rate_12m, return_rate_365d FROM mart.extended_history "
-        "WHERE label_version = 'analysis' ORDER BY snapshot_date, history_group"
+        "SELECT snapshot_date, history_group, label_version, relationships, return_rate_12m, return_rate_365d "
+        "FROM mart.extended_history ORDER BY snapshot_date, history_group"
     ).fetchall()
+    eg: dict[tuple, dict[str, tuple]] = {}
+    for d, g, v, n, r12, r365 in ext:
+        eg.setdefault((d, g), {})[v] = (n, r12, r365)
     add(f"Inactive ({T}+ days) relationships with exactly one purchase-day in the last 12 months, by whether the "
         "category was bought in the 10 months before that window (22-month history). September 2019 has no 22-month "
-        "history and is excluded.\n")
-    add(_table(["Snapshot", "Group", "Relationships", "Return rate (12 calendar months)", "Return rate (365 days)"], [
-        [d, g, _num(n), _pct(r12, 2), _pct(r365, 2)] for d, g, n, r12, r365 in ext
-    ], "llrrr"))
+        "history and is excluded. Both label versions; the 365-day column is the basis of the original analysis "
+        "(D-044).\n")
+    blank = (None, None, None)
+    add(_table(["Snapshot", "Group", f"Relationships ({merged})", f"Return rate, 12 months ({merged})",
+                f"Return rate, 12 months ({original})", f"Return rate, 365 days ({original})"], [
+        [d, g, _num(x.get("analysis", blank)[0]), _pct(x.get("analysis", blank)[1], 2),
+         _pct(x.get("source", blank)[1], 2), _pct(x.get("source", blank)[2], 2)] for (d, g), x in eg.items()
+    ], "llrrrr"))
     feats = con.execute(
         "SELECT snapshot_date, inactive_relationships, share_with_earlier_history, share_rhythm_eligible_12m, "
         "share_rhythm_eligible_22m, share_with_previous_years, share_previously_reactivated "
         "FROM mart.extended_history_features WHERE label_version = 'analysis' ORDER BY snapshot_date"
     ).fetchall()
-    add(f"\nAll inactive ({T}+ days) relationships: share with earlier category history, share with at least "
+    add(f"\nAll inactive ({T}+ days) relationships ({merged}): share with earlier category history, share with at least "
         f"{cfg['eligibility']['personal_rhythm_min_purchase_days']} purchase-days (eligible for a personal rhythm) on "
         "12 and 22 months of history, share with purchases in earlier calendar years, and share reactivated after a "
         "90-day gap within the rhythm window:\n")
@@ -363,9 +423,9 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
     ).fetchall()
     add("A relationship classed as \"no earlier history\" may have had earlier purchases that lack a category, and "
         "older windows lack categories more often (Phase 2), so the earlier window is less complete for the 2019 "
-        "snapshot than for 2021. The table shows the missing-category rate in each earlier window, the share of "
-        "\"no earlier history\" relationships whose account had any uncategorized purchase in it (exposure), and the "
-        "comparison repeated on accounts with no uncategorized purchase in that window.\n")
+        "snapshot than for 2021. The table shows the missing-category rate in each earlier window (labels not used), "
+        f"the share of \"no earlier history\" relationships whose account had any uncategorized purchase in it, and the "
+        f"comparison repeated on accounts with no uncategorized purchase in that window ({merged}).\n")
     add(_table(["Snapshot", "Earlier window: records without a category", "No earlier history",
                 "… account had uncategorized earlier purchases", "Return rate with / without history",
                 "Same, accounts without uncategorized earlier purchases"], [
@@ -385,19 +445,21 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
 
     add("## 7. Same-product returns\n")
     sp = con.execute(
-        "SELECT snapshot_date, returners, returners_complete_ids, exact_first_return, exact_any, identical_only, mixed, "
-        "different_only, identifiers_unavailable FROM mart.same_product_returns WHERE label_version = 'analysis' "
-        "ORDER BY snapshot_date"
+        "SELECT snapshot_date, label_version, returners, returners_complete_ids, exact_first_return, exact_any, "
+        "identical_only, mixed, different_only, identifiers_unavailable FROM mart.same_product_returns "
+        "ORDER BY snapshot_date, CASE label_version WHEN 'analysis' THEN 0 ELSE 1 END"
     ).fetchall()
     add(f"Inactive ({T}+ days) relationships that returned: products bought after the snapshot against products bought "
-        "in the 12-month history window. Exact-product repeat is a lower bound on product loyalty: packaging, sizes, "
-        "flavours, editions and replacement listings change identifiers, and a different identifier is not evidence of "
-        "dissatisfaction.\n")
-    add(_table(["Snapshot", "Returners", "With complete identifiers", "Same product on the first return date",
-                "Same product anywhere in the year", "Identical only", "Mixed", "Different only", "Identifiers unavailable"], [
-        [d, _num(r), _num(c), f"{_num(f)} ({_pct(f / c if c else None)})", f"{_num(a)} ({_pct(a / c if c else None)})",
-         _num(i), _num(m), _num(df), _num(u)] for d, r, c, f, a, i, m, df, u in sp
-    ]))
+        "in the 12-month history window; both label versions. Exact-product repeat is a lower bound on product "
+        "loyalty: packaging, sizes, flavours, editions and replacement listings change identifiers, and a different "
+        "identifier is not evidence of dissatisfaction.\n")
+    add(_table(["Snapshot", "Labels", "Returners", "With complete identifiers", "Same product on the first return date",
+                "Same product anywhere in the year", "Identical only", "Mixed", "Different only",
+                "Identifiers unavailable"], [
+        [d, LABEL_NAMES[v], _num(r), _num(c), f"{_num(f)} ({_pct(f / c if c else None)})",
+         f"{_num(a)} ({_pct(a / c if c else None, 2)})", _num(i), _num(m), _num(df), _num(u)]
+        for d, v, r, c, f, a, i, m, df, u in sp
+    ], "llrrrrrrrr"))
     add("")
 
     add("## 8. September versus October snapshots\n")
@@ -405,6 +467,7 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
         "SELECT snapshot_date, eligible, flagged, precision, prevalence FROM mart.inactivity_thresholds "
         "WHERE level = 'relationship' AND label_version = 'analysis' AND threshold_days = ? ORDER BY snapshot_date", [T]
     ).fetchall()
+    add(f"Relationship level, {merged}.\n")
     add(_table(["Snapshot", "Eligible relationships", f"Inactive {T}+ days", "Non-return precision", "Prevalence"], [
         [d, _num(e), _num(f), _pct(p, 2), _pct(pv, 2)] for d, e, f, p, pv in sept
     ]))

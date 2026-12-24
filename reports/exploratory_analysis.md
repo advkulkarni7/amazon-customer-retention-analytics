@@ -2,9 +2,9 @@
 
 > **Provisional: based on the Kaggle copy of doi:10.7910/DVN/YGLYDY. The comparison with the Harvard Dataverse original is pending (decision D-031).**
 >
-> Run `af50fd662fb5`, generated 2026-12-23 by `python run_pipeline.py` (stage `exploratory_analysis`). Aggregates only. Descriptive results: no causal claims. Customer-level figures describe this sample of volunteers who held active accounts in 2022–2023, not Amazon customers in general.
+> Run `82dad82b01be`, generated 2026-12-24 by `python run_pipeline.py` (stage `exploratory_analysis`). Aggregates only. Descriptive results: no causal claims. Customer-level figures describe this sample of volunteers who held active accounts in 2022–2023, not Amazon customers in general. Spending, accounts, purchase-days and units do not use category labels; category figures (categories per account, coverage, departments) use the **merged gift-card labels** (D-035, D-046).
 
-## 1. Purchasing trends
+## 1. Purchasing trends (categories per account: merged gift-card labels)
 
 **Comparable January–October periods**
 
@@ -114,9 +114,9 @@ Share of the top 10% of accounts (by spending over 12 months) still in the top g
 
 Every participant held an active account when the data were collected (November 2022 – March 2023), so "still active" is inflated by design (selection bias, decision D-004).
 
-## 6. Category coverage
+## 6. Category coverage (merged gift-card labels)
 
-Share of spending by category group (analysis labels: gift cards under one category; the panel benchmark of 63.39% uses the delivered labels, see the category framework report).
+Share of spending by category group (merged gift-card labels; the panel figure of 63.39% uses the original labels, see the category framework report).
 
 | Period | Panel categories | Other named categories | Uncategorized |
 | --- | ---: | ---: | ---: |
@@ -127,7 +127,7 @@ Share of spending by category group (analysis labels: gift cards under one categ
 | 2022 (Jan–Oct) | 66.0% | 32.5% | 1.5% |
 | whole window | 64.0% | 30.5% | 5.6% |
 
-## 7. Department contribution, January–October 2021 to 2022
+## 7. Department contribution, January–October 2021 to 2022 (merged gift-card labels)
 
 Departments: owner-approved mapping (decision D-038). The fall in "Uncategorized" reflects more complete category labels in 2022, not lower demand; part of the rise in other departments is the same effect.
 
@@ -160,7 +160,7 @@ Departments: owner-approved mapping (decision D-038). The fall in "Uncategorized
 
 Largest dollar changes among panel categories (each with at least 30 shoppers): rises: PET_FOOD +$26,086; DRESS +$17,691; VACUUM_CLEANER +$15,730; SANDAL +$13,154; SHOES +$11,943. Falls: NOTEBOOK_COMPUTER −$45,006; ABIS_BOOK −$24,126; CELLULAR_PHONE −$16,277; COMPUTER_DRIVE_OR_STORAGE −$9,616; MONITOR −$9,351.
 
-## 8. Pandemic-era comparison (descriptive)
+## 8. Pandemic-era comparison (descriptive; categories and departments: merged gift-card labels)
 
 Comparable 12-month periods starting in March (the U.S. national emergency was declared on 2020-03-13). The periods differ in many ways at once (the sample's tenure, Amazon's offer, prices), so differences are described, not attributed to the pandemic.
 
@@ -196,7 +196,7 @@ Share of spending by department (largest eight):
 
 | Check | Result | Detail |
 | --- | --- | --- |
-| decomposition multiplies back and contributions sum to the change (nominal and real) | pass | largest relative error 1.31e-15 |
+| decomposition multiplies back and contributions sum to the change (nominal and real) | pass | largest relative error 2.21e-15 |
 | monthly trends reconcile to valid spending | pass | 41258953.83 |
 | inflation adjustment factor shrinks every year toward the base year | pass | 1.187 > 1.166 > 1.152 > 1.100 > 1.022 |
 | base month factor is 1 | pass | 1.0 |

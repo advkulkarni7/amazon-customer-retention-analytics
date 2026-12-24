@@ -284,7 +284,9 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
         "the end of the window. A horizon that runs past it is not observable and is left blank, never zero.")
     add("- **Selection bias:** every participant still held an active account in 2022–2023 (decision D-004), so "
         "customer-level return rates are inflated by design; category-level results carry the main findings.")
-    add("- **Labels:** analysis labels (gift cards under one category, D-035) unless marked \"delivered labels\".\n")
+    add("- **Labels (D-046):** every table says which category labels it uses: **merged gift-card labels** (every "
+        "gift-card candidate under one category, D-035; the main figures) or **original labels** (as delivered; the "
+        "cross-check basis). Customer-level and account-level figures do not use category labels.\n")
 
     add("## 2. Repeat rates for category-adoption cohorts (panel categories)\n")
     panel = con.execute(
@@ -296,7 +298,7 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
     for v, h, n, r in panel:
         by_version.setdefault(v, {})[h] = r
         counts[v] = n
-    names = {"source": "Delivered labels (cross-check basis)", "analysis": "Analysis labels"}
+    names = {"source": "Original labels (cross-check basis)", "analysis": "Merged gift-card labels"}
     add("Adoptions from January 2019 to October 2021, all followed for at least 365 days:\n")
     add(_table(["Labels", "Adoptions"] + [f"Within {h} days" for h in horizons], [
         [names[v], _num(counts[v])] + [_pct(by_version[v].get(h), 2) for h in horizons] for v in by_version
@@ -310,7 +312,7 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
     for c, h, n, obs, r in years:
         grid.setdefault(c, {})[h] = (obs, r)
         sizes[c] = n
-    add("\nBy adoption year (analysis labels). A blank cell means the horizon runs past the end of the window for "
+    add("\nBy adoption year (merged gift-card labels). A blank cell means the horizon runs past the end of the window for "
         "every member (or for all but too few to show), not a zero:\n")
     add(_table(["Adoption year", "Adoptions"] + [f"Within {h} days" for h in horizons], [
         [c, _num(sizes[c])] + [_pct(r, 1) if r is not None and obs >= minimum else "blank" for obs, r in
@@ -320,7 +322,7 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
         "SELECT group_name, MAX(adopters), LIST(repeat_rate ORDER BY horizon_days) FROM mart.category_repeat_rates "
         "WHERE scope = 'category type' GROUP BY 1 ORDER BY 1"
     ).fetchall()
-    add("\nBy category type (frozen typology; panel categories, adoptions 2019-01 to 2021-10). **Read with care:** "
+    add("\nBy category type (frozen typology; panel categories, adoptions 2019-01 to 2021-10; merged gift-card labels). **Read with care:** "
         "replenishable and infrequent were defined partly by repeat behaviour (repeat share and gap up to 2021-10-31), "
         "so most of the gap between them is by construction. The holiday-seasonal rule uses only the holiday index, "
         "so the comparison of holiday-seasonal with the other types is the one that does not depend on the definition.\n")
@@ -328,7 +330,7 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
                [[t, _num(n)] + [_pct(x, 1) for x in r] for t, n, r in types]))
     add("")
 
-    add("## 3. Featured categories\n")
+    add("## 3. Featured categories (merged gift-card labels; original labels give the same figures for these categories)\n")
     featured = cfg["categories"]["featured"]
     rows = []
     for f in featured:
@@ -368,7 +370,7 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
             "flags new and occasional buyers far too early; Phase 6 tests this (category-interval rule, "
             "reports/snapshots_inactivity.md).\n")
 
-    add("## 4. Kaplan–Meier check against counted rates\n")
+    add("## 4. Kaplan–Meier check against counted rates (merged gift-card labels)\n")
     km = con.execute(
         "SELECT group_name, horizon_days, km_repeat_complete_follow_up, counted_repeat_complete_follow_up, "
         "km_repeat_all_adoptions, adopters_complete, adopters_all FROM mart.kaplan_meier_horizons "
@@ -383,7 +385,7 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
     ]))
     add("")
 
-    add("## 5. Exact-period monthly retention and cumulative repeat purchasing\n")
+    add("## 5. Exact-period monthly retention and cumulative repeat purchasing (merged gift-card labels)\n")
     offsets = [1, 3, 6, 12, 24, 36]
     ret = con.execute(
         "SELECT cohort_year, cohort_size, month_offset, observable_members, retention_rate, cumulative_repeat_rate "
@@ -408,7 +410,7 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
     add("\nFull grids (every month, every category type): `data/processed/phase5/category_cohort_retention.csv` "
         "(local only).\n")
 
-    add("## 6. Annual first-observed customer cohorts (supplementary)\n")
+    add("## 6. Annual first-observed customer cohorts (supplementary; category labels not used)\n")
     cust = con.execute(
         "SELECT cohort_year, is_left_censored, horizon_days, cohort_size, observable, repeat_rate "
         "FROM mart.customer_repeat_rates ORDER BY cohort_year, horizon_days"
@@ -428,7 +430,7 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
     ]))
     add("")
 
-    add("## 7. Purchase cycles\n")
+    add("## 7. Purchase cycles (merged gift-card labels; \"all purchases\" does not use category labels)\n")
     cycles = con.execute(
         "SELECT category, repeat_customers, gaps, interval_median, interval_p25, interval_p75, customer_weighted_median, "
         "interval_mean, customer_weighted_mean FROM mart.purchase_cycles WHERE scope IN ('account', 'category type (panel)') "
@@ -444,7 +446,7 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
     ], "lrrrrrrr"))
     add("")
 
-    add("## 8. Reactivation\n")
+    add("## 8. Reactivation (relationships: merged gift-card labels; accounts: category labels not used)\n")
     react = con.execute(
         "SELECT level, year, is_left_censored, purchase_kind, share_of_purchase_days FROM mart.reactivation ORDER BY 1, 2, 4"
     ).fetchall()
@@ -462,7 +464,7 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
     ], "llrrr"))
     add("")
 
-    add("## 9. Department retention\n")
+    add("## 9. Department retention (merged gift-card labels)\n")
     deps = con.execute(
         f"""SELECT d.department, MAX(d.adopters), LIST(d.repeat_rate ORDER BY d.horizon_days), b.categories,
                    b.categories_with_enough_adoptions, b.mean_category_repeat_90, b.mean_category_repeat_365

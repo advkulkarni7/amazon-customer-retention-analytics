@@ -1,6 +1,6 @@
 # Department mapping: one-page summary (approved 2026-12-23)
 
-> **Provisional: based on the Kaggle copy of doi:10.7910/DVN/YGLYDY. The comparison with the Harvard Dataverse original is pending (decision D-031).** Analysis category labels (gift cards under one category, D-035). Spending share = share of labelled spending (uncategorized purchases excluded). Approved by the owner, including the flagged categories as placed; rules in `data/reference/department_rules.yaml`, every category in [department_mapping_draft.csv](department_mapping_draft.csv).
+> **Provisional: based on the Kaggle copy of doi:10.7910/DVN/YGLYDY. The comparison with the Harvard Dataverse original is pending (decision D-031).** Merged gift-card labels (every gift-card candidate under one category, D-035). Spending share = share of labelled spending (uncategorized purchases excluded). Approved by the owner, including the flagged categories as placed; rules in `data/reference/department_rules.yaml`, every category in [department_mapping_draft.csv](department_mapping_draft.csv).
 
 | Department | Categories | Panel | Spending share | Five largest categories (by spending) |
 | --- | ---: | ---: | ---: | --- |

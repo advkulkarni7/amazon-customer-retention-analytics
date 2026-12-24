@@ -36,6 +36,7 @@ REQUIRED_SECTIONS = (
     "survey",
     "sensitivity",
     "retail_calendar",
+    "seasonality",
     "flags",
 )
 
@@ -197,6 +198,18 @@ def validate_config(cfg: dict[str, Any]) -> None:
         _require(snapshot in snapshots["primary"] and snapshot < modeling["evaluation_snapshot"],
                  "inactivity.calibration_snapshots must be primary snapshots before the evaluation snapshot")
     _require(inactivity["calibration_objective"] == "youden", "inactivity.calibration_objective must be youden")
+    calendar = cfg["retail_calendar"]
+    for event in calendar.get("promotional_events") or []:
+        _require(event["start"] <= event["end"] and str(event.get("source", "")).startswith("http"),
+                 f"promotional event {event} needs start <= end and a source URL")
+    _require(not calendar.get("promotional_events") or calendar["promotional_events_verified"] is True,
+             "promotional events must be verified against sources before use (spec Section 15)")
+    seasonality = cfg["seasonality"]
+    _require(all(date(y, 12, 31) <= analysis["end_date"] for y in seasonality["index_years"]),
+             "seasonality.index_years must be complete calendar years inside the window")
+    _require(all(y + 1 in seasonality["index_years"] or date(y + 1, 12, 31) <= analysis["end_date"]
+                 for y in seasonality["cohort_years"]),
+             "seasonality.cohort_years need the following year's holiday season inside the window")
     retention = cfg["retention"]
     from datetime import timedelta
     _require(analysis["data_start"] < retention["adoption_start"] < analysis["end_date"],

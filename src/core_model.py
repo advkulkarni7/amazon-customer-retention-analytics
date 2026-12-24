@@ -494,7 +494,7 @@ def render_framework_report(ctx: StageContext, checks: list[tuple[str, bool, str
         "SELECT label_version, named_categories, panel_categories, panel_records, panel_spending, total_spending "
         "FROM meta.panel_summary WHERE run_id = ? ORDER BY label_version DESC", [run]
     ).fetchall()
-    names = {"source": "Labels as delivered", "analysis": f"Analysis labels (gift cards under {gift})"}
+    names = {"source": "Original labels", "analysis": f"Merged gift-card labels (gift cards under {gift})"}
     add(_table(["Labels", "Named categories", "Panel categories", "Panel records", "Panel spending share"], [
         [names[v], _n(c), _n(p), _n(r), _pct(s, t)] for v, c, p, r, s, t in rows
     ]))
@@ -507,7 +507,7 @@ def render_framework_report(ctx: StageContext, checks: list[tuple[str, bool, str
     add(f"\nCategories entering or leaving the panel when gift cards are relabelled: "
         f"{', '.join(f'{c} ({'leaves' if s else 'enters'})' for c, s, _ in changed) or 'none'}.\n")
 
-    add(f"## 2. Gift-card records moved to {gift} (decision D-035)\n")
+    add(f"## 2. Gift-card records moved to {gift} (decision D-035): original labels against merged gift-card labels\n")
     moved = con.execute(
         "SELECT source_is_gift_card_category, COUNT(*), SUM(records), SUM(spending), "
         "SUM(records) FILTER (WHERE panel_on_source_labels) FROM meta.gift_card_relabel WHERE run_id = ? GROUP BY 1 ORDER BY 1 DESC",
@@ -548,7 +548,7 @@ def render_framework_report(ctx: StageContext, checks: list[tuple[str, bool, str
     add(f"\nRaw holiday index: November–December purchase-days per day ÷ January–October purchase-days per day, "
         f"{cfg['analysis']['seasonality_years'][0]}–{cfg['analysis']['seasonality_years'][-1]} pooled.\n")
 
-    add("## 3. Point-in-time category eligibility\n")
+    add("## 3. Point-in-time category eligibility (merged gift-card labels)\n")
     add(f"Eligible: at least {cfg['eligibility']['snapshot_category_min_shoppers']} distinct shoppers in the "
         f"{cfg['snapshots']['feature_window_months']} calendar months ending on the reference date (spec Section 12); "
         "only purchases on or before that date are read. Function: `core.eligible_categories(ref_date, months, min_shoppers)`.\n")
@@ -558,8 +558,8 @@ def render_framework_report(ctx: StageContext, checks: list[tuple[str, bool, str
     ]))
     add("")
 
-    add("## 4. Category typology (proposal; not yet frozen)\n" if not types["frozen"] else
-        "## 4. Category typology (frozen)\n")
+    add("## 4. Category typology (proposal; not yet frozen; merged gift-card labels)\n" if not types["frozen"] else
+        "## 4. Category typology (frozen; merged gift-card labels)\n")
     add(f"Measures use purchases up to {types['data_end']} only. Holiday index: seasons "
         f"{', '.join(map(str, types['holiday_seasons']))}, divided by the same index pooled over a reference panel built from "
         f"{', '.join(map(str, types['reference_panel_years']))}, so no November 2021 or later purchase is used. "
@@ -646,7 +646,7 @@ def render_framework_report(ctx: StageContext, checks: list[tuple[str, bool, str
     add(f"\nFull measures for every category: [category_typology.csv](category_typology.csv). "
         f"Frozen assignment: `data/reference/category_typology_frozen.csv`.\n")
 
-    add("## 5. Departments (approved 2026-12-23)\n")
+    add("## 5. Departments (approved 2026-12-23; merged gift-card labels)\n")
     deps = con.execute(
         "SELECT department, COUNT(*), COUNT(*) FILTER (WHERE is_panel), SUM(valid_records), SUM(spending) "
         "FROM core.dim_category GROUP BY 1 ORDER BY SUM(spending) DESC"
@@ -658,7 +658,7 @@ def render_framework_report(ctx: StageContext, checks: list[tuple[str, bool, str
         "[department_mapping_draft.csv](department_mapping_draft.csv); one-page summary with the uncertain panel categories: "
         "[department_summary.md](department_summary.md). Rules: `data/reference/department_rules.yaml`.\n")
 
-    add("## 6. Featured categories\n")
+    add("## 6. Featured categories (merged gift-card labels)\n")
     featured = con.execute(
         "SELECT featured_role, category, category_type, department, shoppers FROM core.dim_category "
         "WHERE is_featured ORDER BY featured_role, shoppers DESC"
@@ -689,7 +689,7 @@ def render_department_summary(ctx: StageContext) -> str:
     ).fetchall()
     out = [
         "# Department mapping: one-page summary (approved 2026-12-23)\n",
-        f"> **{source_label(ctx.cfg)}** Analysis category labels (gift cards under one category, D-035). "
+        f"> **{source_label(ctx.cfg)}** Merged gift-card labels (every gift-card candidate under one category, D-035). "
         "Spending share = share of labelled spending (uncategorized purchases excluded). Approved by the owner, "
         "including the flagged categories as placed; rules in `data/reference/department_rules.yaml`, every category in "
         "[department_mapping_draft.csv](department_mapping_draft.csv).\n",

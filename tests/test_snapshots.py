@@ -173,3 +173,9 @@ def test_matched_volume_rule_1_equals_the_90_day_rule(db):
                       "JOIN mart.overdue_rules AS r USING (snapshot_date, label_version) "
                       "WHERE m.rule_order = 1 AND r.rule_order = 1")
     assert pairs and all(abs(a - b) < 1e-9 for a, b in pairs)
+
+
+def test_interval_robustness_table(db):
+    rows = _rows(db, "SELECT label_version, COUNT(*), COUNT(*) FILTER (WHERE uses_outcome_year) "
+                     "FROM mart.category_interval_robustness GROUP BY 1")
+    assert rows and all(n == 18 and leak == 2 for _, n, leak in rows)

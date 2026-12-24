@@ -100,6 +100,10 @@ Tables in `database/amazon_analytics.duckdb` (local only, never committed), laye
 - **Grain:** label version × category × customer (customer-level; local only, never exported). **Key:** (`label_version`, `category`, `customer_id`). `label_version` is `source` (delivered labels) or `analysis`.
 - **Columns:** `label_version`, `category`, `customer_id`, `first_date` (first observed purchase-day in the category), `second_date` (next purchase-day; NULL if none), `gap_days`, `follow_up_days` (days from `first_date` to the end of the window), `is_adoption` (`first_date` on or after 2019-01-01; 2018 is look-back), `purchase_days`.
 
+### core.retail_calendar
+- **Grain:** date × event. **Key:** (`date`, `event`). Verified promotions (Prime Day, Prime Early Access, with sources in `config.yaml`), rule-based holidays computed in `src/retail_calendar.py` (Easter, Mother's Day, Father's Day, Thanksgiving, Black Friday, Cyber Monday), fixed holidays, the Black Friday to Cyber Monday window and the back-to-school window. Explanatory only: never model features (A11).
+- **Columns:** `date`, `event`, `event_group` (verified promotion / rule-based holiday / fixed holiday / promotion window / labeled window convention).
+
 ## Snapshot layers (Phase 6)
 
 History tables (schema `snap`) read only purchases on or before the snapshot date; outcome tables (schema `outcome`) read only purchases after it (checked on every run and by tests). Both label versions are stored (`label_version` = `source` or `analysis`). Customer-level; local only.
@@ -145,6 +149,12 @@ Aggregated analysis tables; small-group suppression is applied when they are exp
 | `mart.extended_history` / `mart.extended_history_features` | Snapshot × label version (× group) | One-purchase-day relationships with and without earlier history; history coverage and features |
 | `mart.missingness_sensitivity` | Snapshot × label version | Earlier-window missing-category rate, exposure, and the history comparison on accounts without uncategorized earlier purchases |
 | `mart.same_product_returns` | Snapshot × label version | Same-product repeat among returning inactive relationships, by return kind |
+| `mart.category_interval_robustness` | Label version × interval definition | The official rule 5 figure and 17 alternative interval definitions at the 90-day volume (D-045) |
+| `mart.holiday_index_variants` / `mart.holiday_summary` | Variant × label version (× category) | Raw holiday indices and the panel summary, baseline and promotion-sensitivity variants |
+| `mart.holiday_indices` / `mart.holiday_index_by_year` | Label version × category (× year) | Raw, panel-adjusted and year-normalized indices; holiday concentration |
+| `mart.monthly_seasonality` / `mart.month_of_year_index` | Month | Purchase-days per day and monthly indices (accounts and panel), retail events per month |
+| `mart.holiday_cohorts` | Label version × category × cohort | First holiday buyers and their returns in Jan–Feb, Jan–Oct and the next holiday (with and without a Jan–Oct purchase) |
+| `mart.return_probability_by_recency` | Snapshot × category type × recency band | Data for the signature chart (merged gift-card labels) |
 
 ## Meta layer
 

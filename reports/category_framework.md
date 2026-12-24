@@ -2,7 +2,7 @@
 
 > **Provisional: based on the Kaggle copy of doi:10.7910/DVN/YGLYDY. The comparison with the Harvard Dataverse original is pending (decision D-031).**
 >
-> Run `af50fd662fb5`, generated 2026-12-23 by `python run_pipeline.py` (stages `core_model` and `category_framework`). Aggregates only.
+> Run `82dad82b01be`, generated 2026-12-24 by `python run_pipeline.py` (stages `core_model` and `category_framework`). Aggregates only.
 
 ## 1. Category panel on both label versions
 
@@ -10,12 +10,12 @@ A category is in the panel if it has at least 100 shoppers in each of 2018, 2019
 
 | Labels | Named categories | Panel categories | Panel records | Panel spending share |
 | --- | ---: | ---: | ---: | ---: |
-| Labels as delivered | 1,870 | 302 | 1,179,823 | 63.39% |
-| Analysis labels (gift cards under GIFT_CARD) | 1,863 | 302 | 1,187,633 | 63.95% |
+| Original labels | 1,870 | 302 | 1,179,823 | 63.39% |
+| Merged gift-card labels (gift cards under GIFT_CARD) | 1,863 | 302 | 1,187,633 | 63.95% |
 
 Categories entering or leaving the panel when gift cards are relabelled: none.
 
-## 2. Gift-card records moved to GIFT_CARD (decision D-035)
+## 2. Gift-card records moved to GIFT_CARD (decision D-035): original labels against merged gift-card labels
 
 | Delivered label | Labels | Records moved | Spending moved | From panel categories |
 | --- | ---: | ---: | ---: | ---: |
@@ -45,7 +45,7 @@ Panel categories that lose the most records (smaller labels are counted in the t
 
 Raw holiday index: November–December purchase-days per day ÷ January–October purchase-days per day, 2018–2021 pooled.
 
-## 3. Point-in-time category eligibility
+## 3. Point-in-time category eligibility (merged gift-card labels)
 
 Eligible: at least 100 distinct shoppers in the 12 calendar months ending on the reference date (spec Section 12); only purchases on or before that date are read. Function: `core.eligible_categories(ref_date, months, min_shoppers)`.
 
@@ -59,7 +59,7 @@ Eligible: at least 100 distinct shoppers in the 12 calendar months ending on the
 | 2021-10-31 | 595 |
 | 2022-10-31 | 609 |
 
-## 4. Category typology (frozen)
+## 4. Category typology (frozen; merged gift-card labels)
 
 Measures use purchases up to 2021-10-31 only. Holiday index: seasons 2018, 2019, 2020, divided by the same index pooled over a reference panel built from 2018, 2019, 2020, so no November 2021 or later purchase is used. Categories with fewer than 100 shoppers by 2021-10-31 are "other". Type names (decision D-039): **holiday-seasonal** detects a November–December peak only; **infrequent** means rarely repurchased, which includes long-cycle consumables such as water filters.
 
@@ -121,7 +121,7 @@ Largest panel categories of each type:
 
 Full measures for every category: [category_typology.csv](category_typology.csv). Frozen assignment: `data/reference/category_typology_frozen.csv`.
 
-## 5. Departments (approved 2026-12-23)
+## 5. Departments (approved 2026-12-23; merged gift-card labels)
 
 | Department | Categories | Panel categories | Records | Share of labelled spending |
 | --- | ---: | ---: | ---: | ---: |
@@ -151,7 +151,7 @@ Full measures for every category: [category_typology.csv](category_typology.csv)
 
 Every category with its department and the rule that placed it: [department_mapping_draft.csv](department_mapping_draft.csv); one-page summary with the uncertain panel categories: [department_summary.md](department_summary.md). Rules: `data/reference/department_rules.yaml`.
 
-## 6. Featured categories
+## 6. Featured categories (merged gift-card labels)
 
 | Role | Category | Type | Department | Shoppers |
 | --- | --- | --- | --- | ---: |

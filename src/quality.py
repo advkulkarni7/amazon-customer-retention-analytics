@@ -413,7 +413,9 @@ def render_report(ctx: StageContext, matrix: list[dict[str, Any]], checks: list[
     add("# Data quality report\n")
     add(f"> **{source_label(cfg)}**\n>\n> Run `{run}`, generated {generated} by `python run_pipeline.py` "
         "(stage `data_quality_report`). Aggregates only: no customer identifiers, product titles or "
-        "record-level values. Specification: Section 6; plan: Phase 2.\n")
+        "record-level values. Specification: Section 6; plan: Phase 2. Category figures use the **original labels** "
+        "(as delivered); the merged gift-card labels start in Phase 3 (decision D-035). Every other figure does not "
+        "use category labels.\n")
 
     add("## 1. From raw records to the analytical dataset\n")
     add(_table(["Step", "Records"], [
@@ -430,10 +432,10 @@ def render_report(ctx: StageContext, matrix: list[dict[str, Any]], checks: list[
          f"in the window (first {s.first_valid_date}, last {s.last_valid_date})"],
         ["Spending (unit price × quantity, exact decimals)", _money(s.valid_spending)],
         ["Units", _n(s.valid_units)],
-        ["Named categories", _n(s.named_categories)],
-        ["Records with a missing category", f"{_n(s.missing_category_records)} ({_pct(s.missing_category_records, s.valid_records)})"],
+        ["Named categories (original labels)", _n(s.named_categories)],
+        ["Records with a missing category (original labels)", f"{_n(s.missing_category_records)} ({_pct(s.missing_category_records, s.valid_records)})"],
         ["Customer purchase-days", _n(s.customer_purchase_days)],
-        ["Customer-category purchase-days (named categories)", _n(s.customer_category_purchase_days)],
+        ["Customer-category purchase-days (named categories, original labels)", _n(s.customer_category_purchase_days)],
         ["Customer-product purchase-days (known product IDs)", _n(s.customer_product_purchase_days)],
         ["De-duplicated version: records / spending", f"{_n(s.dedup_records)} / {_money(s.dedup_spending)}"],
     ]))
@@ -474,7 +476,7 @@ def render_report(ctx: StageContext, matrix: list[dict[str, Any]], checks: list[
         add("None. Every record has a customer ID, a parseable date, a price in whole cents and a positive whole quantity.")
     add("")
 
-    add("## 4. Metadata completeness by year\n")
+    add("## 4. Metadata completeness by year (original labels)\n")
     years = con.execute(
         "SELECT YEAR(order_month), SUM(records), SUM(missing_category), SUM(missing_title), SUM(missing_product_id), "
         "SUM(missing_shipping_state) FROM meta.dq_missingness_by_month WHERE run_id = ? GROUP BY 1 ORDER BY 1", [run]
@@ -486,7 +488,7 @@ def render_report(ctx: StageContext, matrix: list[dict[str, Any]], checks: list[
     ]))
     add("\nMonthly detail: `data/processed/phase2/dq_missingness_by_month.csv` (local only).\n")
 
-    add("## 5. Missing categories alongside missing titles\n")
+    add("## 5. Missing categories alongside missing titles (original labels)\n")
     cross = con.execute(
         "SELECT category_missing, title_missing, product_id_missing, records, spending FROM meta.dq_missing_crosstab "
         "WHERE run_id = ? ORDER BY 1 DESC, 2 DESC, 3 DESC", [run]
@@ -498,7 +500,7 @@ def render_report(ctx: StageContext, matrix: list[dict[str, Any]], checks: list[
     add(f"\n{_n(both)} of {_n(s.missing_category_records)} missing-category records "
         f"({_pct(both, s.missing_category_records)}) also lack a title.\n")
 
-    add("## 6. Product IDs and category labels\n")
+    add("## 6. Product IDs and category labels (original labels)\n")
     counts = con.execute(
         "SELECT categories_per_product, products, records FROM meta.dq_product_category_counts WHERE run_id = ? ORDER BY 1",
         [run],
@@ -517,7 +519,7 @@ def render_report(ctx: StageContext, matrix: list[dict[str, Any]], checks: list[
     ]))
     add("\nCategory stays on the purchase record and no single category is forced onto a product (spec Section 6).\n")
 
-    add("## 7. Category coverage by year\n")
+    add("## 7. Category coverage by year (original labels)\n")
     coverage = con.execute(
         "SELECT order_year, named_categories, first_seen_categories, last_seen_categories, uncategorized_records, "
         "records, uncategorized_spending, spending FROM meta.dq_category_coverage_by_year WHERE run_id = ? ORDER BY 1",
@@ -568,7 +570,7 @@ def render_report(ctx: StageContext, matrix: list[dict[str, Any]], checks: list[
     add("\nWithout order identifiers, a repeated row can be a genuine second order of the same item on the same day or "
         "a duplicate in the export. Repeated rows are kept; the de-duplicated version is a sensitivity check.\n")
 
-    add("## 11. Missing categories inside snapshot history windows\n")
+    add("## 11. Missing categories inside snapshot history windows (original labels)\n")
     windows = con.execute(
         "SELECT snapshot_date, window_months, window_start, window_end, records, missing_category_records, participants, "
         "participants_with_missing_category FROM meta.dq_missing_by_snapshot_window WHERE run_id = ? ORDER BY 1, 2",

@@ -318,9 +318,10 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
     add(f"> **{source_label(cfg)}**\n>\n> Run `{ctx.run_id}`, generated {datetime.now(timezone.utc):%Y-%m-%d} by "
         "`python run_pipeline.py` (stage `exploratory_analysis`). Aggregates only. Descriptive results: no causal claims. "
         "Customer-level figures describe this sample of volunteers who held active accounts in 2022–2023, not Amazon "
-        "customers in general.\n")
+        "customers in general. Spending, accounts, purchase-days and units do not use category labels; category "
+        "figures (categories per account, coverage, departments) use the **merged gift-card labels** (D-035, D-046).\n")
 
-    add("## 1. Purchasing trends\n")
+    add("## 1. Purchasing trends (categories per account: merged gift-card labels)\n")
     rows = con.execute(
         "SELECT period_type, year, is_complete_period, active_accounts, purchase_days_per_account, spend_per_purchase_day, "
         "spending_nominal, spending_real, nominal_change_pct, real_change_pct, category_diversity "
@@ -441,7 +442,7 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
     add("\nEvery participant held an active account when the data were collected (November 2022 – March 2023), so "
         "\"still active\" is inflated by design (selection bias, decision D-004).\n")
 
-    add("## 6. Category coverage\n")
+    add("## 6. Category coverage (merged gift-card labels)\n")
     cov = con.execute(
         "SELECT period, coverage_group, spending_share FROM mart.category_coverage WHERE label_version = 'analysis' "
         "ORDER BY period, coverage_group"
@@ -449,15 +450,15 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
     periods = sorted({p for p, _, _ in cov}, key=lambda p: (p == "whole window", p))
     groups = ["panel", "other named", "uncategorized"]
     lookup = {(p, g): s for p, g, s in cov}
-    add("Share of spending by category group (analysis labels: gift cards under one category; the panel benchmark "
-        "of 63.39% uses the delivered labels, see the category framework report).\n")
+    add("Share of spending by category group (merged gift-card labels; the panel figure of 63.39% uses the original "
+        "labels, see the category framework report).\n")
     add(_table(["Period", "Panel categories", "Other named categories", "Uncategorized"], [
         [p + (" (Jan–Oct)" if p == str(cfg["analysis"]["end_date"].year) else "")]
         + [f"{100 * lookup.get((p, g), 0):.1f}%" for g in groups] for p in periods
     ]))
     add("")
 
-    add(f"## 7. Department contribution, January–October {headline[0]} to {headline[1]}\n")
+    add(f"## 7. Department contribution, January–October {headline[0]} to {headline[1]} (merged gift-card labels)\n")
     deps = con.execute(
         "SELECT department, MAX(spending) FILTER (WHERE year = ?), MAX(spending) FILTER (WHERE year = ?), "
         "MAX(spending_share) FILTER (WHERE year = ?), MAX(change_vs_previous_year) FILTER (WHERE year = ?), "
@@ -484,7 +485,7 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
             f"{min_group} shoppers): rises: " + "; ".join(f"{c} {_dollars(v)}" for c, _, v in rise)
             + ". Falls: " + "; ".join(f"{c} {_dollars(v)}" for c, _, v in fall) + ".\n")
 
-    add("## 8. Pandemic-era comparison (descriptive)\n")
+    add("## 8. Pandemic-era comparison (descriptive; categories and departments: merged gift-card labels)\n")
     pand = con.execute(
         "SELECT period_label, days, active_accounts, purchase_days_per_account, real_spend_per_purchase_day, "
         "units_per_purchase_day, spending_real, category_diversity FROM mart.pandemic_comparison ORDER BY period_start"

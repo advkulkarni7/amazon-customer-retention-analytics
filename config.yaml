@@ -185,7 +185,21 @@ retail_calendar:                  # D-026 / A11; explanatory flags only, never m
   fixed_dates: {new_years_day: "01-01", valentines_day: "02-14", halloween: "10-31", christmas: "12-25"}
   rule_based: [easter, mothers_day, fathers_day, thanksgiving, black_friday, cyber_monday]
   back_to_school_window: {start: "08-01", end: "09-15"}   # convention; starts after Prime Day (A11 revised)
-  promotional_events_verified: false                      # Prime Day dates verified in Phase 7
+  # Promotional events (spec Section 15), each verified on 2026-12-23 against the source listed.
+  promotional_events:
+    - {event: Prime Day, start: 2018-07-16, end: 2018-07-17, source: "https://press.aboutamazon.com/2018/7/amazon-announces-prime-day-2018-an-epic-day-and-a-half-of-our-best-deals-starting-july-16-with-more-than-one-million-deals-worldwide"}
+    - {event: Prime Day, start: 2019-07-15, end: 2019-07-16, source: "https://techcrunch.com/2019/06/24/amazon-prime-day-2019-expands-to-become-a-48-hour-sale-on-july-15-16/"}
+    - {event: Prime Day, start: 2020-10-13, end: 2020-10-14, source: "https://press.aboutamazon.com/news-releases/news-release-details/prime-day-deals-revealed-jumpstart-your-holiday-shopping-october"}
+    - {event: Prime Day, start: 2021-06-21, end: 2021-06-22, source: "https://press.aboutamazon.com/2021/6/prime-day-arrives-on-june-21-22-two-days-of-epic-savings-on-more-than-2-million-deals-globally"}
+    - {event: Prime Day, start: 2022-07-12, end: 2022-07-13, source: "https://fortune.com/2022/06/16/amazon-prime-day-2022-dates-july-12-13"}
+    - {event: Prime Early Access Sale, start: 2022-10-11, end: 2022-10-12, source: "https://techcrunch.com/2022/09/26/amazon-is-holding-a-prime-early-access-sale-on-october-11-and-12/"}
+  promotional_events_verified: true                       # verified 2026-12-23 (D-047)
+
+seasonality:                      # Phase 7
+  index_years: [2018, 2019, 2020, 2021]   # complete years pooled for holiday indices (spec Section 15)
+  index_threshold: 2.0            # "at least 2.0" counts for raw and panel-adjusted indices
+  cohort_years: [2018, 2019, 2020]        # first holiday purchase in these seasons (holiday cohorts)
+  recency_bucket_days: 30         # signature chart: return probability by days since the last purchase
 
 flags:                            # Phase 2 record flags (D-032). Flags never remove records.
   # Gift card candidates: a gift-card category label, or a gift-card title that is

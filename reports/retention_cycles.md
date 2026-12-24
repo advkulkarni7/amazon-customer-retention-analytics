@@ -2,7 +2,7 @@
 
 > **Provisional: based on the Kaggle copy of doi:10.7910/DVN/YGLYDY. The comparison with the Harvard Dataverse original is pending (decision D-031).**
 >
-> Run `af50fd662fb5`, generated 2026-12-23 by `python run_pipeline.py` (stage `retention_cycles`). Aggregates only; cells for groups of fewer than 30 accounts are suppressed (–).
+> Run `82dad82b01be`, generated 2026-12-24 by `python run_pipeline.py` (stage `retention_cycles`). Aggregates only; cells for groups of fewer than 30 accounts are suppressed (–).
 
 ## 1. Definitions
 
@@ -10,7 +10,7 @@
 - **Event:** the next purchase-day in the same category. **Repeat within k days:** it falls at most k days after the index (exact days; February 29 is an ordinary day).
 - **Censoring:** every participant is observed to 2022-10-31, so the only right-censoring is the end of the window. A horizon that runs past it is not observable and is left blank, never zero.
 - **Selection bias:** every participant still held an active account in 2022–2023 (decision D-004), so customer-level return rates are inflated by design; category-level results carry the main findings.
-- **Labels:** analysis labels (gift cards under one category, D-035) unless marked "delivered labels".
+- **Labels (D-046):** every table says which category labels it uses: **merged gift-card labels** (every gift-card candidate under one category, D-035; the main figures) or **original labels** (as delivered; the cross-check basis). Customer-level and account-level figures do not use category labels.
 
 ## 2. Repeat rates for category-adoption cohorts (panel categories)
 
@@ -18,10 +18,10 @@ Adoptions from January 2019 to October 2021, all followed for at least 365 days:
 
 | Labels | Adoptions | Within 30 days | Within 60 days | Within 90 days | Within 180 days | Within 365 days |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Delivered labels (cross-check basis) | 215,499 | 7.91% | 11.69% | 14.68% | 21.64% | 32.36% |
-| Analysis labels | 215,375 | 7.91% | 11.69% | 14.68% | 21.64% | 32.37% |
+| Original labels (cross-check basis) | 215,499 | 7.91% | 11.69% | 14.68% | 21.64% | 32.36% |
+| Merged gift-card labels | 215,375 | 7.91% | 11.69% | 14.68% | 21.64% | 32.37% |
 
-By adoption year (analysis labels). A blank cell means the horizon runs past the end of the window for every member (or for all but too few to show), not a zero:
+By adoption year (merged gift-card labels). A blank cell means the horizon runs past the end of the window for every member (or for all but too few to show), not a zero:
 
 | Adoption year | Adoptions | Within 30 days | Within 60 days | Within 90 days | Within 180 days | Within 365 days |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -30,7 +30,7 @@ By adoption year (analysis labels). A blank cell means the horizon runs past the
 | 2021 | 77,252 | 7.8% | 11.2% | 13.9% | 20.0% | 30.4% |
 | 2022 | 51,705 | 7.6% | 10.9% | 13.5% | 20.0% | blank |
 
-By category type (frozen typology; panel categories, adoptions 2019-01 to 2021-10). **Read with care:** replenishable and infrequent were defined partly by repeat behaviour (repeat share and gap up to 2021-10-31), so most of the gap between them is by construction. The holiday-seasonal rule uses only the holiday index, so the comparison of holiday-seasonal with the other types is the one that does not depend on the definition.
+By category type (frozen typology; panel categories, adoptions 2019-01 to 2021-10; merged gift-card labels). **Read with care:** replenishable and infrequent were defined partly by repeat behaviour (repeat share and gap up to 2021-10-31), so most of the gap between them is by construction. The holiday-seasonal rule uses only the holiday index, so the comparison of holiday-seasonal with the other types is the one that does not depend on the definition.
 
 | Type | Adoptions | Within 30 days | Within 60 days | Within 90 days | Within 180 days | Within 365 days |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -39,7 +39,7 @@ By category type (frozen typology; panel categories, adoptions 2019-01 to 2021-1
 | other | 126,586 | 7.8% | 11.3% | 14.2% | 21.2% | 32.2% |
 | replenishable | 30,978 | 11.9% | 19.1% | 24.5% | 34.9% | 47.2% |
 
-## 3. Featured categories
+## 3. Featured categories (merged gift-card labels; original labels give the same figures for these categories)
 
 Repeat rates for adoptions from January 2019 to October 2021; Kaplan–Meier median time to the second purchase-day over all adoptions from 2019 (censored at the end of the window); median gaps over the whole window, interval-weighted (every gap once) and customer-weighted (each repeat shopper's median gap once).
 
@@ -63,7 +63,7 @@ Repeat rates for adoptions from January 2019 to October 2021; Kaplan–Meier med
 
 **Why the typical gap misleads.** Pet food's median gap between purchase-days is 22 days, yet half of new pet food buyers take more than 156 days to buy pet food again (Kaplan–Meier median). Both are correct: the pooled gap is dominated by heavy, regular buyers, who contribute many short gaps, while a typical shopper's own median gap is 45 days and many new buyers never return within a year. A rule that treats a relationship as overdue once it passes the category's pooled gap therefore flags new and occasional buyers far too early; Phase 6 tests this (category-interval rule, reports/snapshots_inactivity.md).
 
-## 4. Kaplan–Meier check against counted rates
+## 4. Kaplan–Meier check against counted rates (merged gift-card labels)
 
 All panel adoptions from 2019. On the adoptions with complete follow-up for a horizon, the Kaplan–Meier estimate equals the counted rate (exit check). Over all adoptions, Kaplan–Meier also uses the partly followed ones, so it can differ from the counted rate, which uses only the complete ones.
 
@@ -75,7 +75,7 @@ All panel adoptions from 2019. On the adoptions with complete follow-up for a ho
 | 180 | 251,194 | 21.233% | 21.233% | 282,122 | 21.109% |
 | 365 | 215,375 | 32.366% | 32.366% | 282,122 | 31.718% |
 
-## 5. Exact-period monthly retention and cumulative repeat purchasing
+## 5. Exact-period monthly retention and cumulative repeat purchasing (merged gift-card labels)
 
 Panel category adoptions by adoption year. Retention in month m: the share of members who bought in the category in the calendar month m months after adopting, among members observable in that month. Blank: not observable.
 
@@ -99,7 +99,7 @@ Panel category adoptions by adoption year. Retention in month m: the share of me
 
 Full grids (every month, every category type): `data/processed/phase5/category_cohort_retention.csv` (local only).
 
-## 6. Annual first-observed customer cohorts (supplementary)
+## 6. Annual first-observed customer cohorts (supplementary; category labels not used)
 
 Customers by the year of their first observed purchase; repeat = any next purchase-day. The 2018 cohort is left-censored (its members may have bought before 2018). Cohorts under the publication minimum are suppressed.
 
@@ -111,7 +111,7 @@ Customers by the year of their first observed purchase; repeat = any next purcha
 | 2021 | 109 | 49.5% | 67.9% | 78.0% | 87.2% | 96.5% |
 | 2022 | < 30 | – | – | – | – | – |
 
-## 7. Purchase cycles
+## 7. Purchase cycles (merged gift-card labels; "all purchases" does not use category labels)
 
 Days between consecutive purchase-days over the whole window. Interval-weighted statistics count every gap once (frequent buyers weigh more); customer-weighted statistics count each repeat shopper once (for the category-type rows, each shopper–category relationship once).
 
@@ -123,7 +123,7 @@ Days between consecutive purchase-days over the whole window. Interval-weighted 
 | panel, other | 102,690 | 366,154 | 88 | 22–263 | 196.0 | 194.6 | 316.8 |
 | panel, replenishable | 31,336 | 200,269 | 42 | 17–115 | 105.0 | 111.6 | 227.1 |
 
-## 8. Reactivation
+## 8. Reactivation (relationships: merged gift-card labels; accounts: category labels not used)
 
 Purchase-days by the gap since the previous one: reactivation = at least 90 days without a purchase (at the account level, or in the same category for relationships). 2018 has no look-back, so its "first observed" share is inflated, and the share keeps falling in later years partly because the look-back grows longer: a purchase after a gap reaching back before 2018 is counted as first observed.
 
@@ -140,7 +140,7 @@ Purchase-days by the gap since the previous one: reactivation = at least 90 days
 | customer x panel category (analysis labels) | 2021 | 28.5% | 37.1% | 34.4% |
 | customer x panel category (analysis labels) | 2022 | 23.2% | 38.1% | 38.6% |
 
-## 9. Department retention
+## 9. Department retention (merged gift-card labels)
 
 First observed purchase-day in a department (any of its categories) from January 2019 to October 2021, and the next one in the same department. **A department repeats more easily the more categories it holds**, because a purchase in any of them counts as a return, so the department ranking mostly reflects breadth: across departments, the rank correlation between the 365-day department rate and the number of categories is 0.51, against 0.35 with the average category-level rate, and a department's rate is typically 3.1 times its average category rate. The average category-level rate covers categories with at least 30 adoptions in the same period.
 
