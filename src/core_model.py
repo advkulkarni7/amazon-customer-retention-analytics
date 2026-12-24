@@ -538,7 +538,7 @@ def render_framework_report(ctx: StageContext, checks: list[tuple[str, bool, str
     top = con.execute(
         "SELECT source_category, records, source_category_records, panel_on_source_labels, holiday_index_source_labels, "
         "holiday_index_analysis_labels FROM meta.gift_card_relabel WHERE run_id = ? AND NOT source_is_gift_card_category "
-        "AND panel_on_source_labels ORDER BY records DESC LIMIT 12", [run]
+        "AND panel_on_source_labels ORDER BY records DESC, source_category LIMIT 12", [run]
     ).fetchall()
     add("Panel categories that lose the most records (smaller labels are counted in the totals above only):\n")
     fmt = lambda x: "–" if x is None else f"{x:.3f}"  # noqa: E731

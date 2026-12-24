@@ -171,6 +171,17 @@ modeling:
   holiday_shopper_volumes: [500, 1000]   # one category per shopper with the holiday model (owner's cross-check)
   within_category_min_class: 30    # supported category: at least 30 returners and 30 non-returners (R8)
 
+forecasting:                      # Phase 10 (spec Section 20); panel rule: eligibility.forecast_panel_years / forecast_min_shoppers
+  # Measure: monthly customer-category purchase-days on a complete category-month grid.
+  # Rolling one-step-ahead: each month's forecast uses only actuals from earlier months.
+  moving_average_months: 3        # trailing moving average of the 3 months before the forecast month
+  seasonal_lag_months: 12         # previous-year corresponding month
+  blend_seasonal_weight: 0.5      # equal-weighted blend of the seasonal and moving-average forecasts
+  evaluation_periods:             # reported separately; each also gets its November-December and January-October months
+    - {label: "2020", start: 2020-01-01, end: 2020-12-31}
+    - {label: "2021", start: 2021-01-01, end: 2021-12-31}
+    - {label: "January–October 2022", start: 2022-01-01, end: 2022-10-31}
+
 publication:
   min_accounts_per_group: 30
 

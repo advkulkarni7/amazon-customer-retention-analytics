@@ -2,7 +2,7 @@
 
 > **Provisional: based on the Kaggle copy of doi:10.7910/DVN/YGLYDY. The comparison with the Harvard Dataverse original is pending (decision D-031).**
 >
-> Run `f65f4035548a`, generated 2026-12-24 by `python run_pipeline.py` (stage `data_quality_report`). Aggregates only: no customer identifiers, product titles or record-level values. Specification: Section 6; plan: Phase 2. Category figures use the **original labels** (as delivered); the merged gift-card labels start in Phase 3 (decision D-035). Every other figure does not use category labels.
+> Run `fbf5a26b53f5`, generated 2026-12-24 by `python run_pipeline.py` (stage `data_quality_report`). Aggregates only: no customer identifiers, product titles or record-level values. Specification: Section 6; plan: Phase 2. Category figures use the **original labels** (as delivered); the merged gift-card labels start in Phase 3 (decision D-035). Every other figure does not use category labels.
 
 ## 1. From raw records to the analytical dataset
 

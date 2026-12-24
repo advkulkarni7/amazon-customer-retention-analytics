@@ -33,6 +33,7 @@ REQUIRED_SECTIONS = (
     "inactivity",
     "customer_value",
     "modeling",
+    "forecasting",
     "publication",
     "survey",
     "sensitivity",
@@ -233,6 +234,25 @@ def validate_config(cfg: dict[str, Any]) -> None:
     _require(all(0 < v < 1 for v in modeling["targeting_volumes"]), "modeling.targeting_volumes must be in (0, 1)")
     _require(int(modeling["benchmark_accounts"]) > 0 and int(modeling["within_category_min_class"]) > 0
              and int(modeling["bootstrap_resamples"]) > 0, "modeling counts must be positive")
+    forecasting = cfg["forecasting"]
+    _require(int(forecasting["moving_average_months"]) >= 1 and int(forecasting["seasonal_lag_months"]) >= 1,
+             "forecasting.moving_average_months and seasonal_lag_months must be at least 1")
+    _require(0 <= float(forecasting["blend_seasonal_weight"]) <= 1, "forecasting.blend_seasonal_weight must be in [0, 1]")
+    periods = forecasting["evaluation_periods"]
+    _require(len(periods) > 0 and all(p["start"] <= p["end"] for p in periods)
+             and all(a["end"] < b["start"] for a, b in zip(periods, periods[1:])),
+             "forecasting.evaluation_periods must be ordered and must not overlap")
+    _require(all(p["start"].year == p["end"].year for p in periods),
+             "forecasting.evaluation_periods must each lie within one calendar year")
+    _require(analysis["start_date"] <= periods[0]["start"] and periods[-1]["end"] <= analysis["end_date"],
+             "forecasting.evaluation_periods must lie inside the analysis window")
+    panel_end = max(int(y) for y in cfg["eligibility"]["forecast_panel_years"])
+    _require(periods[0]["start"].year > panel_end,
+             "forecasting: the forecast panel must be chosen from years before the first evaluation period")
+    first = analysis["start_date"].year * 12 + analysis["start_date"].month - 1
+    start = periods[0]["start"].year * 12 + periods[0]["start"].month - 1
+    _require(start - first >= max(int(forecasting["seasonal_lag_months"]), int(forecasting["moving_average_months"])),
+             "forecasting: every method needs its full history before the first evaluation month")
     retention = cfg["retention"]
     from datetime import timedelta
     _require(analysis["data_start"] < retention["adoption_start"] < analysis["end_date"],

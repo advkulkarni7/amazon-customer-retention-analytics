@@ -14,6 +14,7 @@ from src.config import source_label
 from src.context import StageContext, StageError
 from src.core_model import category_framework, core_model
 from src.exploratory import exploratory_analysis
+from src.forecasting import forecasting
 from src.retention import retention_cycles
 from src.customer_value import survey_rfm_value
 from src.predictive import predictive_targeting
@@ -73,7 +74,7 @@ STAGES: tuple[Stage, ...] = (
     Stage("seasonality", 7, "Seasonal indices, holiday cohorts, retail calendar", seasonality),
     Stage("survey_rfm_value", 8, "Account composition, RFM snapshots, customer value", survey_rfm_value),
     Stage("predictive_targeting", 9, "Return models, calibration, bootstrap, targeting policy", predictive_targeting),
-    Stage("forecasting", 10, "Baseline monthly forecasts and backtests"),
+    Stage("forecasting", 10, "Baseline monthly forecasts and backtests", forecasting),
     Stage("campaign_economics", 11, "Financial scenario calculator and experiment sizing"),
     Stage("dashboard_exports", 12, "Aggregated, suppression-checked Tableau exports"),
 )

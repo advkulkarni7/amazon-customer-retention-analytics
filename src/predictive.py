@@ -34,6 +34,7 @@ import pandas as pd
 
 from src.config import PROJECT_ROOT, resolve_path, source_label
 from src.context import StageContext, StageError
+from src.customer_value import suppress_matrix
 from src.db import run_sql_file, sql_literal, sql_params
 from src.modeling import (
     BASELINES, MODELS, TWELVE_MONTH_MODELS, LeakageError, apply_platt, average_precision, baseline_score, brier,
@@ -91,12 +92,18 @@ SCHEMAS: dict[str, list[tuple[str, str]]] = {
         ("mean_predicted_calibrated", "DOUBLE")],
     "mart.targeting_policy": [
         ("label_version", "VARCHAR"), ("category_set", "VARCHAR"), ("policy", "VARCHAR"), ("approach_order", "INTEGER"),
-        ("approach", "VARCHAR"), ("volume_label", "VARCHAR"), ("candidates", "BIGINT"), ("selected", "DOUBLE"),
-        ("precision", "DOUBLE"), ("ci_low", "DOUBLE"), ("ci_high", "DOUBLE"), ("baseline", "DOUBLE"),
+        ("approach", "VARCHAR"), ("volume_label", "VARCHAR"), ("categories", "INTEGER"), ("candidates", "BIGINT"),
+        ("selected", "DOUBLE"), ("precision", "DOUBLE"), ("ci_low", "DOUBLE"), ("ci_high", "DOUBLE"),
+        ("baseline", "DOUBLE"), ("baseline_ci_low", "DOUBLE"), ("baseline_ci_high", "DOUBLE"),
         ("difference_vs_recency", "DOUBLE"), ("difference_ci_low", "DOUBLE"), ("difference_ci_high", "DOUBLE")],
+    "mart.targeting_category_mix": [
+        ("label_version", "VARCHAR"), ("category_set", "VARCHAR"), ("approach_order", "INTEGER"), ("approach", "VARCHAR"),
+        ("volume_label", "VARCHAR"), ("type_order", "INTEGER"), ("category_type", "VARCHAR"), ("accounts", "BIGINT"),
+        ("share", "DOUBLE"), ("non_return_rate", "DOUBLE")],
     "mart.holiday_shopper_targeting": [
         ("label_version", "VARCHAR"), ("approach", "VARCHAR"), ("volume_label", "VARCHAR"), ("accounts", "BIGINT"),
-        ("expected_returns", "DOUBLE"), ("return_rate", "DOUBLE")],
+        ("expected_returns", "DOUBLE"), ("return_rate", "DOUBLE"), ("ci_low", "DOUBLE"), ("ci_high", "DOUBLE"),
+        ("baseline", "DOUBLE"), ("baseline_ci_low", "DOUBLE"), ("baseline_ci_high", "DOUBLE")],
     "model.relationship_predictions": [
         ("snapshot_date", "DATE"), ("label_version", "VARCHAR"), ("objective", "VARCHAR"), ("customer_id", "VARCHAR"),
         ("category", "VARCHAR"), ("model", "VARCHAR"), ("probability", "DOUBLE"), ("calibrated_probability", "DOUBLE")],
@@ -266,7 +273,8 @@ def run_version(ctx: StageContext, version: str, frame: pd.DataFrame, shared: di
                             "customer_id": ev["customer_id"], "category": ev["category"], "model": name,
                             "probability": scores[name], "calibrated_probability": calibrated.get(name)}))
                 if objective == "annual":
-                    _targeting(version, ev, y_ev, scores, store, m, rng)
+                    _targeting(version, ev, y_ev, scores, store, m, rng,
+                               list(cfg["category_types"]["assignment_order"]))
                 else:
                     _holiday_shoppers(version, ev, y_ev, scores, store, m, rng)
 
@@ -382,16 +390,24 @@ def _sharing_audit(version, objective, ev, y, scores, calibrated, shared, store)
                 float(calibrated[name][mask].mean()) if name in calibrated else None))
 
 
+HEADLINE_SETS = ["replenishable (frozen typology)", "replenishable under both gap measures"]
+CONTEXT_SET = "all eligible categories"
+FOUR_SET = "four-category benchmark"
+
+
 def _category_sets(ev: pd.DataFrame, m) -> dict[str, np.ndarray]:
+    """Candidate sets. The replenishable sets are the headline in the report (spec Section 19 focuses actionable
+    recommendations on replenishable categories); all eligible categories are context only. The computing order
+    is kept fixed so the seeded bootstrap draws do not change."""
     return {
-        "all eligible categories": np.ones(len(ev), dtype=bool),
-        "replenishable (frozen typology)": (ev["category_type"] == "replenishable").to_numpy(),
-        "replenishable under both gap measures": ev["replenishable_both_gap_measures"].to_numpy(dtype=bool),
-        "four-category benchmark": ev["category"].isin(m["four_category_benchmark"]).to_numpy(),
+        CONTEXT_SET: np.ones(len(ev), dtype=bool),
+        HEADLINE_SETS[0]: (ev["category_type"] == "replenishable").to_numpy(),
+        HEADLINE_SETS[1]: ev["replenishable_both_gap_measures"].to_numpy(dtype=bool),
+        FOUR_SET: ev["category"].isin(m["four_category_benchmark"]).to_numpy(),
     }
 
 
-def _targeting(version, ev, y, scores, store, m, rng) -> None:
+def _targeting(version, ev, y, scores, store, m, rng, type_order: list[str]) -> None:
     """Win-back comparison on inactive relationships: rank by likelihood of NOT returning (spec Section 19)."""
     fractions = [float(f) for f in m["targeting_volumes"]]
     benchmark_accounts = int(m["benchmark_accounts"])
@@ -402,12 +418,13 @@ def _targeting(version, ev, y, scores, store, m, rng) -> None:
             continue
         sub = ev[mask].reset_index(drop=True)
         nr = non_return[mask]
+        n_categories = int(sub["category"].nunique())
         lapse = {a: -scores[a][mask] for a in approaches}
         # Relationship level: fixed shares of candidate relationships.
         clusters, n_clusters = cluster_index(sub["customer_id"])
         ranks = {a: ranking(lapse[a]) for a in approaches}
         volumes = [(f"top {f:.0%} of relationships", f) for f in fractions]
-        _policy_rows(version, set_name, "relationships", approaches, ranks, nr, volumes, len(sub), float(nr.mean()),
+        _policy_rows(version, set_name, "relationships", approaches, ranks, nr, volumes, n_categories, len(sub), nr,
                      clusters, n_clusters, store, m, rng)
         # One category per account.
         picks = {a: one_per_account(sub, lapse[a], nr, rng) for a in approaches}
@@ -417,57 +434,87 @@ def _targeting(version, ev, y, scores, store, m, rng) -> None:
         volumes = [(f"top {f:.0%} of accounts", f) for f in fractions]
         if accounts >= benchmark_accounts:
             volumes.append((f"{benchmark_accounts} accounts", benchmark_accounts / accounts))
-        baseline = float(next(iter(picks.values()))["average_outcome"].mean())
-        _policy_rows(version, set_name, "one category per account", approaches, acc_ranks, acc_y, volumes, accounts,
-                     baseline, np.arange(accounts), accounts, store, m, rng)
-        for a, p in picks.items():
-            order = p.assign(tie=rng.random(len(p))).sort_values(["score", "tie"], ascending=[False, True])
+        average = next(iter(picks.values()))["average_outcome"].to_numpy()
+        _policy_rows(version, set_name, "one category per account", approaches, acc_ranks, acc_y, volumes, n_categories,
+                     accounts, average, np.arange(accounts), accounts, store, m, rng)
+        lookup = pd.DataFrame({"customer_id": sub["customer_id"].to_numpy(), "picked_category": sub["category"].to_numpy(),
+                               "category_type": sub["category_type"].to_numpy(), "non_return": nr})
+        for order, (a, p) in enumerate(picks.items(), start=1):
+            ranked = p.assign(tie=rng.random(len(p))).sort_values(["score", "tie"], ascending=[False, True])
             for label, f in volumes:
                 n = int(round(f * accounts))
-                top = order.head(n)
+                top = ranked.head(n)
                 store["model.targeting_selections"].append(pd.DataFrame({
                     "label_version": version, "category_set": set_name, "approach": a, "volume_label": label,
                     "selection_rank": np.arange(1, len(top) + 1), "customer_id": top["customer_id"].to_numpy(),
                     "picked_category": top["picked_category"].to_numpy()}))
+                # Category-type mix of the concrete list (fixed seed): which kinds of category each approach picks.
+                mix = top[["customer_id", "picked_category"]].merge(lookup, on=["customer_id", "picked_category"])
+                for t_order, t in enumerate(type_order, start=1):
+                    part = mix[mix["category_type"] == t]
+                    store["mart.targeting_category_mix"].append((
+                        version, set_name, order, a, label, t_order, t, len(part), len(part) / len(top) if len(top) else None,
+                        float(part["non_return"].mean()) if len(part) else None))
 
 
-def _policy_rows(version, set_name, policy, approaches, ranks, y, volumes, candidates, baseline, clusters, n_clusters,
-                 store, m, rng) -> None:
-    """Expected precision at each volume, with customer-cluster bootstrap intervals and differences from recency."""
+def _policy_rows(version, set_name, policy, approaches, ranks, y, volumes, n_categories, candidates, base_y, clusters,
+                 n_clusters, store, m, rng) -> None:
+    """Expected precision at each volume, the population's average non-return rate, customer-cluster bootstrap
+    intervals for both, and differences from recency."""
     ys = y if isinstance(y, dict) else {a: y for a in approaches}
     fractions = [f for _, f in volumes]
     point = {a: [p for p, _ in rank_summary(ranks[a], ys[a], fractions)["return"]] for a in approaches}
+    baseline = float(np.mean(base_y))
+    base_draws: list[float] = []
     draws = {a: [[] for _ in fractions] for a in approaches}
     diffs = {a: [[] for _ in fractions] for a in approaches}
     for _ in range(int(m["bootstrap_resamples"])):
         w = bootstrap_weights(rng, clusters, n_clusters)
+        base_draws.append(float(np.average(base_y, weights=w)))
         values = {a: [p for p, _ in rank_summary(ranks[a], ys[a], fractions, w)["return"]] for a in approaches}
         for a in approaches:
             for i in range(len(fractions)):
                 draws[a][i].append(values[a][i])
                 if "recency" in values:
                     diffs[a][i].append(values[a][i] - values["recency"][i])
+    base_ci = interval(base_draws)
     for order, a in enumerate(approaches, start=1):
         for i, (label, f) in enumerate(volumes):
             diff = point[a][i] - point["recency"][i] if "recency" in point else None
             store["mart.targeting_policy"].append((
-                version, set_name, policy, order, a, label, candidates, f * candidates, point[a][i],
-                *interval(draws[a][i]), baseline, diff, *(interval(diffs[a][i]) if a != "recency" else (None, None))))
+                version, set_name, policy, order, a, label, n_categories, candidates, f * candidates, point[a][i],
+                *interval(draws[a][i]), baseline, *base_ci, diff,
+                *(interval(diffs[a][i]) if a != "recency" else (None, None))))
 
 
 def _holiday_shoppers(version, ev, y, scores, store, m, rng) -> None:
-    """One category per shopper with the holiday models: the top shoppers' expected holiday returns."""
-    for a in ("recency", "behavioral_category", "seasonal"):
-        if a not in scores:
-            continue
-        picks = one_per_account(ev, scores[a], y, rng)
-        r = ranking(picks["score"].to_numpy())
-        outcome = picks["expected_outcome"].to_numpy()
-        n = len(picks)
-        for volume in [v for v in m["holiday_shopper_volumes"] if v <= n] + [n]:
-            precision, _ = top_share(r, outcome, volume / n)
+    """One category per shopper with the holiday models: the top shoppers' expected holiday returns, with the
+    population's average holiday return rate and customer-cluster bootstrap intervals."""
+    approaches = [a for a in ("recency", "behavioral_category", "seasonal") if a in scores]
+    picks = {a: one_per_account(ev, scores[a], y, rng) for a in approaches}
+    if not picks:
+        return
+    n = len(next(iter(picks.values())))
+    volumes = [v for v in m["holiday_shopper_volumes"] if v <= n] + [n]
+    ranks = {a: ranking(p["score"].to_numpy()) for a, p in picks.items()}
+    outcome = {a: p["expected_outcome"].to_numpy() for a, p in picks.items()}
+    average = next(iter(picks.values()))["average_outcome"].to_numpy()
+    draws = {a: [[] for _ in volumes] for a in approaches}
+    base_draws: list[float] = []
+    clusters = np.arange(n)
+    for _ in range(int(m["bootstrap_resamples"])):
+        w = bootstrap_weights(rng, clusters, n)
+        base_draws.append(float(np.average(average, weights=w)))
+        for a in approaches:
+            for i, volume in enumerate(volumes):
+                draws[a][i].append(top_share(ranks[a], outcome[a], volume / n, w)[0])
+    base_ci = interval(base_draws)
+    for a in approaches:
+        for i, volume in enumerate(volumes):
+            precision, _ = top_share(ranks[a], outcome[a], volume / n)
             label = f"top {volume:,} shoppers" if volume < n else "all shoppers"
-            store["mart.holiday_shopper_targeting"].append((version, a, label, volume, precision * volume, precision))
+            store["mart.holiday_shopper_targeting"].append((version, a, label, volume, precision * volume, precision,
+                                                            *interval(draws[a][i]), float(average.mean()), *base_ci))
 
 
 def _september(ctx, version, frame, outcome_end, store) -> None:
@@ -567,10 +614,12 @@ def _table(headers: list[str], rows: list[list[Any]], align: str | None = None) 
     return "\n".join(lines + ["| " + " | ".join(str(c) for c in row) + " |" for row in rows])
 
 
-def _ci(lo: Any, hi: Any, kind: str = "f", digits: int = 3) -> str:
+def _ci(lo: Any, hi: Any, kind: str = "f", digits: int | None = None) -> str:
     if lo is None or hi is None:
         return ""
-    return f" ({_f(lo, digits)} to {_f(hi, digits)})" if kind == "f" else f" ({_p(lo)}–{_p(hi)})"
+    if kind == "f":
+        return f" ({_f(lo, digits or 3)} to {_f(hi, digits or 3)})"
+    return f" ({_p(lo, digits or 1)}–{_p(hi, digits or 1)})"
 
 
 def _pts(d: Any, lo: Any = None, hi: Any = None) -> str:
@@ -782,80 +831,168 @@ def render_report(ctx: StageContext, checks: list[tuple[str, bool, str]]) -> str
     add(f"Candidates are restricted before ranking: relationships inactive for {cfg['inactivity']['primary_threshold_days']}+ "
         "days in eligible categories. Each approach ranks by the likelihood of **not** returning. *One category per "
         "account:* each account's candidate the approach rates most likely to lapse (ties inside an account count at "
-        "their average outcome; the concrete pick is random with a fixed seed), then accounts are ranked. Baseline: the "
-        "average non-return across each account's candidates (relationship level: the population's non-return rate). "
-        "Replenishable categories come from the frozen Phase 3 typology (data to October 2021, before any 2021 "
-        f"outcome); the stricter set is replenishable under both gap measures (D-042). With "
+        "their average outcome; the concrete pick is random with a fixed seed), then accounts are ranked. **Population "
+        "average:** the non-return rate with no ranking at all, shown with its interval in every table: over candidate "
+        "relationships for the relationship columns, and over accounts (each account's average across its candidates) "
+        "for the account columns. Replenishable categories come from the frozen Phase 3 typology (data to October 2021, "
+        "before any 2021 outcome); the stricter set is replenishable under both gap measures (D-042). With "
         f"{m['benchmark_accounts']} accounts, differences of a few points may be noise.\n")
-    pol = con.execute(
-        "SELECT label_version, category_set, policy, approach, volume_label, candidates, precision, ci_low, ci_high, "
-        "baseline, difference_vs_recency, difference_ci_low, difference_ci_high FROM mart.targeting_policy "
-        "ORDER BY approach_order").fetchall()
-    cells = {(v, cs, po, a, vol): rest for v, cs, po, a, vol, *rest in pol}
-    sets = list(dict.fromkeys(r[1] for r in pol))
+    add("**Why the replenishable results lead (owner, Phase 9 approval; D-052).** When an approach may pick any of an "
+        "account's categories, the best non-return predictor picks categories that people rarely rebuy. That is "
+        "accurate non-return prediction, but not a sensible win-back list. The specification focuses actionable "
+        "recommendations on replenishable categories, so they are the headline; all eligible categories are context.\n")
+    frozen_rep, frozen_both = con.execute(
+        "SELECT COUNT(*) FILTER (WHERE t.category_type = 'replenishable'), COUNT(*) FILTER (WHERE t.category_type = "
+        "'replenishable' AND g.category_type = 'replenishable') FROM core.category_types AS t "
+        "LEFT JOIN core.category_types_gap_sensitivity AS g USING (category)").fetchone()
+    add(f"The frozen typology has {frozen_rep} replenishable categories, {frozen_both} of them replenishable under both "
+        "gap measures. A category is a candidate only if it is eligible at the October 2021 snapshot (at least "
+        f"{cfg['eligibility']['snapshot_category_min_shoppers']} shoppers in the 12 months before it), so each table "
+        "gives the number of candidate categories.\n")
+    pcols = ["label_version", "category_set", "policy", "approach", "volume_label", "categories", "candidates",
+             "precision", "ci_low", "ci_high", "baseline", "baseline_ci_low", "baseline_ci_high",
+             "difference_vs_recency", "difference_ci_low", "difference_ci_high"]
+    pol = [dict(zip(pcols, r)) for r in con.execute(
+        f"SELECT {', '.join(pcols)} FROM mart.targeting_policy ORDER BY approach_order").fetchall()]
+    cells = {(r["label_version"], r["category_set"], r["policy"], r["approach"], r["volume_label"]): r for r in pol}
     bench = f"{m['benchmark_accounts']} accounts"
+    rel10, acc10 = "top 10% of relationships", "top 10% of accounts"
+    rel_policy, acc_policy = "relationships", "one category per account"
     add("Full grid (5%, 10%, 20%, both policies, both label versions): `data/processed/phase9/targeting_policy.csv` "
         "(local). Shown here: 10% of relationships, 10% of accounts and the fixed benchmark volume.\n")
-    for set_name in sets:
-        key = ("analysis", set_name)
-        rel = cells.get((*key, "relationships", "recency", "top 10% of relationships"))
-        acc = cells.get((*key, "one category per account", "recency", "top 10% of accounts"))
+
+    def pct_ci(r, key="precision", lo="ci_low", hi="ci_high"):
+        return _p(r[key]) + _ci(r[lo], r[hi], "p")
+
+    def set_table(set_name, version="analysis"):
+        key = (version, set_name)
+        rel = cells.get((*key, rel_policy, "recency", rel10))
+        acc = cells.get((*key, acc_policy, "recency", acc10))
         if rel is None or acc is None:
-            continue
-        add(f"**{set_name.capitalize()}** ({merged}): {acc[0]:,} candidate accounts, {rel[0]:,} candidate relationships; "
-            f"baseline non-return {_p(rel[4])} of relationships, {_p(acc[4])} averaged over accounts.\n")
-        body = []
+            return False
+        b500 = cells.get((*key, acc_policy, "recency", bench))
+        add(f"{rel['categories']:,} categories; {acc['candidates']:,} candidate accounts; {rel['candidates']:,} candidate "
+            f"relationships ({LABEL_NAMES[version]}).\n")
+        body = [["**Population average (no ranking)**", pct_ci(rel, "baseline", "baseline_ci_low", "baseline_ci_high"),
+                 pct_ci(acc, "baseline", "baseline_ci_low", "baseline_ci_high"),
+                 pct_ci(b500, "baseline", "baseline_ci_low", "baseline_ci_high") if b500 else "–", "–"]]
         for a in TARGETING_APPROACHES:
-            r10 = cells.get((*key, "relationships", a, "top 10% of relationships"))
-            a10 = cells.get((*key, "one category per account", a, "top 10% of accounts"))
-            b500 = cells.get((*key, "one category per account", a, bench))
+            r10 = cells.get((*key, rel_policy, a, rel10))
+            a10 = cells.get((*key, acc_policy, a, acc10))
+            r500 = cells.get((*key, acc_policy, a, bench))
             if r10 is None:
                 continue
-            body.append([LABELS[a], _p(r10[1]) + _ci(r10[2], r10[3], "p"),
-                         _p(a10[1]) + _ci(a10[2], a10[3], "p") if a10 else "–",
-                         (_p(b500[1]) + _ci(b500[2], b500[3], "p")) if b500 else "–",
-                         _pts(*b500[5:8]) if b500 and a != "recency" else "–"])
-        add(_table(["Approach", "10% of relationships", "10% of accounts", bench.capitalize(),
+            body.append([LABELS[a], pct_ci(r10), pct_ci(a10) if a10 else "–", pct_ci(r500) if r500 else "–",
+                         _pts(r500["difference_vs_recency"], r500["difference_ci_low"], r500["difference_ci_high"])
+                         if r500 and a != "recency" else "–"])
+        add(_table(["Non-return precision (95% CI)", "10% of relationships", "10% of accounts", bench.capitalize(),
                     f"{bench.capitalize()}: vs recency"], body))
         add("")
-    four = {(v, a): rest for (v, cs, po, a, vol), rest in cells.items()
-            if cs == "four-category benchmark" and po == "one category per account" and vol == bench}
+        return True
+
+    titles = {HEADLINE_SETS[0]: "8.1 Headline: replenishable categories (frozen typology)",
+              HEADLINE_SETS[1]: "8.2 Headline, stricter set: replenishable under both gap measures",
+              FOUR_SET: "8.3 Four-category benchmark", CONTEXT_SET: "8.4 Context: all eligible categories"}
+    for set_name in HEADLINE_SETS + [FOUR_SET]:
+        add(f"### {titles[set_name]}\n")
+        set_table(set_name)
+    four = {(v, a): r for (v, cs, po, a, vol), r in cells.items() if cs == FOUR_SET and po == acc_policy and vol == bench}
     if four:
-        add(f"**Four-category benchmark, {bench}, both label versions:**\n")
+        add(f"Four-category benchmark, {bench}, both label versions (population average: "
+            + "; ".join(f"{LABEL_NAMES[v]} {pct_ci(four[(v, 'recency')], 'baseline', 'baseline_ci_low', 'baseline_ci_high')}"
+                        for v in ("source", "analysis") if (v, "recency") in four) + "):\n")
         add(_table(["Approach", original.capitalize(), merged.capitalize()],
-                   [[LABELS[a], _p(four[("source", a)][1]) if ("source", a) in four else "–",
-                     _p(four[("analysis", a)][1]) if ("analysis", a) in four else "–"] for a in TARGETING_APPROACHES]))
+                   [[LABELS[a], pct_ci(four[("source", a)]) if ("source", a) in four else "–",
+                     pct_ci(four[("analysis", a)]) if ("analysis", a) in four else "–"] for a in TARGETING_APPROACHES]))
         add("")
+
+    add(f"### {titles[CONTEXT_SET]}\n")
+    add("Context only, not a win-back result: with every eligible category available, the approaches can pick "
+        "categories that are rarely rebought.\n")
+    set_table(CONTEXT_SET)
+    mix = con.execute(
+        "SELECT category_set, approach, type_order, category_type, accounts, share, non_return_rate "
+        "FROM mart.targeting_category_mix WHERE label_version = 'analysis' AND volume_label = ? "
+        "ORDER BY approach_order, type_order", [bench]).fetchall()
+    minimum = cfg["publication"]["min_accounts_per_group"]
+    type_names = list(cfg["category_types"]["assignment_order"])
+    ctx_mix = [r for r in mix if r[0] == CONTEXT_SET]
+    if ctx_mix:
+        add(f"**Category-type mix of the {bench} selected (one category each; {merged}; concrete list with the fixed "
+            "seed).** Accounts whose pick is of each type, and the non-return rate of those picks. Counts under "
+            f"{minimum} accounts are withheld, with one more cell withheld where needed so they cannot be derived "
+            "from the total.\n")
+        body = []
+        for a in TARGETING_APPROACHES:
+            row = {t: (n, share, rate) for cs, ap, o, t, n, share, rate in ctx_mix if ap == a}
+            if not row:
+                continue
+            counts = [row.get(t, (0, None, None))[0] for t in type_names]
+            hide = suppress_matrix([[c if c else None for c in counts]], minimum)[0]   # zero is shown, never withheld
+            body.append([LABELS[a]] + [
+                "withheld" if h else (f"{n:,} ({_p(row[t][1])}); non-return {_p(row[t][2])}" if n else "0")
+                for t, n, h in zip(type_names, counts, hide)])
+        add(_table(["Approach"] + [t.capitalize() for t in type_names], body, "l" + "r" * len(type_names)))
+        add("")
+        examples = con.execute(
+            "SELECT picked_category, COUNT(*) AS n FROM model.targeting_selections WHERE label_version = 'analysis' "
+            "AND category_set = ? AND approach = 'extended_history' AND volume_label = ? GROUP BY 1 "
+            "ORDER BY n DESC, picked_category LIMIT 5", [CONTEXT_SET, bench]).fetchall()
+        if examples:
+            add("Most frequent picks of the extended-history model in this list (names only): "
+                + ", ".join(c.replace("_", " ").lower() for c, _ in examples) + ".\n")
+
     add(f"**What the targeting results show ({merged}):**\n")
-    for set_name in sets:
-        best = max((a for a in TARGETING_APPROACHES if a != "recency" and ("analysis", set_name,
-                    "one category per account", a, bench) in cells),
-                   key=lambda a: cells[("analysis", set_name, "one category per account", a, bench)][1], default=None)
+    for set_name in HEADLINE_SETS + [FOUR_SET, CONTEXT_SET]:
+        best = max((a for a in TARGETING_APPROACHES if a != "recency" and ("analysis", set_name, acc_policy, a, bench)
+                    in cells), key=lambda a: cells[("analysis", set_name, acc_policy, a, bench)]["precision"],
+                   default=None)
         if best is None:
             continue
-        b = cells[("analysis", set_name, "one category per account", best, bench)]
-        r = cells[("analysis", set_name, "one category per account", "recency", bench)]
-        rr = cells.get(("analysis", set_name, "one category per account", "category_repeat_rate", bench))
-        noise = ("its interval excludes zero" if b[6] is not None and b[6] > 0
+        b = cells[("analysis", set_name, acc_policy, best, bench)]
+        r = cells[("analysis", set_name, acc_policy, "recency", bench)]
+        rr = cells.get(("analysis", set_name, acc_policy, "category_repeat_rate", bench))
+        noise = ("its interval excludes zero" if b["difference_ci_low"] is not None and b["difference_ci_low"] > 0
                  else "its interval includes zero, so the difference could be noise")
-        line = (f"- {set_name.capitalize()}: {LABELS[best].lower()} reaches {_p(b[1])} at {bench} against {_p(r[1])} "
-                f"for recency ({_pts(b[5])}; {noise}).")
-        if rr is not None and rr[1] <= r[1]:
-            line += f" The category repeat rate ({_p(rr[1])}) does not beat recency here."
+        prefix = {HEADLINE_SETS[0]: "**Headline** – replenishable categories",
+                  HEADLINE_SETS[1]: "**Headline, stricter set** – replenishable under both gap measures",
+                  FOUR_SET: "Four-category benchmark",
+                  CONTEXT_SET: "Context – all eligible categories"}[set_name]
+        line = (f"- {prefix} ({b['categories']:,} categories): {LABELS[best].lower()} reaches {_p(b['precision'])} at "
+                f"{bench} against {_p(r['precision'])} for recency ({_pts(b['difference_vs_recency'])}; {noise}); the "
+                f"population average is {pct_ci(b, 'baseline', 'baseline_ci_low', 'baseline_ci_high')}.")
+        if rr is not None and rr["precision"] <= r["precision"]:
+            line += f" The category repeat rate ({_p(rr['precision'])}) does not beat recency here."
+        if set_name == CONTEXT_SET:
+            picked = {t: n for cs, ap, o, t, n, share, rate in ctx_mix if ap == best}
+            total = sum(picked.values())
+            if total:
+                rep = picked.get("replenishable", 0)
+                rep_text = (f"{rep:,} of its {total:,} picks are replenishable" if rep >= minimum or rep == 0
+                            else f"fewer than {minimum} of its {total:,} picks are replenishable")
+                line += (f" This is accurate non-return prediction, not a win-back list: {rep_text}, and most are "
+                         "categories that are rarely rebought.")
         add(line)
     add("")
 
     add("## 9. Holiday model: one category per shopper\n")
     add("Each shopper's candidate with the highest predicted holiday return; shoppers ranked by it. Expected returns "
-        "count ties at their average.\n")
-    hol = con.execute("SELECT label_version, approach, volume_label, accounts, expected_returns, return_rate "
-                      "FROM mart.holiday_shopper_targeting ORDER BY label_version DESC, "
-                      "CASE approach WHEN 'recency' THEN 1 WHEN 'behavioral_category' THEN 2 ELSE 3 END, accounts"
-                      ).fetchall()
-    add(_table(["Labels", "Approach", "Volume", "Shoppers", "Holiday returns", "Rate"],
-               [[LABEL_NAMES[v], LABELS[a], vol, f"{n:,}", f"{r:,.1f}", _p(rate, 2)] for v, a, vol, n, r, rate in hol],
-               "lllrrr"))
-    add("")
+        "count ties at their average. Population average: the holiday return rate averaged over each shopper's "
+        "candidates, with no ranking.\n")
+    hol = con.execute("SELECT label_version, approach, volume_label, accounts, expected_returns, return_rate, ci_low, "
+                      "ci_high, baseline, baseline_ci_low, baseline_ci_high FROM mart.holiday_shopper_targeting "
+                      "ORDER BY label_version DESC, CASE approach WHEN 'recency' THEN 1 WHEN 'behavioral_category' "
+                      "THEN 2 ELSE 3 END, accounts").fetchall()
+    for version in ("analysis", "source"):
+        rows = [h for h in hol if h[0] == version]
+        if not rows:
+            continue
+        add(f"**{LABEL_NAMES[version].capitalize()}:** population average {_p(rows[0][8], 2)}"
+            f"{_ci(rows[0][9], rows[0][10], 'p', 2)} across {rows[-1][3]:,} shoppers.\n")
+        add(_table(["Approach", "Volume", "Shoppers", "Holiday returns", "Rate (95% CI)"],
+                   [[LABELS[a], vol, f"{n:,}", f"{r:,.1f}", _p(rate, 2) + _ci(lo, hi, "p", 2)]
+                    for v, a, vol, n, r, rate, lo, hi, *_ in rows], "llrrr"))
+        add("")
 
     add("## 10. September sensitivity (12-month models)\n")
     sep = [(r, get(r["label_version"], r["objective"], "inactive", "benchmark", r["model"]))

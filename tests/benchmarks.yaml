@@ -209,3 +209,14 @@ holiday_model_cross_checks_2021:
     - {shoppers: 4717, returns: 1161, return_pct: 24.61}
 context_models_all_eligible_2021:
   auc: {recency: 0.612, behavioral: 0.699, behavioral_category: 0.751, seasonal: 0.750}
+
+# Phase 10 cross-checks supplied by the owner (with the Phase 9 approval) from the
+# original analysis (delivered category labels): forecast panel of categories with at
+# least 100 distinct shoppers in both 2018 and 2019, and WAPE of the rolling
+# one-step-ahead baselines by evaluation period (2020, 2021, January-October 2022).
+forecast_cross_checks:
+  panel_categories: 315
+  wape_pct:
+    "2020": {previous_month: 21.19, previous_year_month: 35.52, moving_average: 22.14, blend: 24.95}
+    "2021": {previous_month: 20.28, previous_year_month: 22.19, moving_average: 19.45, blend: 16.66}
+    "2022_jan_oct": {previous_month: 18.98, previous_year_month: 17.48, moving_average: 18.72, blend: 15.55}

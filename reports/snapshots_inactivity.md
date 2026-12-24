@@ -2,7 +2,7 @@
 
 > **Provisional: based on the Kaggle copy of doi:10.7910/DVN/YGLYDY. The comparison with the Harvard Dataverse original is pending (decision D-031).**
 >
-> Run `f65f4035548a`, generated 2026-12-24 by `python run_pipeline.py` (stage `snapshots_inactivity`). Aggregates only. The 2021 results are a retrospective benchmark, not a blind holdout (decision D-019).
+> Run `fbf5a26b53f5`, generated 2026-12-24 by `python run_pipeline.py` (stage `snapshots_inactivity`). Aggregates only. The 2021 results are a retrospective benchmark, not a blind holdout (decision D-019).
 
 ## 1. Definitions
 

@@ -188,8 +188,15 @@ Aggregated analysis tables; small-group suppression is applied when they are exp
 | `mart.model_calibration` / `mart.model_calibration_maps` | Label version × objective × model × version × decile | Predicted vs observed by decile: refit, refit with the transferred 2020 map, frozen 2019 model with the map; map coefficients and where they were fitted |
 | `mart.model_coefficients` | Label version × objective × model × feature | Standardized coefficients of the refitted models |
 | `mart.model_sharing_audit` | Label version × objective × account group × model | Performance by account sharing (audit only; never a feature) |
-| `mart.targeting_policy` | Label version × category set × policy × approach × volume | Win-back non-return precision with bootstrap intervals, baseline, difference from recency with interval; relationship level and one category per account |
-| `mart.holiday_shopper_targeting` | Label version × approach × volume | One category per shopper with the holiday models: expected holiday returns among the top shoppers |
+| `mart.targeting_policy` | Label version × category set × policy × approach × volume | Win-back non-return precision with bootstrap intervals; the population's average non-return rate (`baseline`) with its bootstrap interval; difference from recency with interval; number of categories in the set; relationship level and one category per account |
+| `mart.targeting_category_mix` | Label version × category set × approach × volume × category type | One category per account: accounts whose concrete pick (seeded) is of each frozen type, their share and non-return rate (D-052). Counts under 30 are withheld in the report |
+| `mart.holiday_shopper_targeting` | Label version × approach × volume | One category per shopper with the holiday models: expected holiday returns among the top shoppers, with bootstrap intervals, and the population's average holiday return rate with its interval |
+| `mart.forecast_panel` | Label version × category | Phase 10 panel: at least 100 distinct shoppers in each of 2018 and 2019; smallest yearly shopper count; frozen category type |
+| `mart.forecast_grid` | Label version × category × month | Complete grid, 2018-01 to 2022-10: customer-category purchase-days and distinct shoppers (zero months filled; shoppers never add across months) |
+| `mart.forecast_labelling` | Month | Valid records, records without a category, missing-category rate and labelled share (used by the labelling sensitivity) |
+| `mart.fact_forecast` | Label version × category × month × method | Rolling one-step-ahead forecasts for the evaluation months (2020-01 to 2022-10): actual purchase-days and shoppers, forecast, error (positive = over-forecast), absolute error, labelling-adjusted forecast. Category-month shopper counts can be under 30: suppress before any category-level export (Phase 12) |
+| `mart.forecast_accuracy` | Label version × scope × period × method | WAPE, MAE, bias, and labelling-adjusted WAPE and bias; scope = all panel categories or a frozen category type; periods: 2020, 2021, January–October 2022, each period's November–December and comparable January–October months |
+| `mart.forecast_monthly` | Label version × month × method | Monthly totals, WAPE, bias and labelling-adjusted bias over all panel categories, with the month's missing-category rate |
 
 ## Meta layer
 

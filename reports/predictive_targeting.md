@@ -2,7 +2,7 @@
 
 > **Provisional: based on the Kaggle copy of doi:10.7910/DVN/YGLYDY. The comparison with the Harvard Dataverse original is pending (decision D-031).**
 >
-> Run `f65f4035548a`, generated 2026-12-24 by `python run_pipeline.py` (stage `predictive_targeting`). Aggregates only. Every table states its category-label version (D-046): merged gift-card labels for the main figures, original labels as the basis of the reproduction checks.
+> Run `fbf5a26b53f5`, generated 2026-12-24 by `python run_pipeline.py` (stage `predictive_targeting`). Aggregates only. Every table states its category-label version (D-046): merged gift-card labels for the main figures, original labels as the basis of the reproduction checks.
 
 ## 1. Design and cautions
 
@@ -192,91 +192,128 @@ Top 10% is the non-return precision for the annual objective and the holiday ret
 
 ## 8. Targeting policy (win-back, annual objective)
 
-Candidates are restricted before ranking: relationships inactive for 90+ days in eligible categories. Each approach ranks by the likelihood of **not** returning. *One category per account:* each account's candidate the approach rates most likely to lapse (ties inside an account count at their average outcome; the concrete pick is random with a fixed seed), then accounts are ranked. Baseline: the average non-return across each account's candidates (relationship level: the population's non-return rate). Replenishable categories come from the frozen Phase 3 typology (data to October 2021, before any 2021 outcome); the stricter set is replenishable under both gap measures (D-042). With 500 accounts, differences of a few points may be noise.
+Candidates are restricted before ranking: relationships inactive for 90+ days in eligible categories. Each approach ranks by the likelihood of **not** returning. *One category per account:* each account's candidate the approach rates most likely to lapse (ties inside an account count at their average outcome; the concrete pick is random with a fixed seed), then accounts are ranked. **Population average:** the non-return rate with no ranking at all, shown with its interval in every table: over candidate relationships for the relationship columns, and over accounts (each account's average across its candidates) for the account columns. Replenishable categories come from the frozen Phase 3 typology (data to October 2021, before any 2021 outcome); the stricter set is replenishable under both gap measures (D-042). With 500 accounts, differences of a few points may be noise.
+
+**Why the replenishable results lead (owner, Phase 9 approval; D-052).** When an approach may pick any of an account's categories, the best non-return predictor picks categories that people rarely rebuy. That is accurate non-return prediction, but not a sensible win-back list. The specification focuses actionable recommendations on replenishable categories, so they are the headline; all eligible categories are context.
+
+The frozen typology has 83 replenishable categories, 54 of them replenishable under both gap measures. A category is a candidate only if it is eligible at the October 2021 snapshot (at least 100 shoppers in the 12 months before it), so each table gives the number of candidate categories.
 
 Full grid (5%, 10%, 20%, both policies, both label versions): `data/processed/phase9/targeting_policy.csv` (local). Shown here: 10% of relationships, 10% of accounts and the fixed benchmark volume.
 
-**All eligible categories** (merged gift-card labels): 4,713 candidate accounts, 136,948 candidate relationships; baseline non-return 71.1% of relationships, 75.8% averaged over accounts.
+### 8.1 Headline: replenishable categories (frozen typology)
 
-| Approach | 10% of relationships | 10% of accounts | 500 accounts | 500 accounts: vs recency |
+75 categories; 3,575 candidate accounts; 19,594 candidate relationships (merged gift-card labels).
+
+| Non-return precision (95% CI) | 10% of relationships | 10% of accounts | 500 accounts | 500 accounts: vs recency |
 | --- | ---: | ---: | ---: | ---: |
-| Recency only | 76.4% (75.6%–77.2%) | 77.5% (74.0%–81.0%) | 77.9% (74.4%–81.3%) | – |
-| Category repeat rate | 88.8% (88.2%–89.5%) | 92.2% (89.6%–94.5%) | 92.3% (89.8%–94.4%) | +14.4 pts (+10.2 to +18.4) |
-| Behavioral | 84.5% (83.8%–85.3%) | 90.0% (87.1%–92.6%) | 89.6% (87.0%–92.4%) | +11.7 pts (+7.4 to +16.3) |
-| Behavioral + category | 91.6% (91.1%–92.1%) | 96.2% (94.3%–97.7%) | 95.8% (94.2%–97.6%) | +17.9 pts (+14.3 to +21.8) |
-| Extended history | 92.2% (91.7%–92.7%) | 97.9% (96.2%–98.9%) | 97.6% (96.0%–98.8%) | +19.7 pts (+16.1 to +23.2) |
-
-**Replenishable under both gap measures** (merged gift-card labels): 2,752 candidate accounts, 10,296 candidate relationships; baseline non-return 66.1% of relationships, 66.9% averaged over accounts.
-
-| Approach | 10% of relationships | 10% of accounts | 500 accounts | 500 accounts: vs recency |
-| --- | ---: | ---: | ---: | ---: |
-| Recency only | 77.9% (74.8%–81.0%) | 76.3% (71.5%–81.2%) | 75.3% (71.9%–79.3%) | – |
-| Category repeat rate | 75.2% (71.9%–78.4%) | 76.3% (71.2%–80.8%) | 77.0% (73.4%–80.7%) | +1.7 pts (-3.4 to +6.4) |
-| Behavioral | 81.2% (77.8%–84.2%) | 79.3% (74.9%–84.7%) | 79.0% (75.2%–82.6%) | +3.7 pts (-1.2 to +8.2) |
-| Behavioral + category | 84.6% (81.4%–87.5%) | 89.1% (84.7%–92.4%) | 86.2% (83.0%–89.2%) | +10.9 pts (+6.0 to +15.0) |
-| Extended history | 85.7% (82.4%–88.5%) | 90.9% (87.3%–94.2%) | 87.0% (84.2%–90.2%) | +11.7 pts (+7.2 to +16.0) |
-
-**Replenishable (frozen typology)** (merged gift-card labels): 3,575 candidate accounts, 19,594 candidate relationships; baseline non-return 62.3% of relationships, 64.9% averaged over accounts.
-
-| Approach | 10% of relationships | 10% of accounts | 500 accounts | 500 accounts: vs recency |
-| --- | ---: | ---: | ---: | ---: |
+| **Population average (no ranking)** | 62.3% (61.1%–63.4%) | 64.9% (63.8%–66.0%) | 64.9% (63.8%–66.0%) | – |
 | Recency only | 73.7% (71.5%–76.1%) | 71.9% (67.5%–76.3%) | 72.1% (68.0%–75.6%) | – |
 | Category repeat rate | 69.8% (67.4%–71.8%) | 69.1% (64.6%–73.4%) | 69.7% (66.0%–73.4%) | -2.4 pts (-7.5 to +3.0) |
 | Behavioral | 78.0% (75.7%–80.2%) | 79.4% (74.5%–83.1%) | 78.5% (74.9%–82.0%) | +6.4 pts (+1.9 to +11.7) |
 | Behavioral + category | 83.0% (80.5%–84.9%) | 85.2% (81.5%–89.1%) | 85.6% (82.6%–88.6%) | +13.5 pts (+9.1 to +18.8) |
 | Extended history | 83.5% (81.4%–85.7%) | 88.3% (84.9%–91.3%) | 88.2% (85.0%–90.8%) | +16.1 pts (+11.5 to +20.8) |
 
-**Four-category benchmark** (merged gift-card labels): 1,937 candidate accounts, 2,600 candidate relationships; baseline non-return 51.0% of relationships, 50.9% averaged over accounts.
+### 8.2 Headline, stricter set: replenishable under both gap measures
 
-| Approach | 10% of relationships | 10% of accounts | 500 accounts | 500 accounts: vs recency |
+50 categories; 2,752 candidate accounts; 10,296 candidate relationships (merged gift-card labels).
+
+| Non-return precision (95% CI) | 10% of relationships | 10% of accounts | 500 accounts | 500 accounts: vs recency |
 | --- | ---: | ---: | ---: | ---: |
+| **Population average (no ranking)** | 66.1% (64.4%–67.7%) | 66.9% (65.5%–68.3%) | 66.9% (65.5%–68.3%) | – |
+| Recency only | 77.9% (74.8%–81.0%) | 76.3% (71.5%–81.2%) | 75.3% (71.9%–79.3%) | – |
+| Category repeat rate | 75.2% (71.9%–78.4%) | 76.3% (71.2%–80.8%) | 77.0% (73.4%–80.7%) | +1.7 pts (-3.4 to +6.4) |
+| Behavioral | 81.2% (77.8%–84.2%) | 79.3% (74.9%–84.7%) | 79.0% (75.2%–82.6%) | +3.7 pts (-1.2 to +8.2) |
+| Behavioral + category | 84.6% (81.4%–87.5%) | 89.1% (84.7%–92.4%) | 86.2% (83.0%–89.2%) | +10.9 pts (+6.0 to +15.0) |
+| Extended history | 85.7% (82.4%–88.5%) | 90.9% (87.3%–94.2%) | 87.0% (84.2%–90.2%) | +11.7 pts (+7.2 to +16.0) |
+
+### 8.3 Four-category benchmark
+
+4 categories; 1,937 candidate accounts; 2,600 candidate relationships (merged gift-card labels).
+
+| Non-return precision (95% CI) | 10% of relationships | 10% of accounts | 500 accounts | 500 accounts: vs recency |
+| --- | ---: | ---: | ---: | ---: |
+| **Population average (no ranking)** | 51.0% (49.0%–52.9%) | 50.9% (48.9%–53.1%) | 50.9% (48.9%–53.1%) | – |
 | Recency only | 65.6% (59.9%–71.5%) | 66.1% (58.2%–72.2%) | 62.2% (58.1%–66.9%) | – |
 | Category repeat rate | 50.6% (47.4%–53.9%) | 50.6% (47.4%–53.9%) | 50.6% (47.4%–53.9%) | -11.6 pts (-16.2 to -7.0) |
 | Behavioral | 70.4% (64.6%–75.9%) | 71.8% (64.4%–77.8%) | 67.6% (63.2%–72.0%) | +5.4 pts (+0.7 to +10.3) |
 | Behavioral + category | 69.6% (64.0%–75.3%) | 70.2% (64.0%–77.3%) | 67.0% (62.8%–71.4%) | +4.8 pts (-0.0 to +9.6) |
 | Extended history | 71.9% (66.9%–77.9%) | 71.2% (65.0%–77.8%) | 68.2% (64.0%–72.4%) | +6.0 pts (+0.9 to +10.7) |
 
-**Four-category benchmark, 500 accounts, both label versions:**
+Four-category benchmark, 500 accounts, both label versions (population average: original labels 50.9% (48.9%–53.0%); merged gift-card labels 50.9% (48.9%–53.1%)):
 
 | Approach | Original labels | Merged gift-card labels |
 | --- | ---: | ---: |
-| Recency only | 62.2% | 62.2% |
-| Category repeat rate | 50.6% | 50.6% |
-| Behavioral | 67.4% | 67.6% |
-| Behavioral + category | 66.6% | 67.0% |
-| Extended history | 68.2% | 68.2% |
+| Recency only | 62.2% (57.9%–66.6%) | 62.2% (58.1%–66.9%) |
+| Category repeat rate | 50.6% (47.4%–53.9%) | 50.6% (47.4%–53.9%) |
+| Behavioral | 67.4% (63.4%–71.8%) | 67.6% (63.2%–72.0%) |
+| Behavioral + category | 66.6% (62.6%–71.0%) | 67.0% (62.8%–71.4%) |
+| Extended history | 68.2% (64.0%–72.2%) | 68.2% (64.0%–72.4%) |
+
+### 8.4 Context: all eligible categories
+
+Context only, not a win-back result: with every eligible category available, the approaches can pick categories that are rarely rebought.
+
+595 categories; 4,713 candidate accounts; 136,948 candidate relationships (merged gift-card labels).
+
+| Non-return precision (95% CI) | 10% of relationships | 10% of accounts | 500 accounts | 500 accounts: vs recency |
+| --- | ---: | ---: | ---: | ---: |
+| **Population average (no ranking)** | 71.1% (70.6%–71.6%) | 75.8% (75.3%–76.3%) | 75.8% (75.3%–76.3%) | – |
+| Recency only | 76.4% (75.6%–77.2%) | 77.5% (74.0%–81.0%) | 77.9% (74.4%–81.3%) | – |
+| Category repeat rate | 88.8% (88.2%–89.5%) | 92.2% (89.6%–94.5%) | 92.3% (89.8%–94.4%) | +14.4 pts (+10.2 to +18.4) |
+| Behavioral | 84.5% (83.8%–85.3%) | 90.0% (87.1%–92.6%) | 89.6% (87.0%–92.4%) | +11.7 pts (+7.4 to +16.3) |
+| Behavioral + category | 91.6% (91.1%–92.1%) | 96.2% (94.3%–97.7%) | 95.8% (94.2%–97.6%) | +17.9 pts (+14.3 to +21.8) |
+| Extended history | 92.2% (91.7%–92.7%) | 97.9% (96.2%–98.9%) | 97.6% (96.0%–98.8%) | +19.7 pts (+16.1 to +23.2) |
+
+**Category-type mix of the 500 accounts selected (one category each; merged gift-card labels; concrete list with the fixed seed).** Accounts whose pick is of each type, and the non-return rate of those picks. Counts under 30 accounts are withheld, with one more cell withheld where needed so they cannot be derived from the total.
+
+| Approach | Holiday-seasonal | Replenishable | Infrequent | Other |
+| --- | ---: | ---: | ---: | ---: |
+| Recency only | 75 (15.0%); non-return 73.3% | 50 (10.0%); non-return 74.0% | 115 (23.0%); non-return 89.6% | 260 (52.0%); non-return 75.4% |
+| Category repeat rate | 90 (18.0%); non-return 94.4% | 0 | 410 (82.0%); non-return 92.0% | 0 |
+| Behavioral | 78 (15.6%); non-return 91.0% | 36 (7.2%); non-return 83.3% | 105 (21.0%); non-return 96.2% | 281 (56.2%); non-return 87.5% |
+| Behavioral + category | withheld | withheld | 315 (63.0%); non-return 95.6% | 103 (20.6%); non-return 96.1% |
+| Extended history | 85 (17.0%); non-return 98.8% | 0 | 313 (62.6%); non-return 97.4% | 102 (20.4%); non-return 97.1% |
+
+Most frequent picks of the extended-history model in this list (names only): electric water boiler, air fryer, duffel bag, computer add on, license plate attachment.
 
 **What the targeting results show (merged gift-card labels):**
 
-- All eligible categories: extended history reaches 97.6% at 500 accounts against 77.9% for recency (+19.7 pts; its interval excludes zero).
-- Replenishable under both gap measures: extended history reaches 87.0% at 500 accounts against 75.3% for recency (+11.7 pts; its interval excludes zero).
-- Replenishable (frozen typology): extended history reaches 88.2% at 500 accounts against 72.1% for recency (+16.1 pts; its interval excludes zero). The category repeat rate (69.7%) does not beat recency here.
-- Four-category benchmark: extended history reaches 68.2% at 500 accounts against 62.2% for recency (+6.0 pts; its interval excludes zero). The category repeat rate (50.6%) does not beat recency here.
+- **Headline** – replenishable categories (75 categories): extended history reaches 88.2% at 500 accounts against 72.1% for recency (+16.1 pts; its interval excludes zero); the population average is 64.9% (63.8%–66.0%). The category repeat rate (69.7%) does not beat recency here.
+- **Headline, stricter set** – replenishable under both gap measures (50 categories): extended history reaches 87.0% at 500 accounts against 75.3% for recency (+11.7 pts; its interval excludes zero); the population average is 66.9% (65.5%–68.3%).
+- Four-category benchmark (4 categories): extended history reaches 68.2% at 500 accounts against 62.2% for recency (+6.0 pts; its interval excludes zero); the population average is 50.9% (48.9%–53.1%). The category repeat rate (50.6%) does not beat recency here.
+- Context – all eligible categories (595 categories): extended history reaches 97.6% at 500 accounts against 77.9% for recency (+19.7 pts; its interval excludes zero); the population average is 75.8% (75.3%–76.3%). This is accurate non-return prediction, not a win-back list: 0 of its 500 picks are replenishable, and most are categories that are rarely rebought.
 
 ## 9. Holiday model: one category per shopper
 
-Each shopper's candidate with the highest predicted holiday return; shoppers ranked by it. Expected returns count ties at their average.
+Each shopper's candidate with the highest predicted holiday return; shoppers ranked by it. Expected returns count ties at their average. Population average: the holiday return rate averaged over each shopper's candidates, with no ranking.
 
-| Labels | Approach | Volume | Shoppers | Holiday returns | Rate |
-| --- | --- | --- | ---: | ---: | ---: |
-| original labels | Recency only | top 500 shoppers | 500 | 59.5 | 11.90% |
-| original labels | Recency only | top 1,000 shoppers | 1,000 | 116.6 | 11.66% |
-| original labels | Recency only | all shoppers | 4,717 | 451.0 | 9.56% |
-| original labels | Behavioral + category | top 500 shoppers | 500 | 226.0 | 45.20% |
-| original labels | Behavioral + category | top 1,000 shoppers | 1,000 | 406.0 | 40.60% |
-| original labels | Behavioral + category | all shoppers | 4,717 | 1,072.0 | 22.73% |
-| original labels | Seasonal (behavioral + category + holiday) | top 500 shoppers | 500 | 233.0 | 46.60% |
-| original labels | Seasonal (behavioral + category + holiday) | top 1,000 shoppers | 1,000 | 433.0 | 43.30% |
-| original labels | Seasonal (behavioral + category + holiday) | all shoppers | 4,717 | 1,164.0 | 24.68% |
-| merged gift-card labels | Recency only | top 500 shoppers | 500 | 62.3 | 12.45% |
-| merged gift-card labels | Recency only | top 1,000 shoppers | 1,000 | 120.1 | 12.01% |
-| merged gift-card labels | Recency only | all shoppers | 4,713 | 458.6 | 9.73% |
-| merged gift-card labels | Behavioral + category | top 500 shoppers | 500 | 235.0 | 47.00% |
-| merged gift-card labels | Behavioral + category | top 1,000 shoppers | 1,000 | 420.0 | 42.00% |
-| merged gift-card labels | Behavioral + category | all shoppers | 4,713 | 1,125.0 | 23.87% |
-| merged gift-card labels | Seasonal (behavioral + category + holiday) | top 500 shoppers | 500 | 241.0 | 48.20% |
-| merged gift-card labels | Seasonal (behavioral + category + holiday) | top 1,000 shoppers | 1,000 | 447.0 | 44.70% |
-| merged gift-card labels | Seasonal (behavioral + category + holiday) | all shoppers | 4,713 | 1,215.0 | 25.78% |
+**Merged gift-card labels:** population average 7.37% (7.12%–7.63%) across 4,713 shoppers.
+
+| Approach | Volume | Shoppers | Holiday returns | Rate (95% CI) |
+| --- | --- | ---: | ---: | ---: |
+| Recency only | top 500 shoppers | 500 | 62.3 | 12.45% (10.15%–14.92%) |
+| Recency only | top 1,000 shoppers | 1,000 | 120.1 | 12.01% (10.32%–13.83%) |
+| Recency only | all shoppers | 4,713 | 458.6 | 9.73% (8.95%–10.51%) |
+| Behavioral + category | top 500 shoppers | 500 | 235.0 | 47.00% (42.60%–51.40%) |
+| Behavioral + category | top 1,000 shoppers | 1,000 | 420.0 | 42.00% (39.10%–45.20%) |
+| Behavioral + category | all shoppers | 4,713 | 1,125.0 | 23.87% (22.72%–25.12%) |
+| Seasonal (behavioral + category + holiday) | top 500 shoppers | 500 | 241.0 | 48.20% (43.80%–52.80%) |
+| Seasonal (behavioral + category + holiday) | top 1,000 shoppers | 1,000 | 447.0 | 44.70% (41.60%–47.80%) |
+| Seasonal (behavioral + category + holiday) | all shoppers | 4,713 | 1,215.0 | 25.78% (24.57%–27.01%) |
+
+**Original labels:** population average 7.32% (7.06%–7.57%) across 4,717 shoppers.
+
+| Approach | Volume | Shoppers | Holiday returns | Rate (95% CI) |
+| --- | --- | ---: | ---: | ---: |
+| Recency only | top 500 shoppers | 500 | 59.5 | 11.90% (9.56%–14.36%) |
+| Recency only | top 1,000 shoppers | 1,000 | 116.6 | 11.66% (9.92%–13.39%) |
+| Recency only | all shoppers | 4,717 | 451.0 | 9.56% (8.79%–10.34%) |
+| Behavioral + category | top 500 shoppers | 500 | 226.0 | 45.20% (40.80%–49.60%) |
+| Behavioral + category | top 1,000 shoppers | 1,000 | 406.0 | 40.60% (37.60%–43.60%) |
+| Behavioral + category | all shoppers | 4,717 | 1,072.0 | 22.73% (21.56%–23.93%) |
+| Seasonal (behavioral + category + holiday) | top 500 shoppers | 500 | 233.0 | 46.60% (41.80%–51.00%) |
+| Seasonal (behavioral + category + holiday) | top 1,000 shoppers | 1,000 | 433.0 | 43.30% (40.10%–46.40%) |
+| Seasonal (behavioral + category + holiday) | all shoppers | 4,717 | 1,164.0 | 24.68% (23.47%–25.93%) |
 
 ## 10. September sensitivity (12-month models)
 

@@ -32,7 +32,7 @@ def test_fixture_run_succeeds_and_is_logged(tmp_path):
     assert EXPECTED_SCHEMAS <= schemas
     stages = ("check_inputs,acquire_reference,register_sources,audit_raw,clean_purchases,data_quality_report,"
               "core_model,category_framework,exploratory_analysis,retention_cycles,snapshots_inactivity,"
-              "seasonality,survey_rfm_value,predictive_targeting")
+              "seasonality,survey_rfm_value,predictive_targeting,forecasting")
     assert runs == [("fixtures", "succeeded", stages, True)]
 
 

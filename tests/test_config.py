@@ -166,3 +166,23 @@ def test_validation_requires_exhaustive_rfm_segments(cfg):
     broken["customer_value"]["shipping_states"] = "everywhere"
     with pytest.raises(ConfigError):
         validate_config(broken)
+
+
+def test_validation_guards_the_forecast_design(cfg):
+    broken = copy.deepcopy(cfg)
+    broken["eligibility"]["forecast_panel_years"] = [2018, 2019, 2020]   # panel chosen with evaluation-period data
+    with pytest.raises(ConfigError):
+        validate_config(broken)
+    broken = copy.deepcopy(cfg)
+    broken["forecasting"]["evaluation_periods"][0]["end"] = date(2021, 3, 31)   # periods overlap
+    with pytest.raises(ConfigError):
+        validate_config(broken)
+    broken = copy.deepcopy(cfg)
+    broken["forecasting"]["evaluation_periods"] = [{"label": "2020-21", "start": date(2020, 7, 1),
+                                                     "end": date(2021, 6, 30)}]   # crosses a calendar year
+    with pytest.raises(ConfigError):
+        validate_config(broken)
+    broken = copy.deepcopy(cfg)
+    broken["forecasting"]["blend_seasonal_weight"] = 1.5
+    with pytest.raises(ConfigError):
+        validate_config(broken)

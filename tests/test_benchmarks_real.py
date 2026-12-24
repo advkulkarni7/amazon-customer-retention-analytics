@@ -535,3 +535,38 @@ def test_context_models_on_all_eligible_relationships():
     x, p = BENCHMARKS["context_models_all_eligible_2021"], _perf("annual", "all")
     for model, value in x["auc"].items():
         assert abs(p[model][5] - value) <= TOL["auc"], model
+
+
+# ---------------------------------------------------------------------------
+# Phase 10 forecasting (original labels; tolerance D-020: WAPE within 0.5 points
+# for the Section 25 value; the owner's cross-checks at their stated precision).
+# ---------------------------------------------------------------------------
+
+FORECAST10 = _latest_mart({
+    "requires": ["forecast_panel", "forecast_accuracy"],
+    "panel": "SELECT COUNT(*) FROM mart.forecast_panel WHERE label_version = 'source'",
+    "wape": "SELECT period_order, method_order, wape FROM mart.forecast_accuracy WHERE label_version = 'source' "
+            "AND scope = 'all panel categories' AND period_type = 'period'",
+})
+phase10 = pytest.mark.skipif(FORECAST10 is None, reason="Phase 10 has not run on real data")
+FORECAST_PERIODS = {"2020": 1, "2021": 2, "2022_jan_oct": 3}
+FORECAST_METHODS = {"previous_month": 1, "previous_year_month": 2, "moving_average": 3, "blend": 4}
+
+
+@phase10
+def test_blended_forecast_wape_matches_benchmark():
+    wape = {(p, m): w for p, m, w in FORECAST10["wape"]}
+    b = BENCHMARKS["other"]["blended_forecast_wape_2022_jan_oct_pct"]
+    assert abs(100 * wape[(FORECAST_PERIODS["2022_jan_oct"], FORECAST_METHODS["blend"])] - b["value"]) \
+        <= TOL["wape_points"]
+
+
+@phase10
+def test_forecast_cross_checks():
+    x = BENCHMARKS["forecast_cross_checks"]
+    assert FORECAST10["panel"][0][0] == x["panel_categories"]
+    wape = {(p, m): w for p, m, w in FORECAST10["wape"]}
+    for period, methods in x["wape_pct"].items():
+        for method, value in methods.items():
+            got = 100 * wape[(FORECAST_PERIODS[period], FORECAST_METHODS[method])]
+            assert round(got, 2) == value, (period, method, got)
