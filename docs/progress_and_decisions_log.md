@@ -133,7 +133,7 @@ Built in Phase 0:
 - `config.yaml` with every analytical parameter, validated on load (window order, month-end snapshots, complete outcome windows for evaluated snapshots, chronological model snapshots, category-type order A1, publication threshold ≥ 30).
 - `run_pipeline.py` entry point with a stage registry (`src/stages.py`), SQL runner with `${name}` placeholders (`src/db.py`), date-window helpers (`src/calendar_windows.py`) and the schema bootstrap (`sql/00_create_schemas.sql`: raw, stg, core, snap, outcome, model, mart, meta).
 - Synthetic fixtures (`tests/fixtures/`) covering 20 edge cases; benchmark file (`tests/benchmarks.yaml`) with every Section 25 value and the D-020 tolerances, guarded by a test that pipeline code never reads it.
-- Committed locally as `1c58c6e` (Phase 0 plus amendments A1–A11).
+- Committed locally as `60f1eb8` (Phase 0 plus amendments A1–A11).
 
 ### Phase 1 (2026-12-23): passed provisionally on the Kaggle copy (D-031)
 
