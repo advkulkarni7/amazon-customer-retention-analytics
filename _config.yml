@@ -1,0 +1,5 @@
+# GitHub Pages: the project page renders README.md (D-069)
+title: Amazon Customer Retention, Churn and Seasonality Analytics
+description: Customer retention, churn and seasonality analysis of Amazon purchase histories with SQL, Python, DuckDB and Tableau
+theme: jekyll-theme-cayman
+show_downloads: false

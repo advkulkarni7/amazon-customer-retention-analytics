@@ -4,6 +4,8 @@
 
 > **Data source status (D-031).** The analysis uses the Kaggle mirror of doi:10.7910/DVN/YGLYDY, which matches the published totals (1,850,717<!--fig:raw_records--> records, 5,027<!--fig:raw_participants--> participants). **Verified:** its survey file is byte-for-byte identical to the authors' published copy on GitHub (github.com/aberke/amazon-study), and its purchase file reproduces all 121<!--fig:paper_values_checked--> published values checked from the dataset paper. **Pending:** the row-by-row comparison with the Harvard Dataverse purchase file and the dataset version label, because Harvard Dataverse is unavailable. Every figure below is labelled accordingly in the pipeline outputs; details in [docs/data_sources.md](docs/data_sources.md).
 
+**Live page:** [advkulkarni7.github.io/amazon-customer-retention-analytics](https://advkulkarni7.github.io/amazon-customer-retention-analytics/)
+
 ## Dashboards
 
 Seven Tableau pages built from the suppression-checked exports in `data/public_exports/tableau/` (D-065). The packaged workbook, [dashboards/tableau/amazon_customer_retention_dashboards.twbx](dashboards/tableau/amazon_customer_retention_dashboards.twbx), opens in Tableau Desktop (the free edition is enough) and carries its data, so every control works offline. The images are full-page exports of each page at its default settings; select one to see it at full size. Figures are provisional (Kaggle copy, D-031).
@@ -84,11 +86,11 @@ The real data is not in the repository: follow [docs/data_sources.md](docs/data_
 
 | Output | Where |
 |---|---|
-| Phase reports (data quality, exploratory, retention, inactivity, seasonality, customer value, prediction, forecasting, economics) | [reports/](reports/) |
-| Executive memo, recommendations, case study, resume bullets, walkthrough script | [docs/](docs/) |
+| Phase reports (data quality, exploratory, retention, inactivity, seasonality, customer value, prediction, forecasting, economics) | [reports/](https://github.com/advkulkarni7/amazon-customer-retention-analytics/tree/main/reports/) |
+| Executive memo, recommendations, case study, resume bullets, walkthrough script | [docs/](https://github.com/advkulkarni7/amazon-customer-retention-analytics/tree/main/docs/) |
 | Experiment design (proposal; no outcomes) | [reports/experiment_design.md](reports/experiment_design.md) |
 | Excel campaign calculator (live formulas, checked against Python to the cent) | [excel/campaign_economics.xlsx](excel/campaign_economics.xlsx) |
-| Tableau workbook (packaged, opens in Tableau Desktop), page images, exports, build guide | [dashboards/](dashboards/), [data/public_exports/](data/public_exports/), [docs/tableau_build_guide.md](docs/tableau_build_guide.md) |
+| Tableau workbook (packaged, opens in Tableau Desktop), page images, exports, build guide | [dashboards/](https://github.com/advkulkarni7/amazon-customer-retention-analytics/tree/main/dashboards/), [data/public_exports/](https://github.com/advkulkarni7/amazon-customer-retention-analytics/tree/main/data/public_exports/), [docs/tableau_build_guide.md](docs/tableau_build_guide.md) |
 | Data and KPI dictionaries | [docs/data_dictionary.md](docs/data_dictionary.md), [docs/kpi_dictionary.md](docs/kpi_dictionary.md) |
 
 ## Limitations and rules this project follows
