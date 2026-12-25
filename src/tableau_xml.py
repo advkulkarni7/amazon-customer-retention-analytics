@@ -263,6 +263,7 @@ class Model:
         self.formats: dict[str, dict] = {}                 # field -> attributes overriding the defaults
         self.palettes: dict[str, dict[str, str]] = {}      # column instance -> {value or measure: colour}
         self.measure_names: dict[str, str] = {}            # qualified measure instance -> label
+        self.aliases: dict[str, dict[str, str]] = {}       # field -> {value: display name} (Edit Aliases)
 
     def f(self, sheet: str, column: str) -> str:
         return self.by_sheet[sheet].field(column)
@@ -351,6 +352,12 @@ class Sheet:
     def keep_range(self, qualified: str, low: str, high: str) -> None:
         self.filters.append(("range", qualified, (low, high)))
 
+    def keep_top(self, qualified: str, count: int, expression: str) -> None:
+        """Tableau's Top filter: the `count` members with the highest `expression`, an aggregate such as
+        MAX([field]). The sheet's other categorical filters become context filters, so the top members are
+        chosen within the selection."""
+        self.filters.append(("top", qualified, (str(count), expression)))
+
     def measures(self, qualified: list[str]) -> None:
         self.measure_filter = qualified
 
@@ -368,7 +375,8 @@ class Sheet:
 class Pane:
     mark: str
     id: str | None = None
-    y_axis: str | None = None
+    y_axis: str | None = None       # the measure this pane draws; axis "x" when the measures run across columns
+    axis: str = "y"
     encodings: list[tuple[str, str]] = field(default_factory=list)
     reference_lines: list[dict] = field(default_factory=list)
     markers: bool = False
@@ -376,6 +384,7 @@ class Pane:
     formats: list[N] = field(default_factory=list)
     label: list[tuple[dict, str]] | None = None
     tooltip: list[tuple[dict, str]] | None = None
+    align: str | None = None        # label alignment in the cell: "center" centres a KPI tile both ways
 
 
 @dataclass
@@ -386,6 +395,7 @@ class View:
     cols: str | None
     panes: list[Pane]
     styles: list[tuple[str, list[N]]] = field(default_factory=list)   # (style-rule element, formats/encodings)
+    zoom: str = "entire-view"       # how the sheet fits its dashboard zone
 
 
 @dataclass
@@ -399,11 +409,13 @@ class Parameter:
     aliases: dict[str, str] = field(default_factory=dict)
     domain: str = "list"
     bounds: tuple[str | None, str | None, str] | None = None
+    default_format: str | None = None
 
     def write(self, parent: ET.Element) -> None:
         kind = "nominal" if self.datatype == "string" else "quantitative"
         col = el(parent, "column", {"alias": self.aliases.get(self.value), "caption": self.caption,
-                                    "datatype": self.datatype, "name": f"[{self.name}]",
+                                    "datatype": self.datatype, "default-format": self.default_format,
+                                    "name": f"[{self.name}]",
                                     "param-domain-type": self.domain, "role": "measure", "type": kind,
                                     "value": self.value})
         el(col, "calculation", {"class": "tableau", "formula": self.value})
@@ -465,12 +477,26 @@ def metadata_records(parent: ET.Element, tables: list[Table]) -> None:
             ordinal += 1
 
 
-def write_column(parent: ET.Element, model: Model, name: str) -> None:
+def write_column(parent: ET.Element, model: Model, name: str, aliases: bool = False) -> None:
     col = el(parent, "column", model.column_attrs(name))
     if name in model.calcs:
         calc = el(col, "calculation", {"class": "tableau", "formula": model.calcs[name].formula})
         if model.calcs[name].table_calc:
             el(calc, "table-calc", {"ordering-type": "Rows"})
+    if aliases and model.aliases.get(name):
+        node = el(col, "aliases")
+        for value, label in sorted(model.aliases[name].items()):
+            el(node, "alias", {"key": quoted(value), "value": label})
+
+
+_INSTANCE = re.compile(r"^\[(none|attr|min|max|sum|usr):(.+):(nk|ok|qk)\]$")
+
+
+def instance_parts(instance_name: str) -> tuple[str, str, str]:
+    """[none:field:nk] -> (field, derivation, type)."""
+    m = _INSTANCE.match(instance_name)
+    derivation = {v: k for k, v in DERIVATION.items()}[m.group(1)]
+    return m.group(2), derivation, KIND[m.group(3)]
 
 
 def write_datasource(parent: ET.Element, model: Model) -> None:
@@ -498,8 +524,17 @@ def write_datasource(parent: ET.Element, model: Model) -> None:
     aliases = el(names, "aliases")
     for key, label in model.measure_names.items():
         el(aliases, "alias", {"key": quoted(key), "value": label})
-    for name in sorted(set(model.formats) | set(model.calcs)):
-        write_column(ds, model, name)
+    for name in sorted(set(model.formats) | set(model.calcs) | set(model.aliases)):
+        write_column(ds, model, name, aliases=True)
+    # Every field a palette or a Measure Names label refers to is declared here, as Tableau does: without these
+    # declarations Tableau discards the palettes and assigns its default colours (seen in a Tableau-saved copy).
+    referenced = {k for k in model.palettes if k != "[:Measure Names]"}
+    referenced |= {q[len(model.ds) + 3:] for q in model.measure_names}
+    referenced |= {q[len(model.ds) + 3:] for q in model.palettes.get("[:Measure Names]", {})}
+    for instance_name in sorted(referenced):
+        column, derivation, kind = instance_parts(instance_name)
+        el(ds, "column-instance", {"column": f"[{column}]", "derivation": derivation, "name": instance_name,
+                                   "pivot": "key", "type": kind})
     el(ds, "layout", {"dim-ordering": "alphabetic", "measure-ordering": "alphabetic", "show-structure": "true"})
     if model.palettes:
         rule = el(el(ds, "style"), "style-rule", {"element": "mark"})
@@ -558,18 +593,27 @@ def write_worksheet(parent: ET.Element, view: View, params: dict[str, Parameter]
         sliced.append(f"[{m.ds}].[:Measure Names]")
     for column, using, direction in s.sorts:
         el(v, "computed-sort", {"column": column, "direction": direction, "using": using})
+    context = "true" if any(kind == "top" for kind, _, _ in s.filters) else None
     for kind, column, value in s.filters:
         level = column[len(m.ds) + 3:]
-        if kind == "range":
+        if kind == "top":
+            top = el(el(v, "filter", {"class": "categorical", "column": column}), "groupfilter",
+                     {"count": value[0], "end": "top", "function": "end", "units": "records",
+                      user("ui-marker"): "end", user("ui-top-by-field"): "true"})
+            order = el(top, "groupfilter", {"direction": "DESC", "expression": value[1], "function": "order",
+                                            user("ui-marker"): "order"})
+            el(order, "groupfilter", {"function": "level-members", "level": level, user("ui-enumeration"): "all",
+                                      user("ui-marker"): "enumerate"})
+        elif kind == "range":
             f = el(v, "filter", {"class": "quantitative", "column": column, "included-values": "in-range"})
             el(f, "min", text=value[0])
             el(f, "max", text=value[1])
         elif kind == "all":
-            el(el(v, "filter", {"class": "categorical", "column": column}), "groupfilter",
+            el(el(v, "filter", {"class": "categorical", "column": column, "context": context}), "groupfilter",
                {"function": "level-members", "level": level, user("ui-enumeration"): "all",
                 user("ui-marker"): "enumerate"})
         else:
-            el(el(v, "filter", {"class": "categorical", "column": column}), "groupfilter",
+            el(el(v, "filter", {"class": "categorical", "column": column, "context": context}), "groupfilter",
                {"function": "member", "level": level, "member": value, user("ui-domain"): "database",
                 user("ui-enumeration"): "inclusive", user("ui-marker"): "enumerate"})
         if kind != "range":
@@ -580,14 +624,20 @@ def write_worksheet(parent: ET.Element, view: View, params: dict[str, Parameter]
             el(slices, "column", text=column)
     el(v, "aggregation", {"value": "true"})
     style = el(table, "style")
-    for element, nodes in view.styles:
+    # No "N nulls" badge: the subtitles explain withheld values (Tableau keeps this on the table style rule)
+    styles = list(view.styles)
+    table_rule = next((nodes for element, nodes in styles if element == "table"), None)
+    if table_rule is None:
+        styles.append(("table", table_rule := []))
+    table_rule.append(fmt("show-null-value-warning", "false"))
+    for element, nodes in styles:
         rule = el(style, "style-rule", {"element": element})
         for node in sorted(nodes, key=lambda n: n.tag != "encoding"):      # encodings before formats
             node.write(rule)
     panes = el(table, "panes")
     for p in view.panes:
         pane = el(panes, "pane", {"id": p.id, "selection-relaxation-option": "selection-relaxation-allow",
-                                  "y-axis-name": p.y_axis})
+                                  f"{p.axis}-axis-name": p.y_axis})
         el(el(pane, "view"), "breakdown", {"value": "auto"})
         el(pane, "mark", {"class": p.mark})
         if p.encodings:
@@ -601,14 +651,20 @@ def write_worksheet(parent: ET.Element, view: View, params: dict[str, Parameter]
         if p.label:
             runs(el(pane, "customized-label"), p.label)
         formats = list(p.formats)
-        if p.labels:
+        if p.labels or p.label:       # a custom label shows only with mark labels on (Tableau's sample KPI tile)
             formats.append(fmt("mark-labels-show", "true"))
         if p.markers:
             formats.append(fmt("mark-markers-mode", "all"))
-        if formats:
-            rule = el(el(pane, "style"), "style-rule", {"element": "mark"})
-            for node in formats:
-                node.write(rule)
+        if formats or p.align:
+            style = el(pane, "style")
+            if p.align:             # label alignment, as Tableau stores Marks > Label > Alignment
+                cell = el(style, "style-rule", {"element": "cell"})
+                fmt("text-align", p.align).write(cell)
+                fmt("vertical-align", p.align).write(cell)
+            if formats:
+                rule = el(style, "style-rule", {"element": "mark"})
+                for node in formats:
+                    node.write(rule)
     el(table, "rows", text=view.rows)
     el(table, "cols", text=view.cols)
     el(ws, "simple-id", {"uuid": stable_uuid(f"worksheet:{s.name}")})
@@ -645,9 +701,12 @@ def place(parent: ET.Element, box: Box, x: int, y: int, w: int, h: int, ids: lis
              "is-fixed": "true" if axis else None}
     kinds = {"vert": {"param": "vert", "type-v2": "layout-flow"}, "horz": {"param": "horz", "type-v2": "layout-flow"},
              "text": {"type-v2": "text"}, "param": {"mode": "compact", "type-v2": "paramctrl"},
-             "legend": {"pane-specification-id": "0", "type-v2": "color"},
+             "legend": {"leg-item-layout": "horz", "pane-specification-id": "0", "show-title": "false",
+                        "type-v2": "color"},
              "filter": {"mode": "checkdropdown", "type-v2": "filter"}, "button": {"type-v2": "dashboard-object"}}
     attrs.update(kinds.get(box.kind, {}))
+    if box.kind == "legend":        # one row in a strip; a grid when two rows fit; a column when tall and narrow
+        attrs["leg-item-layout"] = "horz" if h < 50 else "grid" if w >= 2 * h else "vert"
     attrs.update(box.attrs)
     attrs.update({"w": str(ux(x + w) - ux(x)), "x": str(ux(x)), "y": str(uy(y))})
     zone = el(parent, "zone", dict(sorted(attrs.items())))
@@ -700,15 +759,19 @@ def window_uuid(name: str) -> str:
     return stable_uuid(f"window:{name}")
 
 
-def write_windows(parent: ET.Element, dashboards: list[tuple[str, list[str]]], views: list[View]) -> None:
-    """Dashboard windows first (the first opens maximized); every worksheet window hidden, so only the pages show
-    as tabs (each worksheet is on a dashboard)."""
+def write_windows(parent: ET.Element, dashboards: list[tuple[str, list[str]]], views: list[View],
+                  first: str | None = None) -> None:
+    """Dashboard windows first (`first`, or else the first, opens maximized), each sheet fitted to its zone (Entire
+    View unless the view says otherwise); every worksheet window hidden, so only the pages show as tabs."""
+    zoom = {v.sheet.name: v.zoom for v in views}
+    first = first or dashboards[0][0]
     windows = el(parent, "windows", {"source-height": "30"})
-    for i, (name, sheets) in enumerate(dashboards):
-        win = el(windows, "window", {"class": "dashboard", "maximized": "true" if i == 0 else None, "name": name})
+    for name, sheets in dashboards:
+        win = el(windows, "window", {"class": "dashboard", "maximized": "true" if name == first else None,
+                                     "name": name})
         points = el(win, "viewpoints")
         for sheet in sorted(set(sheets)):
-            el(points, "viewpoint", {"name": sheet})
+            el(el(points, "viewpoint", {"name": sheet}), "zoom", {"type": zoom.get(sheet, "entire-view")})
         el(win, "active", {"id": "-1"})
         el(win, "simple-id", {"uuid": window_uuid(name)})
     for view in views:

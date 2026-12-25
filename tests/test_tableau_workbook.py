@@ -15,8 +15,8 @@ import pytest
 from src.config import load_config
 from src.dashboard_exports import upload_file_name
 from src.history_scan import FORBIDDEN
-from src.tableau_workbook import (ORANGE, PAGE_KEYS, PURPLE, SHORT, TEAL, build, check, page_name, simulate,
-                                  upload_folder)
+from src.tableau_workbook import (HEIGHT, HEIGHT_D4, ORANGE, PAGE_KEYS, PURPLE, SHORT, TEAL, WIDTH, build, check, page_name,
+                                  simulate, upload_folder)
 from src.tableau_xml import (FEATURES, SCHEMA, USER_SCHEMA, Box, Table, assign_fields, place, schema_intact,
                              tableau_type, validate)
 
@@ -84,8 +84,10 @@ def test_only_the_seven_pages_show(built):
     assert all(w.get("hidden") == "true" for w in windows if w.get("class") == "worksheet")
     assert [w.get("name") for w in windows if w.get("maximized")] == [page_name("1")]
     for d in root.iter("dashboard"):
-        assert d.find("size").attrib == {"maxheight": "900", "maxwidth": "1400", "minheight": "900",
-                                         "minwidth": "1400"}
+        tall = HEIGHT_D4 if d.get("name") == page_name("4") else HEIGHT
+        assert d.find("size").attrib == {"maxheight": str(tall), "maxwidth": str(WIDTH), "minheight": str(tall),
+                                         "minwidth": str(WIDTH)}
+    assert (WIDTH, HEIGHT, HEIGHT_D4) == (1400, 1600, 1800)     # tall enough that no chart scrolls (owner, D-064)
 
 
 def test_navigation_buttons_reach_every_page(built):
@@ -121,6 +123,42 @@ def test_parameter_controls_show_the_current_value(built):
     snapshot = params.find("column[@name='[p_snapshot]']")
     assert snapshot.get("alias") == "October 2021"
     assert [x.get("value") for x in snapshot.iter("member")] == ["#2019-10-31#", "#2020-10-31#", "#2021-10-31#"]
+
+
+def test_top_lists_use_tableaus_top_filter_within_the_selection(built):
+    *_, root = built
+    tops = {"D2 Purchase cycles": "25", "D4 Seasonality by month of year": "25", "D4 Calendar months": "25",
+            "D4 Holiday cohorts": "15"}
+    for ws in root.iter("worksheet"):
+        name, filters = ws.get("name"), ws.findall("table/view/filter")
+        top = [f for f in filters if f.find("groupfilter[@function='end']") is not None]
+        if name in tops:
+            assert len(top) == 1, name
+            end = top[0].find("groupfilter")
+            assert (end.get("count"), end.get("end")) == (tops[name], "top"), name
+            assert end.find("groupfilter").get("function") == "order", name
+            others = [f for f in filters if f is not top[0] and f.get("class") == "categorical"]
+            assert others and all(f.get("context") == "true" for f in others), name
+        else:
+            assert not top, name
+    assert "INDEX()" not in "".join(c.get("formula", "") for c in root.iter("calculation"))
+
+
+def test_no_null_badges_centred_tiles_and_unreached_medians(built):
+    *_, root = built
+    for ws in root.iter("worksheet"):
+        rule = ws.find("table/style/style-rule[@element='table']")
+        assert rule is not None and rule.find("format[@attr='show-null-value-warning']").get("value") == "false"
+    tile = next(w for w in root.iter("worksheet") if w.get("name") == "D1 KPI: records")
+    cell = tile.find("table/panes/pane/style/style-rule[@element='cell']")
+    assert {f.get("attr"): f.get("value") for f in cell} == {"text-align": "center", "vertical-align": "center"}
+    legends = [z for z in root.iter("zone") if z.get("type-v2") == "color"]
+    assert {z.get("leg-item-layout") for z in legends} == {"horz", "grid", "vert"}
+    medians = next(w for w in root.iter("worksheet") if w.get("name") == "D2 Kaplan-Meier medians")
+    text = medians.find("table/panes/pane/encodings/text").get("column")
+    formulas = {c.get("name"): c.find("calculation").get("formula") for c in root.iter("column")
+                if c.find("calculation") is not None}
+    assert '"Not reached"' in formulas[re.search(r":(calc_[^:]+):", text).group(1).join("[]")]
 
 
 def test_threshold_chart_formats_markers_and_line(built):

@@ -36,15 +36,15 @@ from src.config import PROJECT_ROOT, load_config, resolve_path, source_label
 from src.dashboard_exports import UPLOAD_SUBDIR, upload_file_name
 from src.dashboard_specs import CHARTS, DASHBOARDS, TYPES, exports
 from src.tableau_xml import (FEATURES, NEWLINE, SCHEMA, SOURCE_BUILD, VERSION, Box, Calc, Model, N, Pane, Parameter,
-                             Sheet, Table, View, assign_fields, axis_hidden, axis_space, axis_title, colour_range, el,
+                             Sheet, Table, View, assign_fields, axis_hidden, axis_space, axis_title, colour_range, el, fmt,
                              iso_dates, quoted, read_tables, schema_intact, validate, window_uuid, write_dashboard,
                              write_datasource, write_windows, write_worksheet)
 
 OUT_DIR = PROJECT_ROOT / "dashboards" / "tableau"
 OUTPUT_NAME = "amazon_customer_retention_dashboards.twb"
-WIDTH, HEIGHT = 1400, 900                                 # guide Section 6: fixed 1400 x 900 px
-NAV_H, QUESTION_H, FOOTER_H = 40, 26, 46
-CONTENT_H = HEIGHT - NAV_H - QUESTION_H - FOOTER_H        # 788 px for each page's charts
+WIDTH, HEIGHT = 1400, 1600                                # fixed; taller than the guide's 900 px (owner, D-064)
+NAV_H, QUESTION_H, FOOTER_H, LEGEND_H = 40, 26, 64, 34
+HEIGHT_D4 = 1800                                         # Dashboard 4 has the most charts (owner, D-064)
 
 # Guide Section 6 colours. Orange marks only the selected value (the threshold line, the selected depth, the
 # selected parameter value in a title).
@@ -127,9 +127,47 @@ CHART_SHEETS = {
     ("M", "Lineage"): ("M Lineage",),
     ("M", "Missing categories"): ("M Missing categories",),
 }
+LEGEND_LABEL_MAX = 14     # characters a legend in rows shows before cutting a label (seen in Tableau 2026.3)
+LEGEND_SEEN_WHOLE = {"holiday-seasonal"}    # longer, but narrow letters: drawn whole in the renders
+# Sheets whose colours are explained by their own axes or rows, so they need no legend
+LEGEND_EXEMPT = {"D5 Value persistence", "D5 Survey groups", "D5 Declining accounts", "D6 Simulator: steps"}
 SIMULATOR_DEFAULTS = {"p_contact_cost": "contact cost per account", "p_margin_pct": "contribution margin",
                       "p_redemption_pct": "coupon redemption rate",
                       "p_purchase_value": "purchase value: mean spending per category purchase-day"}
+
+
+def display_name(code: str) -> str:
+    """A readable name for a category code: PET_FOOD -> "Pet food"; Amazon's broad ABIS_ codes get "(broad)"."""
+    broad = code.startswith("ABIS_")
+    text = (code[5:] if broad else code).replace("_", " ").lower()
+    return text[:1].upper() + text[1:] + (" (broad)" if broad else "")
+
+
+def code_aliases(values) -> dict[str, str]:
+    """Display names for the code-like values (upper case) of one field; a code whose name would repeat another
+    value of the field keeps its code."""
+    values = {v for v in values if isinstance(v, str) and v}
+    names = {v: display_name(v) for v in values if v == v.upper() and any(ch.isalpha() for ch in v)}
+    taken = [n.lower() for n in names.values()] + [v.lower() for v in values if v not in names]
+    return {v: n for v, n in names.items() if taken.count(n.lower()) == 1}
+
+
+def alias_codes(m: Model, sheet: str, column: str) -> None:
+    m.aliases[m.f(sheet, column)] = code_aliases(m.by_sheet[sheet].values[column])
+
+
+def alias_words(m: Model, sheet: str, column: str) -> None:
+    """Readable names for snake_case labels: category_repeat_rate -> "Category repeat rate"."""
+    values = {v for v in m.by_sheet[sheet].values[column] if isinstance(v, str) and v}
+    m.aliases[m.f(sheet, column)] = {v: (v.replace("_", " ")[:1].upper() + v.replace("_", " ")[1:]) for v in values
+                                     if v == v.lower() and " " not in v}
+
+
+NO_ROW_LABELS = ("worksheet", [fmt("display-field-labels", "false", scope="rows")])
+
+
+def header_width(field: str, px: int) -> tuple[str, list[N]]:
+    return "header", [fmt("width", str(px), field=field)]
 
 
 def page_name(key: str) -> str:
@@ -172,6 +210,11 @@ class Page:
     footer: str
     footer_extra: str = ""
     params: list[str] = field(default_factory=list)
+    height: int = HEIGHT            # Dashboard 4 is taller: its charts do not fit 1600 px readably
+
+    @property
+    def content_h(self) -> int:
+        return self.height - NAV_H - QUESTION_H - FOOTER_H
 
 
 class Context:
@@ -228,14 +271,22 @@ def define_parameters(ctx: Context) -> None:
                                                    ("4", "d4_category_profile", "category"),
                                                    ("4", "d4_forecast_category", "category"))
                          for v in values(key, sheet, col) if v != "all panel categories"})
-    add(Parameter("p_category", "p_category", "string", quoted("All"), [quoted(v) for v in ("All", *categories)]))
+    names = code_aliases(categories)
+    add(Parameter("p_category", "p_category", "string", quoted("All"), [quoted(v) for v in ("All", *categories)],
+                  {quoted(v): n for v, n in names.items()}))
+    forecast = sorted(values("4", "d4_forecast_category", "category"))
+    featured = next((c for c in ("PET_FOOD", "COFFEE", "TOILET_PAPER") if c in forecast), forecast[0])
+    names = code_aliases(forecast)
+    add(Parameter("p_forecast_category", "p_forecast_category", "string", quoted(featured),
+                  [quoted(v) for v in forecast], {quoted(v): n for v, n in names.items()}))
     years = sorted(int(v) for v in values("4", "d4_category_month", "year"))
-    add(Parameter("p_year", "p_year", "integer", str(years[-1]), [str(y) for y in years]))
+    add(Parameter("p_year", "p_year", "integer", str(years[-1]), [str(y) for y in years],
+                  {str(y): str(y) for y in years}))
     add(Parameter("p_basis", "p_basis", "string", quoted("real"), [quoted("nominal"), quoted("real")]))
     headline_year = int(cfg["exploratory"]["decomposition_headline"][1])
     dept_years = sorted(int(v) for v in values("1", "d1_department_contribution", "year"))
     add(Parameter("p_contribution_year", "p_contribution_year", "integer", str(headline_year),
-                  [str(y) for y in dept_years]))
+                  [str(y) for y in dept_years], {str(y): str(y) for y in dept_years}))
     monthly = ctx.models["4"].by_sheet["d4_forecast_monthly"].records
     methods = list(dict.fromkeys(r["method"] for r in sorted(monthly, key=lambda r: r["method_order"])))
     blend = next(x for x in methods if x.startswith("blend"))
@@ -256,7 +307,8 @@ def define_parameters(ctx: Context) -> None:
                "top 5% of relationships", "top 10% of relationships", "top 20% of relationships"]
     if set(volumes) != values("6", "d6_targeting_policy", "volume_label"):
         raise ValueError("d6_targeting_policy volume labels changed")
-    add(Parameter("p_volume", "p_volume", "string", quoted("top 10% of accounts"), [quoted(v) for v in volumes]))
+    add(Parameter("p_volume", "p_volume", "string", quoted("500 accounts"),        # the reports' headline volume
+                  [quoted(v) for v in volumes]))
     add(Parameter("p_objective", "p_objective", "string", quoted("annual"), [quoted("annual"), quoted("holiday")]))
     versions = sorted(values("6", "d6_lift_by_decile", "version"))
     add(Parameter("p_version", "p_version", "string", quoted("refit, 2020 map transferred"),
@@ -264,22 +316,27 @@ def define_parameters(ctx: Context) -> None:
     models = sorted(values("6", "d6_lift_by_decile", "model"))
     add(Parameter("p_model", "p_model", "string", quoted(models[0]), [quoted(v) for v in models]))
     depths = [str(round(d * 100)) for d in sorted(values("6", "d6_control_rates", "depth"))]
-    add(Parameter("p_depth_pct", "p_depth_pct (percent of accounts)", "integer", "10", depths,
+    add(Parameter("p_depth_pct", "p_depth_pct (% of accounts)", "integer", "10", depths,
                   {d: f"{d}% of accounts" for d in depths}))
     sim = {r["name"]: r["value"] for r in ctx.models["6"].by_sheet["d6_simulator_parameters"].records}
-    add(Parameter("p_contact_cost", "p_contact_cost ($ per account, assumption)", "real",
+    add(Parameter("p_contact_cost", "p_contact_cost ($, assumed)", "real",
                   repr(float(sim[SIMULATOR_DEFAULTS["p_contact_cost"]])), domain="range", bounds=("0.0", "1.0", "0.01")))
-    add(Parameter("p_margin_pct", "p_margin_pct (percent, assumption)", "integer",
+    add(Parameter("p_margin_pct", "p_margin_pct (%, assumed)", "integer",
                   str(round(sim[SIMULATOR_DEFAULTS["p_margin_pct"]] * 100)), domain="range", bounds=("5", "80", "5")))
-    add(Parameter("p_discount", "p_discount ($ per coupon, assumption)", "real", "2.0", domain="range",
+    add(Parameter("p_discount", "p_discount ($, assumed)", "real", "2.0", domain="range",
                   bounds=("0.0", "10.0", "0.5")))
-    add(Parameter("p_redemption_pct", "p_redemption_pct (percent, assumption)", "integer",
+    add(Parameter("p_redemption_pct", "p_redemption_pct (%, assumed)", "integer",
                   str(round(sim[SIMULATOR_DEFAULTS["p_redemption_pct"]] * 100)), domain="range",
                   bounds=("0", "100", "5")))
-    add(Parameter("p_effect_pts", "p_effect_pts (percentage points, assumption)", "real", "2.0", domain="range",
+    add(Parameter("p_effect_pts", "p_effect_pts (points, assumed)", "real", "2.0", domain="range",
                   bounds=("0.0", "10.0", "0.5")))
     add(Parameter("p_purchase_value", "p_purchase_value ($, observed)", "real",
-                  repr(float(sim[SIMULATOR_DEFAULTS["p_purchase_value"]])), domain="any"))
+                  repr(float(sim[SIMULATOR_DEFAULTS["p_purchase_value"]])), domain="any",
+                  default_format='c"$"#,##0.00'))
+    add(Parameter("p_contact_cost", P["p_contact_cost"].caption, "real", P["p_contact_cost"].value, domain="range",
+                  bounds=P["p_contact_cost"].bounds, default_format='c"$"#,##0.00'))
+    add(Parameter("p_discount", P["p_discount"].caption, "real", P["p_discount"].value, domain="range",
+                  bounds=P["p_discount"].bounds, default_format='c"$"#,##0.00'))
 
 
 # --------------------------------------------------------------------------
@@ -317,9 +374,9 @@ def colour_field(m: Model, sheet: str | None, name: str, caption: str, formula: 
     return calc
 
 
-def rank_field(m: Model, sheet: str, name: str) -> str:
-    return m.add_calc(sheet, Calc(f"calc_rank_{name}", f"Rank ({name})", "integer", "INDEX()", "measure",
-                                  "quantitative", table_calc=True))
+def keep_top(m: Model, s: Sheet, qualified: str, sheet: str, column: str, count: int) -> None:
+    """Keep the `count` members of `qualified` with the largest `column`, within the sheet's selection."""
+    s.keep_top(qualified, count, f"MAX([{m.f(sheet, column)}])")
 
 
 def measure_colours(m: Model, pairs: list[tuple[str, str, str]]) -> None:
@@ -340,6 +397,13 @@ def param_box(name: str, size: int) -> Box:
 
 def legend_box(sheet_name: str, qualified: str, size: int) -> Box:
     return Box("legend", size, attrs={"name": sheet_name, "param": qualified}, style=PAD)
+
+
+def with_legend(name: str, colour: str, size: int, height: int | None = None) -> Box:
+    """A chart with its colour legend in a strip underneath. In a column, size is the total height; in a row, size is
+    the width and height the row's height."""
+    tall = height or size
+    return Box("vert", size, [sheet_box(name, tall - LEGEND_H), legend_box(name, colour, LEGEND_H)])
 
 
 def text_box(size: int, text: str, bold: str | None = None, colour: str = SLATE, fontsize: str = "9",
@@ -368,18 +432,18 @@ def frame(key: str, page: Page) -> Box:
                                               "background": TEAL if other == key else NAVY, "colour": WHITE},
                        style={"background-color": NAVY, "padding": "4"}))
     question = text_box(QUESTION_H, QUESTION[key], fontsize="10", style={"background-color": WHITE, "padding": "4"})
-    footer = Box("horz", FOOTER_H, [sheet_box(page.footer, 640, show_title=False),
-                                     text_box(760, FOOTER_TEXT + page.footer_extra, fontsize="8")])
-    return Box("vert", HEIGHT, [Box("horz", NAV_H, nav, style={"background-color": NAVY}), question,
-                                Box("vert", CONTENT_H, page.content), footer])
+    footer = Box("vert", FOOTER_H, [sheet_box(page.footer, 28, show_title=False),
+                                     text_box(36, FOOTER_TEXT + page.footer_extra, fontsize="8")])
+    return Box("vert", page.height, [Box("horz", NAV_H, nav, style={"background-color": NAVY}), question,
+                                     Box("vert", page.content_h, page.content), footer])
 
 
 def kpi(label: list[tuple[dict, str]], encodings: list[str]) -> list[Pane]:
-    return [Pane("Text", encodings=[("text", q) for q in encodings], label=label)]
+    return [Pane("Text", encodings=[("text", q) for q in encodings], label=label, align="center")]
 
 
 def big(text: str) -> tuple[dict, str]:
-    return {"bold": "true", "fontcolor": NAVY, "fontsize": "22"}, text
+    return {"bold": "true", "fontcolor": NAVY, "fontsize": "20"}, text
 
 
 def small(text: str, size: str = "10") -> tuple[dict, str]:
@@ -455,9 +519,10 @@ def page_1(ctx: Context) -> Page:
     for col in ("flagged_account_share", "active_elsewhere_share_of_flagged", "active_overall_share"):
         m.fmt(ELSE, col, **{"default-format": RATE})
         shares[col] = s.raw(col, "Attribute", "qk")
-    label = [big(f"<{shares['flagged_account_share']}>"), small(" of accounts flagged by the 90-day category rule"),
-             ({}, NEWLINE), small(f"<{shares['active_elsewhere_share_of_flagged']}> of them active elsewhere · "
-                                  f"<{shares['active_overall_share']}> of all accounts active"), ({}, NEWLINE),
+    label = [big(f"<{shares['flagged_account_share']}>"), small(" of accounts flagged"), ({}, NEWLINE),
+             small("by the 90-day category rule;"), ({}, NEWLINE),
+             small(f"<{shares['active_elsewhere_share_of_flagged']}> of them active elsewhere"), ({}, NEWLINE),
+             small(f"<{shares['active_overall_share']}> of all accounts active"), ({}, NEWLINE),
              small(f"Account level, {datetime.fromisoformat(snapshot).strftime('%B %Y')}. Inactivity is not churn.",
                    "8")]
     views.append(View(s, title("Headline 1", label_line(m.by_sheet[ELSE])), None, None,
@@ -470,7 +535,7 @@ def page_1(ctx: Context) -> Page:
     for col in ("spending_nominal", "spending_real"):
         m.fmt(MON, col, **{"default-format": MONEY})
     nominal, real = s.raw("spending_nominal", "Attribute", "qk"), s.raw("spending_real", "Attribute", "qk")
-    measure_colours(m, [(nominal, "Nominal", GREY), (real, f"Real ({base_month} dollars)", NAVY)])
+    measure_colours(m, [(nominal, "Nominal", GREY), (real, "Real", NAVY)])
     views.append(View(s, title("Monthly spending, nominal and real",
                                f"Real = {base_month} dollars (CPI-U). " + label_line(m.by_sheet[MON])),
                       f"({nominal} + {real})", month,
@@ -488,11 +553,12 @@ def page_1(ctx: Context) -> Page:
     start = m.f(MON, "month_start")
     pandemic = colour_field(m, MON, "pandemic", "Pandemic year 1",
                             f'IF [{start}] >= #2020-03-01# AND [{start}] <= #2021-02-01# THEN '
-                            f'"Pandemic year 1 (March 2020 – February 2021)" ELSE "Other months" END',
-                            {"Pandemic year 1 (March 2020 – February 2021)": SLATE, "Other months": PALE})
+                            f'"Pandemic yr 1" ELSE "Other months" END',
+                            {"Pandemic yr 1": SLATE, "Other months": PALE})
     views.append(View(s, title("Active accounts per month", "Darker bars: pandemic year 1 (March 2020 – February "
                                "2021). " + label_line(m.by_sheet[MON])), active, month,
-                      [Pane("Bar", encodings=[("color", s.use(pandemic))])],
+                      [Pane("Bar", encodings=[("color", s.use(pandemic))],
+                            tooltip=[({}, f"<{month}>: <{active}> active accounts")])],
                       [("axis", [axis_title(active, "rows", "Active accounts"), axis_title(month, "cols", "")])]))
 
     # Decomposition
@@ -552,10 +618,10 @@ def page_1(ctx: Context) -> Page:
     years = sorted({v.year for v in m.by_sheet[CON].values["window_end"] if v})
     shades = [PALE, LIGHT_NAVY, SLATE, NAVY][-len(years):]
     window = colour_field(m, CON, "window_d1", "12 months ending",
-                          f'"12 months to October " + STR(YEAR([{m.f(CON, "window_end")}]))',
-                          {f"12 months to October {y}": c for y, c in zip(years, shades)})
-    views.append(View(s, title("Spending concentration", "Cumulative share of 12-month real spending held by the top "
-                               "10%, 20%, … of accounts (decile 1 = top 10%). " + label_line(m.by_sheet[CON])),
+                          f'"To Oct " + STR(YEAR([{m.f(CON, "window_end")}]))',
+                          {f"To Oct {y}": c for y, c in zip(years, shades)})
+    views.append(View(s, title("Spending concentration", "Cumulative share of real spending in the 12 months to "
+                               "October of each year held by the top 10%, 20%, … of accounts (decile 1 = top 10%). " + label_line(m.by_sheet[CON])),
                       share, decile, [Pane("Line", encodings=[("color", s.use(window))], markers=True)],
                       [("axis", [axis_title(decile, "cols", "Account decile (1 = top 10%)"),
                                  axis_title(share, "rows", "Cumulative share of spending")])]))
@@ -563,17 +629,20 @@ def page_1(ctx: Context) -> Page:
 
     kpi_style = {"background-color": PANEL, "padding": "6"}
     content = [
-        Box("horz", 132, [sheet_box(n, 350, show_title=False, style=kpi_style)
+        Box("horz", 160, [sheet_box(n, 350, show_title=False, style=kpi_style)
                           for n in ("D1 KPI: records", "D1 KPI: spending", "D1 KPI: change", "D1 KPI: Headline 1")]),
-        Box("horz", 330, [Box("vert", 930, [sheet_box("D1 Monthly spending", 210),
-                                            sheet_box("D1 Monthly active accounts", 120)]),
-                          Box("vert", 470, [param_box("p_basis", 52), sheet_box("D1 Decomposition", 278)])]),
-        Box("horz", 326, [Box("vert", 640, [Box("horz", 52, [param_box("p_contribution_year", 320),
+        Box("horz", 560, [Box("vert", 930, [with_legend("D1 Monthly spending", names, 334),
+                                            with_legend("D1 Monthly active accounts", m.q(f"[none:{pandemic}:nk]"),
+                                                        226)]),
+                          Box("vert", 470, [param_box("p_basis", 56),
+                                            with_legend("D1 Decomposition", m.q(f"[none:{sign}:nk]"), 504)])]),
+        Box("horz", 750, [Box("vert", 640, [Box("horz", 56, [param_box("p_contribution_year", 320),
                                                              Box("filter", 320, attrs={
                                                                  "name": "D1 Department contribution",
                                                                  "param": department}, style=PAD)]),
-                                            sheet_box("D1 Department contribution", 274)]),
-                          sheet_box("D1 Concentration curve", 440),
+                                            sheet_box("D1 Department contribution", 694)]),
+                          Box("vert", 440, [sheet_box("D1 Concentration curve", 680),
+                                            legend_box("D1 Concentration curve", m.q(f"[none:{window}:nk]"), 70)]),
                           text_box(320, "Four short findings (Headlines 1–4 of the specification as reproduced), each "
                                    "naming its source export, are written only after the owner's approval and the "
                                    "Harvard comparison (D-031).", bold="Findings",
@@ -591,6 +660,11 @@ def page_2(ctx: Context) -> Page:
     HEAT, REP, KM, MED = "d2_cohort_heatmap", "d2_repeat_rates", "d2_kaplan_meier", "d2_time_to_second_purchase"
     CYC, COH = "d2_purchase_cycles", "d2_customer_cohorts"
     views: list[View] = []
+    for sheet, column in ((REP, "group_name"), (KM, "group_name"), (MED, "group_name"), (CYC, "category")):
+        alias_codes(m, sheet, column)
+
+    def legend_field(name: str) -> str:
+        return m.q(f"[none:calc_colour_{name}:nk]")
 
     # Retention heatmap
     s = Sheet(m, "D2 Retention heatmap", HEAT)
@@ -664,8 +738,8 @@ def page_2(ctx: Context) -> Page:
     group_rows(ctx, s)
     s.keep(s.use(km_selection(KM, "km_d2")), "true")
     colour = colour_field(m, KM, "type_km_d2", "Category type",
-                          f'IFNULL([{m.f(KM, "category_type")}], "all panel categories")',
-                          {**TYPE_COLOURS, "all panel categories": SLATE})
+                          f'IFNULL([{m.f(KM, "category_type")}], "All categories")',
+                          {**TYPE_COLOURS, "All categories": SLATE})
     m.fmt(KM, "day", role="dimension", type="quantitative")
     m.fmt(KM, "repeat_probability", **{"default-format": RATE})
     day, prob = s.raw("day", "None", "qk"), s.raw("repeat_probability", "Attribute", "qk")
@@ -679,12 +753,19 @@ def page_2(ctx: Context) -> Page:
     group_rows(ctx, s)
     s.keep(s.use(km_selection(MED, "km_median_d2")), "true")
     group = s.raw("group_name")
-    m.fmt(MED, "km_median_days", **{"default-format": DAYS})
-    median = s.raw("km_median_days", "Attribute", "qk")
-    s.sort_by(group, s.raw("km_median_days", "Min", "qk"))
-    views.append(View(s, title("Median days to a second purchase", label_line(m.by_sheet[MED])), group, None,
+    days = f"[{m.f(MED, 'km_median_days')}]"
+    median_text = m.add_calc(MED, Calc("calc_km_median_text_d2", "Median days to a second purchase", "string",
+                                       f'IF ISNULL({days}) THEN "Not reached" '
+                                       f'ELSE STR(INT(ROUND({days}, 0))) + " days" END'))
+    median = s.use(median_text, "Attribute", "nk")
+    order = m.add_calc(MED, Calc("calc_km_median_order_d2", "Median order (not reached last)", "real",
+                                 f"IFNULL({days}, 100000)", "measure", "quantitative"))
+    s.sort_by(group, s.use(order, "Min", "qk"))
+    views.append(View(s, title("Median days to a second purchase", "Not reached: the estimated chance of a second "
+                               "purchase stays below 50% over the observed follow-up.", label_line(m.by_sheet[MED])), group, None,
                       [Pane("Text", encodings=[("text", median)],
-                            label=[({"fontcolor": NAVY, "fontsize": "9"}, f"<{median}> days")])]))
+                            label=[({"fontcolor": NAVY, "fontsize": "9"}, f"<{median}>")])],
+                      [("worksheet", [fmt("display-field-labels", "false", scope="rows")])]))
 
     # Purchase-cycle distributions: 25th-75th percentile bar, line at the median, top 25 by repeat customers
     s = Sheet(m, "D2 Purchase cycles", CYC)
@@ -693,7 +774,7 @@ def page_2(ctx: Context) -> Page:
     s.keep(s.use(selection(m, CYC, "cycles_d2", "category_type", "department", "category")), "true")
     category = s.raw("category")
     s.sort_by(category, s.raw("repeat_customers", "Max", "qk"), "DESC")
-    s.keep_range(s.use(rank_field(m, CYC, "cycles_d2"), "User", "qk"), "1", "25")
+    keep_top(m, s, category, CYC, "repeat_customers", 25)
     for col in ("interval_p25", "interval_median", "interval_p75"):
         m.fmt(CYC, col, **{"default-format": DAYS})
     p25, median = s.raw("interval_p25", "Attribute", "qk"), s.raw("interval_median", "Attribute", "qk")
@@ -724,10 +805,10 @@ def page_2(ctx: Context) -> Page:
     shades = [GREY, LIGHT_NAVY, TEAL, NAVY, SLATE]
     colour = colour_field(m, COH, "cohort_d2", "Cohort",
                           f'STR([{m.f(COH, "cohort_year")}]) + IF [{m.f(COH, "is_left_censored")}] THEN '
-                          f'" (left-censored)" ELSE "" END',
-                          {f"{y}{' (left-censored)' if lc else ''}": c for (y, lc), c in zip(cohorts, shades)})
+                          f'" (partial)" ELSE "" END',
+                          {f"{y}{' (partial)' if lc else ''}": c for (y, lc), c in zip(cohorts, shades)})
     views.append(View(s, title("Annual customer cohorts (supplementary)", "Share of each first-purchase-year cohort "
-                               "buying in each month since its first purchase. 2018 is left-censored; the 2022 cohort "
+                               "buying in each month since its first purchase. 2018 is left-censored (partial); the 2022 cohort "
                                "is withheld and the 2021 cohort's counts are withheld (its rates show).",
                                label_line(m.by_sheet[COH])), rate, offset,
                       [Pane("Line", encodings=[("color", s.use(colour))])],
@@ -736,14 +817,17 @@ def page_2(ctx: Context) -> Page:
     views.append(footer_view(ctx, "2", HEAT))
 
     content = [
-        Box("horz", 56, [param_box("p_category_type", 350), param_box("p_department", 350),
+        Box("horz", 60, [param_box("p_category_type", 350), param_box("p_department", 350),
                          param_box("p_category", 350),
                          text_box(350, "Type, department and category filter the repeat, Kaplan–Meier and cycle "
                                   "charts; the type also picks the heatmap group. Blank is not zero.")]),
-        Box("horz", 282, [sheet_box("D2 Retention heatmap", 700), sheet_box("D2 Repeat-rate curves", 700)]),
-        Box("horz", 280, [sheet_box("D2 Kaplan-Meier curves", 560), sheet_box("D2 Kaplan-Meier medians", 200),
-                          sheet_box("D2 Purchase cycles", 640)]),
-        Box("horz", 170, [sheet_box("D2 Customer cohorts", 1400)]),
+        sheet_box("D2 Retention heatmap", 250),
+        Box("horz", 380, [with_legend("D2 Repeat-rate curves", legend_field("type_repeat_d2"), 700, 380),
+                          with_legend("D2 Kaplan-Meier curves", legend_field("type_km_d2"), 700, 380)]),
+        Box("horz", 540, [sheet_box("D2 Kaplan-Meier medians", 400),
+                          with_legend("D2 Purchase cycles", legend_field("type_cycles_d2"), 1000, 540)]),
+        Box("vert", 240, [sheet_box("D2 Customer cohorts", 206),
+                          legend_box("D2 Customer cohorts", legend_field("cohort_d2"), 34)]),
     ]
     return Page("2", views, content, "D2 Footer", params=["p_category_type", "p_department", "p_category"])
 
@@ -798,7 +882,7 @@ def page_3(ctx: Context) -> Page:
         views.append(View(s, title(name[3:], label_line(t)), None, None,
                           [Pane("Text", encodings=[("text", q_share), ("text", q_part), ("text", q_whole),
                                                    ("lod", q_rel), ("lod", q_inactive)], label=label,
-                                tooltip=tooltip)]))
+                                tooltip=tooltip, align="center")]))
 
     # Threshold views and the value strip
     t = m.by_sheet[THR]
@@ -841,7 +925,7 @@ def page_3(ctx: Context) -> Page:
                       [Pane("Text", encodings=[("text", f"[{m.ds}].[Multiple Values]")])]))
 
     # Overdue rules (lighter bars in-sample)
-    in_sample, out_sample = "In-sample: thresholds chosen on this snapshot", "Out-of-sample"
+    in_sample, out_sample = "In-sample", "Out-of-sample"
     for name, sheet, measure, sort_column, heading, text, axis in (
             ("D3 Overdue rules: own volume", OWN, "precision", "rule_sort", "Overdue rules at their own volume",
              "Precision (share of flagged relationships that did not return) with each rule flagging as many as it "
@@ -860,15 +944,17 @@ def page_3(ctx: Context) -> Page:
                                    label_line(m.by_sheet[sheet])), rule, value,
                           [Pane("Bar", encodings=[("color", s.use(colour)), ("text", value),
                                                   ("lod", s.raw("rule_order", "Attribute", "qk"))], labels=True)],
-                          [("axis", [axis_title(value, "cols", axis)])]))
+                          [("axis", [axis_title(value, "cols", axis)]),
+                           ("header", [fmt("width", "300" if sheet == OWN else "230", field=rule)]),
+                           ("worksheet", [fmt("display-field-labels", "false", scope="rows")])]))
 
     # What returners rebuy
     s = base("D3 What returners rebuy", REB)
     total_col = m.f(REB, "returners_complete_ids")
     m.fmt(REB, "returners_complete_ids", **{"default-format": COUNT})
     shares = []
-    for (column, caption), colour in zip((("identical_only", "Only products bought before"), ("mixed", "Both"),
-                                          ("different_only", "Only new products")), (NAVY, TEAL, GREY)):
+    for (column, caption), colour in zip((("identical_only", "Before only"), ("mixed", "Both"),
+                                          ("different_only", "New only")), (NAVY, TEAL, GREY)):
         calc = m.add_calc(REB, Calc(f"calc_share_{column}", caption, "real",
                                     f"IF [{total_col}] > 0 THEN [{m.f(REB, column)}] / [{total_col}] END", "measure",
                                     "quantitative", RATE))
@@ -880,10 +966,11 @@ def page_3(ctx: Context) -> Page:
     tooltip = [({}, f"<{names}>: "), ({"bold": "true"}, f"<{values}>"), ({}, NEWLINE),
                ({"fontcolor": SLATE}, f"of <{total}> returning relationships with complete product IDs")]
     views.append(View(s, title("What returning shoppers rebuy", "Returning relationships with complete product IDs: "
-                               "products bought before only, both, or new products only.",
-                               label_line(m.by_sheet[REB])), None, values,
-                      [Pane("Bar", encodings=[("color", names), ("text", names), ("text", values), ("lod", total)],
-                            labels=True, tooltip=tooltip)], [("axis", [axis_hidden(values, "cols")])]))
+                               "only products bought before (before only), both, or only new products (new only).",
+                               label_line(m.by_sheet[REB])), names, values,
+                      [Pane("Bar", encodings=[("color", names), ("text", values), ("lod", total)],
+                            labels=True, tooltip=tooltip)],
+                      [("axis", [axis_hidden(values, "cols")]), NO_ROW_LABELS]))
 
     # Return curves by category type
     s = base("D3 Return curves by type", CUR)
@@ -906,23 +993,31 @@ def page_3(ctx: Context) -> Page:
     views.append(footer_view(ctx, "3", ELSE))
 
     kpi_style = {"background-color": PANEL, "padding": "6"}
+    names = f"[{m.ds}].[:Measure Names]"
     content = [
-        Box("horz", 120, [text_box(290, "The 90-day category rule flags almost every account, and most flagged "
+        Box("horz", 160, [text_box(290, "The 90-day category rule flags almost every account, and most flagged "
                                    "accounts are still buying in other categories, about as often as accounts "
                                    "overall.", bold="Headline 1 (account level)", fontsize="10",
                                    style={"background-color": PANEL, "padding": "10"})]
               + [sheet_box(n, 370, show_title=False, style=kpi_style)
                  for n in ("D3 Headline: flagged", "D3 Headline: active elsewhere", "D3 Headline: active overall")]),
-        Box("horz", 252, [Box("vert", 420, [param_box("p_snapshot", 52), param_box("p_threshold", 52),
-                                            sheet_box("D3 Threshold values", 112),
-                                            legend_box("D3 Threshold views", m.q(f"[none:{level_colour}:nk]"), 36)]),
+        Box("horz", 560, [Box("vert", 420, [param_box("p_snapshot", 56), param_box("p_threshold", 56),
+                                            sheet_box("D3 Threshold values", 408),
+                                            legend_box("D3 Threshold views", m.q(f"[none:{level_colour}:nk]"), 40)]),
                           sheet_box("D3 Threshold views", 980)]),
-        Box("horz", 230, [sheet_box("D3 Overdue rules: own volume", 470),
-                          sheet_box("D3 Overdue rules: 90-day volume", 470), sheet_box("D3 What returners rebuy", 460)]),
-        Box("horz", 186, [sheet_box("D3 Return curves by type", 1120),
-                          Box("vert", 280, [param_box("p_category_type", 52),
+        Box("horz", 420, [Box("vert", 470, [sheet_box("D3 Overdue rules: own volume", 386),
+                                            legend_box("D3 Overdue rules: own volume",
+                                                       m.q("[none:calc_colour_in_sample_d3_overdue_rules:nk]"), 34)]),
+                          Box("vert", 470, [sheet_box("D3 Overdue rules: 90-day volume", 386),
+                                            legend_box("D3 Overdue rules: 90-day volume",
+                                                       m.q("[none:calc_colour_in_sample_d3_overdue_rules_matched:nk]"),
+                                                       34)]),
+                          Box("vert", 460, [sheet_box("D3 What returners rebuy", 386),
+                                            legend_box("D3 What returners rebuy", names, 34)])]),
+        Box("horz", 330, [sheet_box("D3 Return curves by type", 1120),
+                          Box("vert", 280, [param_box("p_category_type", 56),
                                             legend_box("D3 Return curves by type", m.q(f"[none:{type_colour}:nk]"),
-                                                       134)])]),
+                                                       274)])]),
     ]
     return Page("3", views, content, "D3 Footer", params=["p_snapshot", "p_threshold", "p_category_type"])
 
@@ -938,21 +1033,24 @@ def page_4(ctx: Context) -> Page:
                             "d4_forecast_type_choice", "d4_forecast_category")
     views: list[View] = []
     names, values = f"[{m.ds}].[:Measure Names]", f"[{m.ds}].[Multiple Values]"
+    for sheet in (MOY, CM, PROF, HOL, FC):
+        alias_codes(m, sheet, "category")
 
-    # Seasonality by month of year: the 30 most seasonal categories in the selection
+    # Seasonality by month of year: the 25 most seasonal categories in the selection
     s = Sheet(m, "D4 Seasonality by month of year", MOY)
     group_rows(ctx, s)
     s.keep(s.use(selection(m, MOY, "moy_d4", "category_type", "department", "category")), "true")
     category = s.raw("category")
     s.sort_by(category, s.raw("panel_adjusted_index", "Max", "qk"), "DESC")
-    s.keep_range(s.use(rank_field(m, MOY, "moy_d4"), "User", "qk"), "1", "30")
+    keep_top(m, s, category, MOY, "panel_adjusted_index", 25)
     m.fmt(MOY, "month", role="dimension", type="ordinal")
     m.fmt(MOY, "monthly_index", **{"default-format": INDEX2})
     month, index = s.raw("month", "None", "ok"), s.raw("monthly_index", "Attribute", "qk")
-    views.append(View(s, title("Seasonality by month of year", "Monthly index (1 = an average month) for the 30 most "
-                               "seasonal categories in the selection.", label_line(m.by_sheet[MOY])), category, month,
+    views.append(View(s, title("Seasonality by month of year", "Monthly index (1 = an average month) for the 25 most "
+                               "seasonal categories in the selection; purple above 1, teal below.", label_line(m.by_sheet[MOY])), category, month,
                       [Pane("Square", encodings=[("color", index)])],
-                      [("mark", [colour_range(index, [TEAL, WHITE, PURPLE], diverging=True, center="1.0")])]))
+                      [("mark", [colour_range(index, [TEAL, WHITE, PURPLE], diverging=True, center="1.0")]),
+                       header_width(category, 140), NO_ROW_LABELS]))
 
     # Calendar months of the selected year
     s = Sheet(m, "D4 Calendar months", CM)
@@ -961,7 +1059,7 @@ def page_4(ctx: Context) -> Page:
     s.keep(s.use(selection(m, CM, "calendar_d4", "category_type", "department", "category")), "true")
     category = s.raw("category")
     s.sort_by(category, s.raw("purchase_days", "Sum", "qk"), "DESC")
-    s.keep_range(s.use(rank_field(m, CM, "calendar_d4"), "User", "qk"), "1", "30")
+    keep_top(m, s, category, CM, "purchase_days", 25)
     m.fmt(CM, "month", role="dimension", type="ordinal")
     m.fmt(CM, "purchase_days", **{"default-format": COUNT})
     month, days = s.raw("month", "None", "ok"), s.raw("purchase_days", "Attribute", "qk")
@@ -970,11 +1068,13 @@ def page_4(ctx: Context) -> Page:
     cm_tip = [({"bold": "true"}, f"<{category}>, month <{month}>"), ({}, NEWLINE),
               ({}, f"<{days}> purchase-days by <{shoppers}> shoppers (blank: withheld, fewer than 30 accounts)")]
     views.append(View(s, param_title("Calendar months of ", s.param("p_year"), "", "Purchase-days by category and "
-                                     "month for the 30 largest categories; about half the cells are withheld (fewer "
+                                     "month for the 25 largest categories; about half the cells are withheld (fewer "
                                      "than 30 accounts) and show blank. " + label_line(m.by_sheet[CM])),
                       category, month, [Pane("Square", encodings=[("color", days), ("lod", shoppers)],
                                               tooltip=cm_tip)],
-                      [("mark", [colour_range(days, [PANEL, NAVY])])]))
+                      [("mark", [colour_range(days, [PANEL, NAVY])]), header_width(category, 140),
+                       ("worksheet", [fmt("display-field-labels", "false", scope="rows"),
+                                      fmt("display-field-labels", "false", scope="cols")])]))
 
     # Cycle vs seasonality scatter (log x), lines at index 1 and the primary threshold
     s = Sheet(m, "D4 Cycle vs seasonality", PROF)
@@ -985,29 +1085,36 @@ def page_4(ctx: Context) -> Page:
     m.fmt(PROF, "category_shoppers", **{"default-format": COUNT})
     x, y = s.raw("interval_median", "Attribute", "qk"), s.raw("panel_adjusted_index", "Attribute", "qk")
     days = int(cfg["inactivity"]["primary_threshold_days"])
-    one = m.add_calc(None, Calc("calc_index_one", "Average month (index 1)", "real", "1", "measure", "quantitative"))
-    threshold = m.add_calc(None, Calc("calc_threshold_days", f"{days} days", "real", str(days), "measure",
+    # constants tied to this table (a field naming no table is left out of the related-table query plan)
+    one = m.add_calc(PROF, Calc("calc_index_one", "Average month (index 1)", "real",
+                                f"1 + 0 * [{m.f(PROF, 'interval_median')}]", "measure", "quantitative"))
+    threshold = m.add_calc(PROF, Calc("calc_threshold_days", f"{days} days", "real",
+                                      f"{days} + 0 * [{m.f(PROF, 'panel_adjusted_index')}]", "measure",
                                       "quantitative"))
     q_one, q_threshold = s.use(one, "Attribute", "qk"), s.use(threshold, "Attribute", "qk")
     colour = colour_field(m, PROF, "type_profile_d4", "Category type", f"[{m.f(PROF, 'category_type')}]",
                           TYPE_COLOURS)
-    lines = [{"axis-column": y, "enable-instant-analytics": "false", "formula": "average", "id": "refline0",
-              "label-type": "none", "scope": "per-table", "value-column": q_one, "z-order": "1"},
-             {"axis-column": x, "enable-instant-analytics": "false", "formula": "average", "id": "refline1",
+    # The 90-day line is a reference line on the x axis. A reference line on the y axis was kept by Tableau but not
+    # drawn, so index 1 is a thin line on a synchronized second y axis (the dual-axis form of Dashboards 1 and 6).
+    lines = [{"axis-column": x, "enable-instant-analytics": "false", "formula": "average", "id": "refline0",
               "label-type": "none", "scope": "per-table", "value-column": q_threshold, "z-order": "1"}]
+    slate = colour_field(m, PROF, "index_line_d4", "Index 1", '"index 1"', {"index 1": SLATE})
     views.append(View(s, title("Purchase cycle vs seasonality", f"Each dot is a category: median days between "
                                f"purchases (log scale) against the panel-adjusted seasonal index; lines at index 1 and "
                                f"{days} days. Categories with too few repeat customers drop out.",
-                               label_line(m.by_sheet[PROF])), y, x,
-                      [Pane("Circle", encodings=[("color", s.use(colour)),
-                                                 ("size", s.raw("category_shoppers", "Attribute", "qk")),
-                                                 ("lod", s.raw("category")), ("lod", q_one), ("lod", q_threshold)],
-                            reference_lines=lines)],
+                               label_line(m.by_sheet[PROF])), f"({y} + {q_one})", x,
+                      [Pane("Circle", encodings=[("color", s.use(colour)), ("lod", s.raw("category"))],
+                            reference_lines=lines),
+                       Pane("Circle", "1", y, encodings=[("color", s.use(colour)),
+                                                         ("size", s.raw("category_shoppers", "Attribute", "qk")),
+                                                         ("lod", s.raw("category")), ("lod", q_threshold)],
+                            reference_lines=lines),
+                       Pane("Line", "2", q_one, encodings=[("color", s.use(slate)), ("lod", s.raw("category"))])],
                       [("axis", [axis_space(x, "cols", scale="log"),
+                                 axis_space(q_one, "rows", fold="true", synchronized="true"), axis_hidden(q_one, "rows"),
                                  axis_title(x, "cols", "Median days between purchases (log scale)"),
-                                 axis_title(y, "rows", "Panel-adjusted seasonal index")]),
-                       ("refline", [N("format", {"attr": "stroke-color", "id": i, "value": SLATE})
-                                    for i in ("refline0", "refline1")])]))
+                                 axis_title(y, "rows", "Seasonal index")]),
+                       ("refline", [N("format", {"attr": "stroke-color", "id": "refline0", "value": SLATE})])]))
 
     # Signature curves (pooled)
     s = Sheet(m, "D4 Signature curves", CUR)
@@ -1018,8 +1125,11 @@ def page_4(ctx: Context) -> Page:
     m.fmt(CUR, "recency_bucket_start", role="dimension", type="quantitative")
     m.fmt(CUR, "return_rate", **{"default-format": RATE})
     band, rate = s.raw("recency_bucket_start", "None", "qk"), s.raw("return_rate", "Attribute", "qk")
-    colour = colour_field(m, CUR, "series_d4", "Curve", f"[{m.f(CUR, 'series')}]",
-                          {**TYPE_COLOURS, "CALENDAR": BROWN, "HANGING_ORNAMENT": GREEN})
+    series = m.f(CUR, "series")
+    colour = colour_field(m, CUR, "series_d4", "Curve",
+                          f'CASE [{series}] WHEN "CALENDAR" THEN "{display_name("CALENDAR")}" WHEN "HANGING_ORNAMENT" '
+                          f'THEN "Ornament" ELSE [{series}] END',
+                          {**TYPE_COLOURS, display_name("CALENDAR"): BROWN, "Ornament": GREEN})
     kind = s.raw("series_kind")
     curve = s.use(colour)
     sig_tip = [({"bold": "true"}, f"<{curve}>"), ({}, f" (<{kind}>), <{band}>+ days: <{rate}> returned")]
@@ -1038,12 +1148,12 @@ def page_4(ctx: Context) -> Page:
     s.keep(s.use(selection(m, HOL, "holiday_d4", "category_type", "department", "category")), "true")
     category = s.raw("category")
     s.sort_by(category, s.raw("eligible", "Max", "qk"), "DESC")
-    s.keep_range(s.use(rank_field(m, HOL, "holiday_d4"), "User", "qk"), "1", "20")
+    keep_top(m, s, category, HOL, "eligible", 15)
     for col in ("next_holiday_rate", "jan_oct_rate"):
         m.fmt(HOL, col, **{"default-format": RATE})
     m.fmt(HOL, "eligible", **{"default-format": COUNT})
     nxt, jo = s.raw("next_holiday_rate", "Attribute", "qk"), s.raw("jan_oct_rate", "Attribute", "qk")
-    measure_colours(m, [(nxt, "Next holiday season", NAVY), (jo, "January–October", TEAL)])
+    measure_colours(m, [(nxt, "Next holiday", NAVY), (jo, "Jan–Oct", TEAL)])
     total = m.add_calc(HOL, Calc("calc_cohort_accounts_d4", "Accounts in the cohort (total row)", "integer",
                                  f'{{ FIXED [{m.f(HOL, "cohort")}] : MAX(IF [{m.f(HOL, "row_type")}] = "total" THEN '
                                  f'[{m.f(HOL, "eligible")}] END) }}', "measure", "quantitative", COUNT))
@@ -1052,14 +1162,14 @@ def page_4(ctx: Context) -> Page:
                ({}, NEWLINE), ({}, f"January–October: <{jo}>"), ({}, NEWLINE),
                ({}, f"Eligible in this category: <{q_elig}> of <{q_total}> accounts in the cohort (distinct)")]
     panes = [Pane("Bar", encodings=[("color", names), ("lod", q_total), ("lod", q_elig)], tooltip=tooltip)]
-    panes += [Pane("Bar", str(i + 1), q, encodings=[("color", names), ("text", q), ("lod", q_total),
-                                                     ("lod", q_elig)], labels=True, tooltip=tooltip)
+    panes += [Pane("Bar", str(i + 1), q, axis="x", encodings=[("color", names), ("text", q), ("lod", q_total),
+                                                               ("lod", q_elig)], labels=True, tooltip=tooltip)
               for i, q in enumerate((nxt, jo))]
     views.append(View(s, param_title("Holiday cohort ", s.param("p_cohort"), "", "Share of holiday buyers buying again "
-                                     "in the next holiday season vs January–October, for the 20 largest categories in "
+                                     "in the next holiday season vs January–October, for the 15 largest categories in "
                                      "the selection. " + label_line(m.by_sheet[HOL])), category, f"({nxt} + {jo})",
-                      panes, [("axis", [axis_title(nxt, "cols", "Next holiday season"),
-                                        axis_title(jo, "cols", "January–October")])]))
+                      panes, [NO_ROW_LABELS, ("axis", [axis_title(nxt, "cols", "Next holiday season"),
+                                                       axis_title(jo, "cols", "January–October")])]))
 
     # Panel forecast and category forecast (actual vs forecast for the selected method)
     for name, sheet, actual_col, forecast_col, sel in (
@@ -1068,9 +1178,11 @@ def page_4(ctx: Context) -> Page:
         s = Sheet(m, name, sheet)
         group_rows(ctx, s)
         s.keep(s.use(equals_param(m, sheet, "method", "p_method", f"method_{sheet}")), "true")
+        tip = None
         if sel:
-            s.keep(s.use(selection(m, sheet, "forecast_category_d4", "category_type", "department", "category",
-                                   cat_exact=True)), "true")
+            s.keep(s.use(equals_param(m, sheet, "category", "p_forecast_category", "forecast_category_d4")), "true")
+            cat, kind, dept = s.raw("category"), s.raw("category_type"), s.raw("department")
+            tip = [({"bold": "true"}, f"<{cat}>"), ({}, f" (<{kind}>, <{dept}>)")]
         for col in (actual_col, forecast_col):
             m.fmt(sheet, col, **{"default-format": COUNT})
         month = s.raw("month_start", "None", "qk")
@@ -1079,15 +1191,17 @@ def page_4(ctx: Context) -> Page:
         measure_colours(m, [(actual, "Actual", NAVY), (forecast, "Forecast", TEAL)])
         method = s.param("p_method")
         if sel:
-            heading = param_title("Forecast for ", s.param("p_category"), "", "Pick one of the 60 categories with 30+ "
-                                  "shoppers in every month in p_category (blank when All); method from p_method. "
+            heading = param_title("Forecast for ", s.param("p_forecast_category"), "", "One of the 60 categories with "
+                                  "30+ shoppers in every month (p_forecast_category); method from p_method. "
                                   + label_line(m.by_sheet[sheet]))
         else:
             heading = param_title("Panel forecast: ", method, "", "Monthly purchase-days in the panel categories. "
                                   "Panel forecasts describe this sample, not Amazon-wide demand; part of any "
                                   "under-forecast is better labelling and the panel's structure (D-054). "
                                   + label_line(m.by_sheet[sheet]))
-        views.append(View(s, heading, values, month, [Pane("Line", encodings=[("color", names)])],
+        encodings = [("color", names)] + ([("lod", s.raw("category_type")), ("lod", s.raw("department")),
+                                            ("lod", s.raw("category"))] if sel else [])
+        views.append(View(s, heading, values, month, [Pane("Line", encodings=encodings, tooltip=tip)],
                           [("axis", [axis_title(values, "rows", "Purchase-days"), axis_title(month, "cols", "")])]))
 
     # Forecast accuracy and the method chosen per type
@@ -1101,6 +1215,8 @@ def page_4(ctx: Context) -> Page:
     s.keep(s.use(scope_sel), "true")
     for col, fmt_ in (("wape", RATE), ("bias", RATE), ("mae", DECIMAL1)):
         m.fmt(ACC, col, **{"default-format": fmt_})
+    m.fmt(ACC, "method", caption="Forecast method")
+    m.fmt(ACC, "period", caption="Period")
     period, method = s.raw("period"), s.raw("method")
     s.sort_by(period, s.raw("period_order", "Min", "qk"))
     s.sort_by(method, s.raw("method_order", "Min", "qk"))
@@ -1109,11 +1225,15 @@ def page_4(ctx: Context) -> Page:
     m.measure_names.update(dict(zip(measures, ("WAPE", "MAE", "Bias"))))
     views.append(View(s, title("Forecast accuracy", "All panel categories or the selected category type; periods 2020, "
                                "2021 and January–October 2022.", label_line(m.by_sheet[ACC])),
-                      f"({period} / {method})", names, [Pane("Text", encodings=[("text", values)])]))
+                      f"({period} / {method})", names, [Pane("Text", encodings=[("text", values)])],
+                      [header_width(method, 290), header_width(period, 90)]))
     s = Sheet(m, "D4 Method per type", TC)
     group_rows(ctx, s)
     for col in ("evaluation_wape", "evaluation_wape_blend"):
         m.fmt(TC, col, **{"default-format": RATE})
+    for col, caption in (("scope", "Category scope"), ("chosen_method", "Chosen method"),
+                         ("evaluation_best_method", "Best in the evaluation period")):
+        m.fmt(TC, col, caption=caption)
     scope = s.raw("scope")
     s.sort_by(scope, s.raw("scope_order", "Min", "qk"))
     measures = [s.raw(col, "Attribute", "qk") for col in ("evaluation_wape", "evaluation_wape_blend")]
@@ -1123,21 +1243,28 @@ def page_4(ctx: Context) -> Page:
                                "against the blend; the best method within the evaluation period (last column) is "
                                "description only.", label_line(m.by_sheet[TC])),
                       f"({scope} / {s.raw('chosen_method')} / {s.raw('evaluation_best_method')})", names,
-                      [Pane("Text", encodings=[("text", values)])]))
+                      [Pane("Text", encodings=[("text", values)])],
+                      [("header", [fmt("width", "120", field=scope), fmt("width", "185", field=s.raw("chosen_method")),
+                                   fmt("width", "185", field=s.raw("evaluation_best_method"))])]))
     views.append(footer_view(ctx, "4", MOY))
 
-    controls = [param_box(p, w) for p, w in (("p_category_type", 233), ("p_department", 233), ("p_category", 234),
-                                             ("p_year", 233), ("p_method", 233), ("p_cohort", 234))]
+    controls = [param_box(p, 200) for p in ("p_category_type", "p_department", "p_category", "p_year", "p_cohort",
+                                            "p_method", "p_forecast_category")]
     content = [
-        Box("horz", 56, controls),
-        Box("horz", 252, [sheet_box("D4 Seasonality by month of year", 470), sheet_box("D4 Calendar months", 470),
-                          sheet_box("D4 Cycle vs seasonality", 460)]),
-        Box("horz", 230, [sheet_box("D4 Signature curves", 560), sheet_box("D4 Holiday cohorts", 840)]),
-        Box("horz", 250, [sheet_box("D4 Panel forecast", 460), sheet_box("D4 Category forecast", 380),
-                          sheet_box("D4 Forecast accuracy", 300), sheet_box("D4 Method per type", 260)]),
+        Box("horz", 60, controls),
+        Box("horz", 470, [sheet_box("D4 Seasonality by month of year", 700), sheet_box("D4 Calendar months", 700)]),
+        Box("horz", 370, [with_legend("D4 Cycle vs seasonality", m.q("[none:calc_colour_type_profile_d4:nk]"), 700, 370),
+                          Box("vert", 700, [sheet_box("D4 Signature curves", 310),
+                                            legend_box("D4 Signature curves", m.q("[none:calc_colour_series_d4:nk]"),
+                                                       60)])]),
+        Box("horz", 430, [with_legend("D4 Holiday cohorts", names, 700, 430), sheet_box("D4 Method per type", 700)]),
+        Box("horz", 340, [with_legend("D4 Panel forecast", names, 350, 340),
+                          with_legend("D4 Category forecast", names, 350, 340),
+                          sheet_box("D4 Forecast accuracy", 700)]),
     ]
-    return Page("4", views, content, "D4 Footer",
-                params=["p_category_type", "p_department", "p_category", "p_year", "p_method", "p_cohort"])
+    return Page("4", views, content, "D4 Footer", height=HEIGHT_D4,
+                params=["p_category_type", "p_department", "p_category", "p_year", "p_cohort", "p_method",
+                        "p_forecast_category"])
 
 
 # --------------------------------------------------------------------------
@@ -1172,7 +1299,7 @@ def page_5(ctx: Context) -> Page:
     views.append(View(s, title("RFM segment mix by snapshot", "Share of accounts in each segment; segment names describe "
                                "recency only.", label_line(m.by_sheet[SEG])), snapshot, share,
                       [Pane("Bar", encodings=[("color", segment)] + [("lod", q) for q in medians], tooltip=tooltip)],
-                      [("axis", [axis_title(share, "cols", "Share of accounts")])]))
+                      [NO_ROW_LABELS, ("axis", [axis_title(share, "cols", "Share of accounts")])]))
 
     # Migration (highlight table)
     s = Sheet(m, "D5 RFM migration", MIG)
@@ -1185,6 +1312,8 @@ def page_5(ctx: Context) -> Page:
     ctx.lit(m, MIG, "next_segment", "Lapsed (no purchase in the last 12 months)")
     m.fmt(MIG, "row_share", **{"default-format": RATE})
     m.fmt(MIG, "accounts", **{"default-format": COUNT})
+    m.fmt(MIG, "base_segment", caption="Segment at the snapshot")
+    m.fmt(MIG, "next_segment", caption="Segment 12 months later")
     base, nxt = s.raw("base_segment"), s.raw("next_segment")
     s.sort_by(base, s.raw("base_segment_order", "Min", "qk"))
     s.sort_by(nxt, s.raw("next_segment_order", "Min", "qk"))
@@ -1218,13 +1347,17 @@ def page_5(ctx: Context) -> Page:
             measure_colours(m, [(qs[-1], label_text, colour)])
         if len(qs) > 1:
             panes = [Pane("Bar", encodings=[("color", names)])]
-            panes += [Pane("Bar", str(i + 1), q, encodings=[("color", names), ("text", q)], labels=True)
+            panes += [Pane("Bar", str(i + 1), q, axis="x", encodings=[("color", names), ("text", q)], labels=True)
                       for i, q in enumerate(qs)]
             cols = f"({' + '.join(qs)})"
         else:
             panes, cols = [Pane("Bar", encodings=[("color", names), ("text", qs[0])], labels=True)], qs[0]
+        short = {"Share of base-year spending": "Base-year share", "Share of next-year spending": "Next-year share",
+                 "Still in the top decile": "Still top decile"}
         views.append(View(s, title(heading, text + " Real dollars.", label_line(m.by_sheet[VAL])), snapshot, cols,
-                          panes, [("axis", [axis_title(q, "cols", m.measure_names[q]) for q in qs])]))
+                          panes, [NO_ROW_LABELS, ("axis", [axis_title(q, "cols", short.get(m.measure_names[q],
+                                                                                           m.measure_names[q]))
+                                                           for q in qs])]))
 
     # Account sharing in the top decile
     s = Sheet(m, "D5 Account sharing", SHR)
@@ -1250,6 +1383,7 @@ def page_5(ctx: Context) -> Page:
     group_rows(ctx, s)
     s.keep(s.raw("is_data_quality_group"), ctx.lit(m, COMP, "is_data_quality_group", False))
     s.keep(s.use(dim_sel), "true")
+    m.fmt(COMP, "group_value", caption="Survey group")
     group = s.raw("group_value")
     qs = []
     for col, colour, label_text in (("median_spending", NAVY, "Median spending"),
@@ -1258,7 +1392,7 @@ def page_5(ctx: Context) -> Page:
         qs.append(s.raw(col, "Attribute", "qk"))
         measure_colours(m, [(qs[-1], label_text, colour)])
     panes = [Pane("Bar", encodings=[("color", names)])]
-    panes += [Pane("Bar", str(i + 1), q, encodings=[("color", names), ("text", q)], labels=True)
+    panes += [Pane("Bar", str(i + 1), q, axis="x", encodings=[("color", names), ("text", q)], labels=True)
               for i, q in enumerate(qs)]
     views.append(View(s, param_title("Survey groups by ", s.param("p_dimension"), "", "Medians per participant over the "
                                      "latest 12 months; groups under 30 accounts are withheld; survey answers are never "
@@ -1277,14 +1411,16 @@ def page_5(ctx: Context) -> Page:
     views.append(footer_view(ctx, "5", SEG))
 
     content = [
-        Box("horz", 56, [param_box("p_snapshot", 350), param_box("p_segment", 350), param_box("p_dimension", 350),
+        Box("horz", 60, [param_box("p_snapshot", 350), param_box("p_segment", 350), param_box("p_dimension", 350),
                          text_box(350, "The snapshot and segment pick the migration rows; the dimension picks the "
                                   "survey groups.")]),
-        Box("horz", 250, [sheet_box("D5 RFM mix", 560), sheet_box("D5 RFM migration", 840)]),
-        Box("horz", 230, [sheet_box("D5 Value persistence", 560),
+        Box("horz", 480, [sheet_box("D5 RFM mix", 380),
+                          legend_box("D5 RFM mix", m.q("[none:calc_colour_segment_d5:nk]"), 210),
+                          sheet_box("D5 RFM migration", 810)]),
+        Box("horz", 420, [sheet_box("D5 Value persistence", 560),
                           sheet_box("D5 Account sharing", 480, style={"background-color": PANEL, "padding": "8"}),
                           sheet_box("D5 Declining accounts", 360)]),
-        Box("horz", 252, [sheet_box("D5 Survey groups", 1050), sheet_box("D5 Data-quality groups", 350)]),
+        Box("horz", 510, [sheet_box("D5 Survey groups", 1050), sheet_box("D5 Data-quality groups", 350)]),
     ]
     return Page("5", views, content, "D5 Footer", params=["p_snapshot", "p_segment", "p_dimension"])
 
@@ -1346,7 +1482,8 @@ def page_6(ctx: Context) -> Page:
                                          f'"$" + STR([{m.f(BE, "discount")}]) + " coupon"'))
     cell = m.add_calc(BE, Calc("calc_break_even_label_d6", "Break-even lift (points)", "string",
                                f'IF [{m.f(BE, "is_unreachable")}] THEN "unreachable" ELSE '
-                               f'STR(ROUND([{m.f(BE, "break_even_lift")}] * 100, 1)) + " pts" END'))
+                               f'STR(DIV(INT(ROUND([{m.f(BE, "break_even_lift")}] * 1000, 0)), 10)) + "." + '
+                               f'STR(INT(ROUND([{m.f(BE, "break_even_lift")}] * 1000, 0)) % 10) + " pts" END'))
     rows, cols = s.use(depth_label), s.use(discount_label)
     s.sort_by(rows, s.raw("depth", "Min", "qk"))
     s.sort_by(cols, s.raw("discount", "Min", "qk"))
@@ -1364,10 +1501,20 @@ def page_6(ctx: Context) -> Page:
     wanted = " OR ".join(f"[{m.f(SP, 'name')}] = {ctx.lit(m, SP, 'name', n)}" for n in SIMULATOR_DEFAULTS.values())
     s.keep(s.use(m.add_calc(SP, Calc("calc_simulator_default_d6", "Simulator default", "boolean", wanted))), "true")
     m.fmt(SP, "value", **{"default-format": "n#,##0.00##"})
+    v, unit = f"[{m.f(SP, 'value')}]", f"[{m.f(SP, 'unit')}]"
+    cents = f"INT(ROUND({v} * 100, 0))"
+    shown = m.add_calc(SP, Calc("calc_input_value_d6", "Value", "string",
+                                f'IF {unit} = {ctx.lit(m, SP, "unit", "$")} THEN "$" + STR(DIV({cents}, 100)) + "." + '
+                                f'RIGHT("0" + STR({cents} % 100), 2) ELSEIF {unit} = {ctx.lit(m, SP, "unit", "share")} '
+                                f'THEN STR({cents}) + "%" ELSE STR({v}) END'))
+    name_field = s.raw("name")
+    q_shown = s.use(shown, "Attribute", "nk")
     views.append(View(s, title("Simulator inputs (defaults)", "Observed = measured, no new intervention; assumption = "
                                "labelled input. " + label_line(m.by_sheet[SP])),
-                      f"({s.raw('kind')} / {s.raw('name')} / {s.raw('unit')})", None,
-                      [Pane("Text", encodings=[("text", s.raw("value", "Attribute", "qk"))])]))
+                      f"({s.raw('kind')} / {name_field})", None,
+                      [Pane("Text", encodings=[("text", q_shown), ("lod", s.raw("value", "Attribute", "qk"))],
+                            label=[({"fontcolor": NAVY, "fontsize": "10"}, f"<{q_shown}>")])],
+                      [header_width(name_field, 330), NO_ROW_LABELS]))
 
     # Targeting precision: interval bars with a line at the estimate, population average lines
     s = Sheet(m, "D6 Targeting precision", TP)
@@ -1376,6 +1523,7 @@ def page_6(ctx: Context) -> Page:
     s.keep(s.use(equals_param(m, TP, "volume_label", "p_volume", "volume_d6")), "true")
     for col in ("precision", "ci_low", "ci_high", "baseline", "baseline_ci_low", "baseline_ci_high"):
         m.fmt(TP, col, **{"default-format": RATE})
+    alias_words(m, TP, "approach")
     approach = s.raw("approach")
     s.sort_by(approach, s.raw("approach_order", "Min", "qk"))
     low, high, precision = (s.raw(x, "Attribute", "qk") for x in ("ci_low", "ci_high", "precision"))
@@ -1400,10 +1548,12 @@ def page_6(ctx: Context) -> Page:
                                 "lapse is not campaign responsiveness. " + label_line(m.by_sheet[TP]), "9")],
                       approach, low,
                       [Pane("GanttBar", encodings=[("color", s.use(light)), ("size", s.use(width, "Attribute", "qk")),
-                                                   ("lod", precision), ("lod", high), ("lod", category_set)]
+                                                   ("text", precision), ("lod", high), ("lod", category_set)]
                                                   + [("lod", q) for q in baseline],
-                            reference_lines=lines, tooltip=tooltip)],
-                      [("axis", [axis_title(low, "cols", "Did not return within 12 months")]),
+                            reference_lines=lines, tooltip=tooltip,
+                            label=[({"bold": "true", "fontcolor": NAVY, "fontsize": "9"}, f"<{precision}>")],
+                            formats=[fmt("mark-labels-cull", "false")])],
+                      [NO_ROW_LABELS, ("axis", [axis_title(low, "cols", "Did not return within 12 months")]),
                        ("refline", [N("format", {"attr": "stroke-color", "id": "refline0", "value": NAVY})]
                         + [N("format", {"attr": "stroke-color", "id": f"refline{i}", "value": GREY})
                            for i in (1, 2, 3)])]))
@@ -1415,6 +1565,7 @@ def page_6(ctx: Context) -> Page:
     s.keep(s.use(equals_param(m, MC, "objective", "p_objective", "objective_mc_d6")), "true")
     for col in ("auc", "auc_ci_low", "auc_ci_high"):
         m.fmt(MC, col, **{"default-format": AUC})
+    alias_words(m, MC, "model")
     model = s.raw("model")
     s.sort_by(model, s.raw("model_order", "Min", "qk"))
     low, auc, high = (s.raw(x, "Attribute", "qk") for x in ("auc_ci_low", "auc", "auc_ci_high"))
@@ -1430,7 +1581,8 @@ def page_6(ctx: Context) -> Page:
                                                    ("lod", auc), ("lod", high)], reference_lines=[line],
                             tooltip=[({"bold": "true"}, f"<{model}>"),
                                      ({}, f": AUC <{auc}> (95% interval <{low}> to <{high}>)")])],
-                      [("axis", [axis_title(low, "cols", "AUC")]),
+                      [NO_ROW_LABELS, ("axis", [axis_space(low, "cols", **{"min": "0.5", "range-type": "fixedmin"}),
+                                                axis_title(low, "cols", "AUC")]),
                        ("refline", [N("format", {"attr": "stroke-color", "id": "refline0", "value": NAVY})])]))
 
     # Lift by decile: observed bars with the mean prediction as a line (dual axis)
@@ -1444,7 +1596,7 @@ def page_6(ctx: Context) -> Page:
         m.fmt(LD, col, **{"default-format": RATE})
     decile = s.raw("decile", "None", "ok")
     observed, predicted = s.raw("observed_rate", "Attribute", "qk"), s.raw("mean_predicted", "Attribute", "qk")
-    measure_colours(m, [(observed, "Observed return rate", LIGHT_NAVY), (predicted, "Mean predicted", NAVY)])
+    measure_colours(m, [(observed, "Observed", LIGHT_NAVY), (predicted, "Mean predicted", NAVY)])
     views.append(View(s, title("Observed vs predicted by decile", "Bars: observed 12-month return rate by decile of "
                                "predicted probability; line: mean predicted (p_model, p_objective, p_version). "
                                + label_line(m.by_sheet[LD])), f"({observed} + {predicted})", decile,
@@ -1467,21 +1619,26 @@ def page_6(ctx: Context) -> Page:
                                    + " ".join(f"WHEN {k} THEN {quoted(v)}" for k, v in sets) + " END"))
     s.keep(s.use(set_sel), "true")
     m.fmt(CMX, "share", **{"default-format": RATE})
+    alias_words(m, CMX, "approach")
     approach = s.raw("approach")
     s.sort_by(approach, s.raw("approach_order", "Min", "qk"))
     share = s.raw("share", "Attribute", "qk")
+    shown_share = s.use(m.add_calc(CMX, Calc("calc_share_label_d6", "Share (label; none when zero)", "real",
+                                             f"IF [{m.f(CMX, 'share')}] > 0 THEN [{m.f(CMX, 'share')}] END",
+                                             "measure", "quantitative", RATE)), "Attribute", "qk")
     colour = colour_field(m, CMX, "type_mix_d6", "Category type", f"[{m.f(CMX, 'category_type')}]", TYPE_COLOURS)
     views.append(View(s, title("Category-type mix of the selections", "Share of selected accounts by category type for "
                                "the selected set and volume (account volumes only); withheld cells are blank. "
                                + label_line(m.by_sheet[CMX])), approach, share,
-                      [Pane("Bar", encodings=[("color", s.use(colour)), ("text", share)], labels=True)],
-                      [("axis", [axis_title(share, "cols", "Share of selected accounts")])]))
+                      [Pane("Bar", encodings=[("color", s.use(colour)), ("text", shown_share)], labels=True)],
+                      [NO_ROW_LABELS, ("axis", [axis_title(share, "cols", "Share of selected accounts")])]))
 
     # Sharing audit
     s = Sheet(m, "D6 Sharing audit", SA)
     group_rows(ctx, s)
     s.keep(s.use(equals_param(m, SA, "objective", "p_objective", "objective_sa_d6")), "true")
     m.fmt(SA, "auc", **{"default-format": AUC})
+    alias_words(m, SA, "model")
     auc = s.raw("auc", "Attribute", "qk")
     group = s.use(colour_field(m, SA, "account_group_d6", "Account group", f"[{m.f(SA, 'account_group')}]",
                                {"shared": TEAL, "individual": NAVY}))
@@ -1489,7 +1646,8 @@ def page_6(ctx: Context) -> Page:
                                "never a model feature. " + label_line(m.by_sheet[SA])),
                       f"({s.raw('model')} / {group})", auc,
                       [Pane("Bar", encodings=[("color", group), ("text", auc)], labels=True)],
-                      [("axis", [axis_title(auc, "cols", "AUC")])]))
+                      [NO_ROW_LABELS, ("axis", [axis_space(auc, "cols", **{"min": "0.5", "range-type": "fixedmin"}),
+                                 axis_title(auc, "cols", "AUC")])]))
 
     # Financial simulator
     cr = m.f(CR, "control_rate")
@@ -1563,26 +1721,31 @@ def page_6(ctx: Context) -> Page:
                                  f"<{exported}> (blank off its grid).", "8")], [exported])))
     views.append(footer_view(ctx, "6", BE))
 
-    sim_a = [param_box(p, h) for p, h in (("p_depth_pct", 59), ("p_discount", 59), ("p_effect_pts", 60),
-                                          ("p_redemption_pct", 60))]
-    sim_b = [param_box(p, h) for p, h in (("p_margin_pct", 59), ("p_contact_cost", 59), ("p_purchase_value", 60))]
-    sim_b.append(text_box(60, "Purchase value and control rates: observed (no new intervention). Margin, costs, "
+    sim_a = [param_box(p, h) for p, h in (("p_depth_pct", 98), ("p_discount", 98), ("p_effect_pts", 97),
+                                          ("p_redemption_pct", 97))]
+    sim_b = [param_box(p, h) for p, h in (("p_margin_pct", 98), ("p_contact_cost", 98), ("p_purchase_value", 97))]
+    sim_b.append(text_box(97, "Purchase value and control rates: observed (no new intervention). Margin, costs, "
                               "discount, redemption and effect: assumptions.", fontsize="8"))
     content = [
-        Box("horz", 130, [sheet_box("D6 Break-even lift", 760), sheet_box("D6 Simulator inputs", 640)]),
-        Box("horz", 220, [Box("vert", 260, [param_box("p_set", 56), param_box("p_volume", 56),
-                                            text_box(108, "Replenishable sets first (D-052). The set and volume drive "
+        Box("horz", 260, [sheet_box("D6 Break-even lift", 760), sheet_box("D6 Simulator inputs", 640)]),
+        Box("horz", 420, [Box("vert", 260, [param_box("p_set", 60), param_box("p_volume", 60),
+                                            text_box(300, "Replenishable sets first (D-052). The set and volume drive "
                                                           "the precision and mix charts.")]),
                           sheet_box("D6 Targeting precision", 560), sheet_box("D6 Model comparison", 580)]),
-        Box("horz", 200, [Box("vert", 560, [Box("horz", 50, [param_box("p_objective", 186), param_box("p_version", 187),
+        Box("horz", 400, [Box("vert", 560, [Box("horz", 60, [param_box("p_objective", 186), param_box("p_version", 187),
                                                              param_box("p_model", 187)]),
-                                            sheet_box("D6 Lift by decile", 150)]),
-                          sheet_box("D6 Category-type mix", 420), sheet_box("D6 Sharing audit", 420)]),
-        Box("horz", 238, [Box("vert", 200, sim_a), Box("vert", 200, sim_b),
-                          Box("vert", 300, [sheet_box("D6 Simulator: net", 110, show_title=False,
+                                            sheet_box("D6 Lift by decile", 306),
+                                            legend_box("D6 Lift by decile", names, 34)]),
+                          Box("vert", 420, [sheet_box("D6 Category-type mix", 340),
+                                            legend_box("D6 Category-type mix", m.q("[none:calc_colour_type_mix_d6:nk]"), 60)]),
+                          Box("vert", 420, [sheet_box("D6 Sharing audit", 366),
+                                            legend_box("D6 Sharing audit",
+                                                       m.q("[none:calc_colour_account_group_d6:nk]"), 34)])]),
+        Box("horz", 390, [Box("vert", 200, sim_a), Box("vert", 200, sim_b),
+                          Box("vert", 300, [sheet_box("D6 Simulator: net", 160, show_title=False,
                                                       style={"background-color": PANEL, "padding": "6"}),
-                                            sheet_box("D6 Simulator: control rate", 70, show_title=False),
-                                            sheet_box("D6 Simulator: export check", 58, show_title=False)]),
+                                            sheet_box("D6 Simulator: control rate", 130, show_title=False),
+                                            sheet_box("D6 Simulator: export check", 100, show_title=False)]),
                           sheet_box("D6 Simulator: steps", 350), sheet_box("D6 Simulator: net by depth", 350)]),
     ]
     params = ["p_set", "p_volume", "p_objective", "p_version", "p_model", "p_depth_pct", "p_discount", "p_effect_pts",
@@ -1610,7 +1773,8 @@ def page_m(ctx: Context) -> Page:
                                "exclusions, and the analyzed records, participants and months; the sensitivity row "
                                "removes repeated rows. " + label_line(m.by_sheet[LIN])),
                       f"({s.raw('step', 'None', 'ok')} / {stage} / {s.raw('measure')})", None,
-                      [Pane("Text", encodings=[("text", value), ("color", stage)])]))
+                      [Pane("Text", encodings=[("text", value), ("color", stage)])],
+                      [header_width(s.raw("measure"), 300)]))
 
     s = Sheet(m, "M Missing categories", MISS)
     group_rows(ctx, s)
@@ -1634,7 +1798,8 @@ def page_m(ctx: Context) -> Page:
                                "with counts withheld so a small group cannot be derived, and the smallest published "
                                "group. Labels: as in each export."),
                       f"({s.raw('dashboard')} / {s.raw('export')})", f"[{m.ds}].[:Measure Names]",
-                      [Pane("Text", encodings=[("text", f"[{m.ds}].[Multiple Values]")])]))
+                      [Pane("Text", encodings=[("text", f"[{m.ds}].[Multiple Values]")])],
+                      [header_width(s.raw("export"), 210)]))
     views.append(footer_view(ctx, "M", LIN))
 
     text = [({"bold": "true", "fontcolor": NAVY, "fontsize": "11"}, "Method and limits"), ({}, NEWLINE),
@@ -1655,8 +1820,10 @@ def page_m(ctx: Context) -> Page:
                          "features. Model results are a retrospective 2021 benchmark, not a blind holdout.")):
         text += [({"bold": "true", "fontcolor": NAVY, "fontsize": "9"}, heading), small(body, "9"), ({}, NEWLINE)]
     content = [
-        Box("horz", 380, [sheet_box("M Lineage", 700), sheet_box("M Missing categories", 700)]),
-        Box("horz", 408, [sheet_box("M Suppression", 840),
+        Box("horz", 560, [Box("vert", 700, [sheet_box("M Lineage", 526),
+                                            legend_box("M Lineage", m.q("[none:calc_colour_stage_m:nk]"), 34)]),
+                          sheet_box("M Missing categories", 700)]),
+        Box("horz", 910, [sheet_box("M Suppression", 840),
                           Box("text", 560, text=text, style={"background-color": PANEL, "padding": "12"})]),
     ]
     return Page("M", views, content, "M Footer")
@@ -1674,7 +1841,8 @@ def output_path() -> Path:
     return OUT_DIR / OUTPUT_NAME
 
 
-def build(cfg: dict, folder: Path | None = None) -> tuple[bytes, Context, list[Page]]:
+def build(cfg: dict, folder: Path | None = None, first: str | None = None) -> tuple[bytes, Context, list[Page]]:
+    """The workbook as UTF-8 bytes; `first` names the page it opens on (default: the Executive Overview)."""
     ctx = Context(cfg, folder or upload_folder(cfg))
     define_parameters(ctx)
     pages = [page_1(ctx), page_2(ctx), page_3(ctx), page_4(ctx), page_5(ctx), page_6(ctx), page_m(ctx)]
@@ -1707,9 +1875,9 @@ def build(cfg: dict, folder: Path | None = None) -> tuple[bytes, Context, list[P
     placed = []
     for page in pages:
         sheets = write_dashboard(dashboards, page_name(page.key), frame(page.key, page), ctx.params, page.params,
-                                 (WIDTH, HEIGHT))
+                                 (WIDTH, page.height))
         placed.append((page_name(page.key), sheets))
-    write_windows(root, placed, [v for p in pages for v in p.views])
+    write_windows(root, placed, [v for p in pages for v in p.views], first)
     ET.indent(root, space="  ")
     body = ET.tostring(root, encoding="unicode")
     return ("<?xml version='1.0' encoding='utf-8' ?>\n\n" + body + "\n").encode("utf-8"), ctx, pages
@@ -1815,6 +1983,57 @@ def check(content: bytes, ctx: Context, pages: list[Page]) -> dict[str, list[str
         problems["workbook"].append(f"visible tabs are not the seven pages in order: {visible}")
     if [w.get("name") for w in windows if w.get("maximized")] != [page_name("1")]:
         problems["workbook"].append("the workbook does not open on the Executive Overview")
+
+    # layout: canvas, fit, legends, room for every sheet, panes matched to their measure's axis
+    for page in pages:
+        name = page_name(page.key)
+        d = dashboards[name]
+        size = d.find("size").attrib
+        if (size.get("minwidth"), size.get("minheight")) != (str(WIDTH), str(page.height)) or \
+                size.get("maxheight") != str(page.height) or page.height not in (HEIGHT, HEIGHT_D4):
+            problems[name].append(f"the page is not fixed at 1400 x {page.height}")
+        window = next(w for w in windows if w.get("name") == name)
+        for vp in window.iter("viewpoint"):
+            if vp.find("zoom") is None:
+                problems[name].append(f"{vp.get('name')} has no fit setting")
+        legends = {z.get("name") for z in d.iter("zone") if z.get("type-v2") == "color"}
+        by_name = {v.sheet.name: v for v in page.views}
+        for z in d.iter("zone"):      # a legend laid out in rows cuts labels longer than about 14 characters
+            if z.get("type-v2") != "color" or z.get("leg-item-layout") == "vert":
+                continue
+            sheet = by_name[z.get("name")].sheet
+            field = z.get("param")[len(sheet.m.ds) + 3:]
+            if field == "[:Measure Names]":
+                labels = [sheet.m.measure_names[sheet.m.q(i)] for i in sheet.instances
+                          if sheet.m.q(i) in sheet.m.measure_names]
+            else:
+                labels = list(sheet.m.palettes.get(field, {}))
+            long = [x for x in labels if len(x) > LEGEND_LABEL_MAX and x not in LEGEND_SEEN_WHOLE]
+            if long:
+                problems[name].append(f"{z.get('name')}: legend labels Tableau would cut: {long}")
+        for v in page.views:
+            sheet_name = v.sheet.name
+            colours = {c for p_ in v.panes for kind, c in p_.encodings if kind == "color"}
+            needs = [c for c in colours if c.endswith("[:Measure Names]") or
+                     len(v.sheet.m.palettes.get(c[len(v.sheet.m.ds) + 3:], {})) > 1]
+            if needs and sheet_name not in legends and sheet_name not in LEGEND_EXEMPT:
+                problems[name].append(f"{sheet_name}: colour carries meaning but has no legend")
+            zone = next((z for z in d.iter("zone") if z.get("name") == sheet_name and z.get("type-v2") is None), None)
+            if zone is not None and not sheet_name.endswith("Footer"):
+                if int(zone.get("h")) * page.height / 100000 < 99.5:
+                    problems[name].append(f"{sheet_name} is under 100 px tall")
+            for shelf in ("rows", "cols"):
+                text = sheets[sheet_name].find(f"table/{shelf}").text or ""
+                if " + " in text:
+                    wanted = "y-axis-name" if shelf == "rows" else "x-axis-name"
+                    wrong = [p_ for p_ in sheets[sheet_name].iter("pane") if p_.get("id") and p_.get(wanted) is None]
+                    if wrong:
+                        problems[name].append(f"{sheet_name}: panes not matched to their {shelf} measures")
+    for d in sources.values():
+        declared = {c.get("name") for c in d.findall("column-instance")}
+        for enc in d.iter("encoding"):
+            if enc.get("field") != "[:Measure Names]" and enc.get("field") not in declared:
+                problems["workbook"].append(f"palette field {enc.get('field')} of {d.get('caption')} is not declared")
 
     # colours: orange only for the selected value; holiday-seasonal purple; every colour field has a palette
     for d in sources.values():
