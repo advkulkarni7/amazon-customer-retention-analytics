@@ -4,11 +4,11 @@
 
 > **Data source status (D-031).** The analysis uses the Kaggle mirror of doi:10.7910/DVN/YGLYDY, which matches the published totals (1,850,717<!--fig:raw_records--> records, 5,027<!--fig:raw_participants--> participants). **Verified:** its survey file is byte-for-byte identical to the authors' published copy on GitHub (github.com/aberke/amazon-study), and its purchase file reproduces all 121<!--fig:paper_values_checked--> published values checked from the dataset paper. **Pending:** the row-by-row comparison with the Harvard Dataverse purchase file and the dataset version label, because Harvard Dataverse is unavailable. Every figure below is labelled accordingly in the pipeline outputs; details in [docs/data_sources.md](docs/data_sources.md).
 
-**Live page:** [advkulkarni7.github.io/amazon-customer-retention-analytics](https://advkulkarni7.github.io/amazon-customer-retention-analytics/)
+**Live page:** [advkulkarni7.github.io/amazon-customer-retention-analytics](https://advkulkarni7.github.io/amazon-customer-retention-analytics/) · **Interactive dashboards:** [Open the interactive dashboards on Tableau Public](https://public.tableau.com/app/profile/advait.kulkarni1696/viz/AmazonCustomerRetentionAnalytics/ExecutiveOverview)
 
 ## Dashboards
 
-Seven Tableau pages built from the suppression-checked exports in `data/public_exports/tableau/` (D-065). The packaged workbook, [dashboards/tableau/amazon_customer_retention_dashboards.twbx](dashboards/tableau/amazon_customer_retention_dashboards.twbx), opens in Tableau Desktop (the free edition is enough) and carries its data, so every control works offline. The images are full-page exports of each page at its default settings; select one to see it at full size. Figures are provisional (Kaggle copy, D-031).
+Seven Tableau pages built from the suppression-checked exports in `data/public_exports/tableau/` (D-065, D-071). [Open the interactive dashboards](https://public.tableau.com/app/profile/advait.kulkarni1696/viz/AmazonCustomerRetentionAnalytics/ExecutiveOverview) on Tableau Public, with every filter and parameter. The packaged workbook, [dashboards/tableau/amazon_customer_retention_dashboards.twbx](dashboards/tableau/amazon_customer_retention_dashboards.twbx), opens in Tableau Desktop (the free edition is enough) and carries its data, so every control works offline. The images are full-page exports of each page at its default settings; select one to see it at full size. Figures are provisional (Kaggle copy, D-031).
 
 | | |
 |---|---|

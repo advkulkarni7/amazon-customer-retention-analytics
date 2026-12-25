@@ -12,6 +12,7 @@ from src.config import PROJECT_ROOT, load_config
 from src.public_figures import FIGURES, FIGURES_PATH, PUBLIC_DOCUMENTS, check_documents, compute, display, read_figures
 
 DATABASE = PROJECT_ROOT / "database" / "amazon_analytics.duckdb"
+TABLEAU_PUBLIC = "https://public.tableau.com/app/profile/advait.kulkarni1696/viz/AmazonCustomerRetentionAnalytics/ExecutiveOverview"  # D-071
 
 
 @pytest.fixture(scope="module")
@@ -45,8 +46,10 @@ def test_documents_quote_the_owner_required_figures(figures):
     case_study = (PROJECT_ROOT / "docs" / "case_study.md").read_text(encoding="utf-8")
     for text in (bullets, readme):
         assert "71.2" not in text and "77.6" not in text       # the unrestricted comparison the spec rules out
-    for text in (bullets, readme, walkthrough, case_study):     # the dashboards ship on GitHub only (D-065)
-        assert "tableau public" not in text.lower() and "laceholder" not in text
+    for text in (bullets, readme, walkthrough, case_study):
+        assert "laceholder" not in text
+    for text in (readme, case_study):                           # the interactive dashboards are on Tableau Public (D-071)
+        assert f"]({TABLEAU_PUBLIC})" in text
     pages = ("01_overview", "02_retention", "03_churn", "04_seasonality", "05_segments", "06_targeting",
              "07_methodology")
     assert all(f"](dashboards/screenshots/{p}.png)" in readme for p in pages)

@@ -18,7 +18,8 @@ PAGE = PROJECT_ROOT / "index.html"
 LAYOUT = PROJECT_ROOT / "_layouts" / "default.html"
 PAGES = ("01_overview", "02_retention", "03_churn", "04_seasonality", "05_segments", "06_targeting",
          "07_methodology")
-LINK_HOSTS = {"github.com", "doi.org"}          # external sites the page may link to (never load from)
+LINK_HOSTS = {"github.com", "doi.org", "public.tableau.com"}   # external sites the page may link to (never load from)
+TABLEAU_PUBLIC = "https://public.tableau.com/app/profile/advait.kulkarni1696/viz/AmazonCustomerRetentionAnalytics/ExecutiveOverview"  # D-071
 
 
 class Collector(HTMLParser):
@@ -65,6 +66,14 @@ def test_page_shows_every_dashboard_and_the_workbook(parsed):
     for p in PAGES:
         assert f"dashboards/screenshots/{p}.png" in targets, p
     assert "dashboards/tableau/amazon_customer_retention_dashboards.twbx" in targets
+
+
+def test_page_links_the_interactive_dashboards(page):
+    """The hero and the dashboards section open the Tableau Public viz in a new tab (D-071)."""
+    links = re.findall(r'<a\b[^>]*href="' + re.escape(TABLEAU_PUBLIC) + r'"[^>]*>([^<]*)</a>', page)
+    assert len(links) >= 2 and all(text == "Open the interactive dashboards" for text in links), links
+    for tag in re.findall(r'<a\b[^>]*href="' + re.escape(TABLEAU_PUBLIC) + r'"[^>]*>', page):
+        assert 'target="_blank"' in tag and 'rel="noopener"' in tag, tag
 
 
 def test_relative_links_resolve_in_the_repository(parsed):

@@ -39,7 +39,8 @@
     <h1>Amazon Customer Retention, Churn and Seasonality Analytics</h1>
     <p class="lede"><strong>How can an e-commerce retailer tell customers who are genuinely disengaging from customers who are following normal purchasing cycles, seasonal habits or one-time purchases?</strong> This project tests a hypothetical 90-day inactivity rule against five years of crowdsourced U.S. Amazon purchase histories, with a reproducible SQL and Python pipeline, seven Tableau dashboards and an Excel campaign calculator.</p>
     <div class="actions">
-      <a class="btn btn-primary" href="#dashboards">See the dashboards</a>
+      <a class="btn btn-primary" href="https://public.tableau.com/app/profile/advait.kulkarni1696/viz/AmazonCustomerRetentionAnalytics/ExecutiveOverview" target="_blank" rel="noopener">Open the interactive dashboards</a>
+      <a class="btn btn-light" href="#dashboards">See the dashboard images</a>
       <a class="btn btn-light" href="docs/case_study.html">Read the case study</a>
       <a class="btn btn-light" href="https://github.com/advkulkarni7/amazon-customer-retention-analytics">View the code on GitHub</a>
     </div>
@@ -150,9 +151,13 @@
 <section class="block" id="dashboards" aria-labelledby="dashboards-title">
   <div class="wrap">
     <h2 id="dashboards-title">Seven Tableau dashboards</h2>
-    <p class="section-intro">Built in Tableau Desktop from the suppression-checked exports. Each image is a full-page export of the dashboard at its default settings; select it to open it at full size. The packaged workbook carries its data, so every filter and parameter works offline in Tableau Desktop (the free edition is enough).</p>
+    <p class="section-intro">Built in Tableau Desktop from the suppression-checked exports. The interactive version, with every filter and parameter, is on Tableau Public. The images below are full-page exports of each dashboard at its default settings; select one to open it at full size. The packaged workbook carries its data, so it also works offline in Tableau Desktop (the free edition is enough).</p>
 
     <div class="dash-bar">
+      <div class="actions">
+        <a class="btn btn-primary" href="https://public.tableau.com/app/profile/advait.kulkarni1696/viz/AmazonCustomerRetentionAnalytics/ExecutiveOverview" target="_blank" rel="noopener">Open the interactive dashboards</a>
+        <a class="btn btn-outline" href="dashboards/tableau/amazon_customer_retention_dashboards.twbx" download>Download the workbook (.twbx)</a>
+      </div>
       <div class="tabs" role="tablist" aria-label="Dashboards">
         <button class="tab" role="tab" id="tab-overview" aria-controls="dash-overview" data-tab="overview">Overview</button>
         <button class="tab" role="tab" id="tab-retention" aria-controls="dash-retention" data-tab="retention">Retention</button>
@@ -162,7 +167,6 @@
         <button class="tab" role="tab" id="tab-targeting" aria-controls="dash-targeting" data-tab="targeting">Targeting</button>
         <button class="tab" role="tab" id="tab-methodology" aria-controls="dash-methodology" data-tab="methodology">Methodology</button>
       </div>
-      <a class="btn btn-outline" href="dashboards/tableau/amazon_customer_retention_dashboards.twbx" download>Download the Tableau workbook (.twbx)</a>
     </div>
 
     <figure class="dash" id="dash-overview" role="tabpanel" aria-labelledby="tab-overview">
