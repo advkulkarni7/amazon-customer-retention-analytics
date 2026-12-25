@@ -289,40 +289,46 @@ def _config_numbers(cfg: dict) -> set[float]:
     return out
 
 
-def check_documents(figures: list[dict], cfg: dict, paths: list[Path]) -> list[str]:
-    """Problems: a tag whose figure is unknown or whose preceding text is not the figure's display, or a number that
-    is neither tagged, a configured parameter, nor structural."""
+def check_text(name: str, text: str, figures: list[dict], cfg: dict) -> list[str]:
+    """Problems in one text: a tag whose figure is unknown or whose preceding text is not the figure's display, or a
+    number that is neither tagged, a configured parameter, nor structural."""
     shown = {f["figure_id"]: f["display"] for f in figures}
     allowed = _config_numbers(cfg)
+    problems = []
+    for m in TAG.finditer(text):
+        fid = m.group(1)
+        want = shown.get(fid)
+        before = text[:m.start()]
+        if want is None:
+            problems.append(f"{name}: unknown figure {fid}")
+        elif not before.endswith(want):
+            problems.append(f"{name}: {fid} should read {want!r} but reads {before[-len(want) - 5:]!r}")
+    stripped = text
+    for fid, want in sorted(shown.items(), key=lambda kv: -len(kv[1] or "")):
+        if want:
+            stripped = stripped.replace(f"{want}<!--fig:{fid}-->", " ")
+    for pattern in STRUCTURAL:
+        stripped = re.sub(pattern, " ", stripped, flags=re.S | re.M)
+    for line in stripped.splitlines():
+        for m in NUMBER.finditer(line):
+            token = m.group(0)
+            core = re.sub(r"[^\d.]", "", token.replace(",", ""))
+            if not core or core == ".":
+                continue
+            if float(core) in allowed:
+                continue
+            problems.append(f"{name}: untraced number {token!r} near {line.strip()[:70]!r}")
+    return problems
+
+
+def check_documents(figures: list[dict], cfg: dict, paths: list[Path]) -> list[str]:
+    """check_text for each public document (also used for the dashboard findings, which quote the README)."""
     problems = []
     for path in paths:
         if not path.is_file():
             problems.append(f"{path.name}: missing")
             continue
-        text = path.read_text(encoding="utf-8")
-        for m in TAG.finditer(text):
-            fid = m.group(1)
-            want = shown.get(fid)
-            before = text[:m.start()]
-            if want is None:
-                problems.append(f"{path.name}: unknown figure {fid}")
-            elif not before.endswith(want):
-                problems.append(f"{path.name}: {fid} should read {want!r} but reads {before[-len(want) - 5:]!r}")
-        stripped = text
-        for fid, want in sorted(shown.items(), key=lambda kv: -len(kv[1] or "")):
-            if want:
-                stripped = stripped.replace(f"{want}<!--fig:{fid}-->", " ")
-        for pattern in STRUCTURAL:
-            stripped = re.sub(pattern, " ", stripped, flags=re.S | re.M)
-        for line_no, line in enumerate(stripped.splitlines(), start=1):
-            for m in NUMBER.finditer(line):
-                token = m.group(0)
-                core = re.sub(r"[^\d.]", "", token.replace(",", ""))
-                if not core or core == ".":
-                    continue
-                if float(core) in allowed:
-                    continue
-                problems.append(f"{path.name}: untraced number {token!r} near {line.strip()[:70]!r}")
+        problems += check_text(path.name, path.read_text(encoding="utf-8"), figures, cfg)
     return problems
 
 

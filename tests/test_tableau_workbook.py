@@ -15,8 +15,8 @@ import pytest
 from src.config import load_config
 from src.dashboard_exports import upload_file_name
 from src.history_scan import FORBIDDEN
-from src.tableau_workbook import (HEIGHT, HEIGHT_D4, ORANGE, PAGE_KEYS, PURPLE, SHORT, TEAL, WIDTH, build, check, page_name,
-                                  simulate, upload_folder)
+from src.tableau_workbook import (CONTROL_TITLES, HEIGHT, HEIGHT_D4, ORANGE, PAGE_KEYS, PURPLE, SHORT, TEAL, WIDTH, build,
+                                  check, findings_problems, page_name, readme_findings, simulate, upload_folder)
 from src.tableau_xml import (FEATURES, SCHEMA, USER_SCHEMA, Box, Table, assign_fields, place, schema_intact,
                              tableau_type, validate)
 
@@ -159,6 +159,27 @@ def test_no_null_badges_centred_tiles_and_unreached_medians(built):
     formulas = {c.get("name"): c.find("calculation").get("formula") for c in root.iter("column")
                 if c.find("calculation") is not None}
     assert '"Not reached"' in formulas[re.search(r":(calc_[^:]+):", text).group(1).join("[]")]
+
+
+def test_controls_have_readable_titles_and_no_text_names_a_parameter(built):
+    *_, root = built
+    params = root.find("datasources/datasource[@name='Parameters']").findall("column")
+    assert {p.get("name")[1:-1]: p.get("caption") for p in params} == CONTROL_TITLES
+    assert not any(t.startswith("p_") for t in CONTROL_TITLES.values())
+    shown = [r.text or "" for r in root.iter("run")]
+    assert not [s for s in shown if re.search(r"\bp_[a-z_]+\b", re.sub(r"\[Parameters\]\.\[p_[a-z_]+\]", "", s))]
+
+
+def test_findings_panel_quotes_the_readme_with_every_number_traced(built):
+    cfg, _, _, _, root = built
+    assert findings_problems(cfg) == []
+    note, items = readme_findings()
+    assert len(items) == 5 and "Kaggle copy" in note and "merged gift-card labels" in note
+    page = next(d for d in root.iter("dashboard") if d.get("name") == page_name("1"))
+    panel = "".join(r.text or "" for z in page.iter("zone") if z.get("type-v2") == "text" for r in z.iter("run"))
+    for heading, body in items:
+        assert heading in panel and re.sub(r"<!--fig:[a-z0-9_]+-->", "", body) in panel
+    assert "<!--" not in panel
 
 
 def test_threshold_chart_formats_markers_and_line(built):

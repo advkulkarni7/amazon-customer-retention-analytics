@@ -35,6 +35,7 @@ from pathlib import Path
 from src.config import PROJECT_ROOT, load_config, resolve_path, source_label
 from src.dashboard_exports import UPLOAD_SUBDIR, upload_file_name
 from src.dashboard_specs import CHARTS, DASHBOARDS, TYPES, exports
+from src.public_figures import TAG, check_text, read_figures
 from src.tableau_xml import (FEATURES, NEWLINE, SCHEMA, SOURCE_BUILD, VERSION, Box, Calc, Model, N, Pane, Parameter,
                              Sheet, Table, View, assign_fields, axis_hidden, axis_space, axis_title, colour_range, el, fmt,
                              iso_dates, quoted, read_tables, schema_intact, validate, window_uuid, write_dashboard,
@@ -170,6 +171,43 @@ def header_width(field: str, px: int) -> tuple[str, list[N]]:
     return "header", [fmt("width", str(px), field=field)]
 
 
+README = PROJECT_ROOT / "README.md"
+
+
+def readme_findings() -> tuple[str, list[tuple[str, str]]]:
+    """The README's headline findings, still tagged with their figure IDs (<!--fig:id-->): the opening note (its
+    sentences without links) and the numbered findings as (heading, text)."""
+    section = README.read_text(encoding="utf-8").split("\n## Findings\n", 1)[1].split("\n## ", 1)[0]
+    note = section.strip().split("\n\n", 1)[0]
+    note = " ".join(s for s in re.split(r"(?<=\.) ", note) if "](" not in s)
+    items = re.findall(r"^\d+\. \*\*(.+?)\*\* (.+)$", section, re.M)
+    if not items or any(mark in body for _, body in items for mark in ("**", "](")):
+        raise ValueError("README findings: expected numbered findings with a bold heading and plain text")
+    return note, items
+
+
+def findings_problems(cfg: dict) -> list[str]:
+    """The README number check (src/public_figures.check_text) on the findings the dashboard quotes."""
+    note, items = readme_findings()
+    source = "\n".join([note] + [f"{heading} {body}" for heading, body in items])
+    return check_text("README findings on Dashboard 1", source, read_figures(), cfg)
+
+
+def findings_text() -> list[tuple[dict, str]]:
+    """The findings panel: the README's headline findings with their figure tags removed. Every number in them is a
+    figure in docs/public_figures.csv, traced by its tag in the README (D-031, Phase 13 fallback)."""
+    note, items = readme_findings()
+    runs = [({"bold": "true", "fontcolor": NAVY, "fontsize": "11"}, "Findings"), ({}, NEWLINE),
+            small(TAG.sub("", note), "8")]
+    for i, (heading, body) in enumerate(items, start=1):
+        runs += [({}, NEWLINE), ({}, NEWLINE),
+                 ({"bold": "true", "fontcolor": NAVY, "fontsize": "9"}, f"{i}. {heading} "),
+                 ({"fontcolor": SLATE, "fontsize": "9"}, TAG.sub("", body))]
+    runs += [({}, NEWLINE), ({}, NEWLINE),
+             small("Numbers: docs/public_figures.csv, by the figure IDs in the README.", "8")]
+    return runs
+
+
 def page_name(key: str) -> str:
     return re.sub(r"^\d+\s+", "", DASHBOARDS[key])
 
@@ -245,10 +283,26 @@ def analysis_snapshots(cfg: dict) -> list[str]:
     return sorted(str(d) for d in cfg["snapshots"]["primary"] if str(d) not in scoring)
 
 
+# The title each parameter control shows (owner, D-064); the names stay as the guide's Section 7 gives them
+CONTROL_TITLES = {
+    "p_threshold": "Inactivity threshold", "p_snapshot": "Snapshot date", "p_category_type": "Category type",
+    "p_department": "Department", "p_category": "Category", "p_forecast_category": "Forecast category",
+    "p_year": "Calendar year", "p_basis": "Nominal or real", "p_contribution_year": "Contribution year",
+    "p_method": "Forecast method", "p_cohort": "Holiday cohort", "p_segment": "Segment at the snapshot",
+    "p_dimension": "Survey dimension", "p_set": "Category set", "p_volume": "Targeting volume",
+    "p_objective": "Model objective", "p_version": "Model version", "p_model": "Model",
+    "p_depth_pct": "Targeting depth (% of accounts)", "p_contact_cost": "Contact cost ($, assumed)",
+    "p_margin_pct": "Margin (%, assumed)", "p_discount": "Discount ($, assumed)",
+    "p_redemption_pct": "Redemption (%, assumed)", "p_effect_pts": "Effect (points, assumed)",
+    "p_purchase_value": "Purchase value ($, observed)",
+}
+
+
 def define_parameters(ctx: Context) -> None:
     cfg, P = ctx.cfg, ctx.params
 
     def add(p: Parameter) -> None:
+        p.caption = CONTROL_TITLES[p.name]
         P[p.name] = p
 
     def values(key: str, sheet: str, column: str) -> set:
@@ -575,7 +629,7 @@ def page_1(ctx: Context) -> Page:
                         {"Increase": TEAL, "Decrease": GREY})
     (comparison,) = {r["comparison"] for r in m.by_sheet[DEC].records if r["is_headline"]}
     views.append(View(s, title(f"What changed spending: {comparison}", "Dollar contribution of each factor; nominal "
-                               "or real with p_basis; both record variants. " + label_line(m.by_sheet[DEC])),
+                               "or real as chosen above; both record variants. " + label_line(m.by_sheet[DEC])),
                       f"({s.raw('variant')} / {factor})", value,
                       [Pane("Bar", encodings=[("color", s.use(sign)), ("text", value)], labels=True)],
                       [("axis", [axis_title(value, "cols", "Dollar contribution")])]))
@@ -584,6 +638,7 @@ def page_1(ctx: Context) -> Page:
     s = Sheet(m, "D1 Department contribution", DEP)
     group_rows(ctx, s)
     s.keep(s.use(equals_param(m, DEP, "year", "p_contribution_year", "year_d1")), "true")
+    m.fmt(DEP, "department", caption="Department")        # the filter card's title
     department = s.raw("department")
     s.keep_all(department)
     m.fmt(DEP, "spending", **{"default-format": MONEY})
@@ -600,8 +655,8 @@ def page_1(ctx: Context) -> Page:
     tooltip = [({"bold": "true"}, f"<{department}>"), ({}, f": <{spending}>"), ({}, NEWLINE),
                ({}, f"Change vs the previous year: <{change}>"), ({}, NEWLINE),
                ({}, f"Shoppers: <{shoppers}> of <{year_total}> in the year (distinct accounts)")]
-    views.append(View(s, title("Department contribution", "Spending by department in p_contribution_year (the last "
-                               "year runs to October); label = change vs the previous year. "
+    views.append(View(s, title("Department contribution", "Spending by department in the contribution year chosen "
+                               "above (the last year runs to October); label = change vs the previous year. "
                                + label_line(m.by_sheet[DEP])), department, spending,
                       [Pane("Bar", encodings=[("color", s.use(navy)), ("text", change), ("lod", shoppers),
                                               ("lod", year_total)], labels=True, tooltip=tooltip)],
@@ -641,12 +696,9 @@ def page_1(ctx: Context) -> Page:
                                                                  "name": "D1 Department contribution",
                                                                  "param": department}, style=PAD)]),
                                             sheet_box("D1 Department contribution", 694)]),
-                          Box("vert", 440, [sheet_box("D1 Concentration curve", 680),
+                          Box("vert", 380, [sheet_box("D1 Concentration curve", 680),
                                             legend_box("D1 Concentration curve", m.q(f"[none:{window}:nk]"), 70)]),
-                          text_box(320, "Four short findings (Headlines 1–4 of the specification as reproduced), each "
-                                   "naming its source export, are written only after the owner's approval and the "
-                                   "Harvard comparison (D-031).", bold="Findings",
-                                   style={"background-color": PANEL, "padding": "10"})]),
+                          Box("text", 380, text=findings_text(), style={"background-color": PANEL, "padding": "10"})]),
     ]
     return Page("1", views, content, "D1 Footer", params=["p_basis", "p_contribution_year"])
 
@@ -676,8 +728,8 @@ def page_2(ctx: Context) -> Page:
                                   f'[{m.f(HEAT, "group_name")}] = IF [Parameters].[p_category_type] = "All" THEN '
                                   f'"all panel categories" ELSE "type: " + [Parameters].[p_category_type] END'))
     s.keep(s.use(group), "true")
-    for col in ("cohort_year", "month_offset"):
-        m.fmt(HEAT, col, role="dimension", type="ordinal")
+    for col, caption in (("cohort_year", "Adoption cohort"), ("month_offset", "Months since adoption")):
+        m.fmt(HEAT, col, role="dimension", type="ordinal", caption=caption)
     m.fmt(HEAT, "retention_rate", **{"default-format": RATE})
     cohort, offset = s.raw("cohort_year", "None", "ok"), s.raw("month_offset", "None", "ok")
     rate = s.raw("retention_rate", "Attribute", "qk")
@@ -693,7 +745,7 @@ def page_2(ctx: Context) -> Page:
                                "October 2022) or withheld: blank is not zero.", label_line(m.by_sheet[HEAT])),
                       cohort, offset, [Pane("Square", encodings=[("color", rate), ("lod", reason)],
                                             tooltip=heat_tip)],
-                      [("mark", [colour_range(rate, [PANEL, NAVY])])]))
+                      [("mark", [colour_range(rate, [PANEL, NAVY])]), header_width(cohort, 120)]))
 
     # Repeat-rate curves
     s = Sheet(m, "D2 Repeat-rate curves", REP)
@@ -945,7 +997,7 @@ def page_3(ctx: Context) -> Page:
                           [Pane("Bar", encodings=[("color", s.use(colour)), ("text", value),
                                                   ("lod", s.raw("rule_order", "Attribute", "qk"))], labels=True)],
                           [("axis", [axis_title(value, "cols", axis)]),
-                           ("header", [fmt("width", "300" if sheet == OWN else "230", field=rule)]),
+                           ("header", [fmt("width", "370" if sheet == OWN else "230", field=rule)]),
                            ("worksheet", [fmt("display-field-labels", "false", scope="rows")])]))
 
     # What returners rebuy
@@ -1001,23 +1053,24 @@ def page_3(ctx: Context) -> Page:
                                    style={"background-color": PANEL, "padding": "10"})]
               + [sheet_box(n, 370, show_title=False, style=kpi_style)
                  for n in ("D3 Headline: flagged", "D3 Headline: active elsewhere", "D3 Headline: active overall")]),
-        Box("horz", 560, [Box("vert", 420, [param_box("p_snapshot", 56), param_box("p_threshold", 56),
-                                            sheet_box("D3 Threshold values", 408),
+        Box("horz", 520, [Box("vert", 420, [param_box("p_snapshot", 56), param_box("p_threshold", 56),
+                                            sheet_box("D3 Threshold values", 368),
                                             legend_box("D3 Threshold views", m.q(f"[none:{level_colour}:nk]"), 40)]),
                           sheet_box("D3 Threshold views", 980)]),
-        Box("horz", 420, [Box("vert", 470, [sheet_box("D3 Overdue rules: own volume", 386),
+        # wide enough for the longest rule names on one line
+        Box("horz", 480, [Box("vert", 560, [sheet_box("D3 Overdue rules: own volume", 446),
                                             legend_box("D3 Overdue rules: own volume",
                                                        m.q("[none:calc_colour_in_sample_d3_overdue_rules:nk]"), 34)]),
-                          Box("vert", 470, [sheet_box("D3 Overdue rules: 90-day volume", 386),
+                          Box("vert", 440, [sheet_box("D3 Overdue rules: 90-day volume", 446),
                                             legend_box("D3 Overdue rules: 90-day volume",
                                                        m.q("[none:calc_colour_in_sample_d3_overdue_rules_matched:nk]"),
                                                        34)]),
-                          Box("vert", 460, [sheet_box("D3 What returners rebuy", 386),
+                          Box("vert", 400, [sheet_box("D3 What returners rebuy", 446),
                                             legend_box("D3 What returners rebuy", names, 34)])]),
-        Box("horz", 330, [sheet_box("D3 Return curves by type", 1120),
+        Box("horz", 310, [sheet_box("D3 Return curves by type", 1120),
                           Box("vert", 280, [param_box("p_category_type", 56),
                                             legend_box("D3 Return curves by type", m.q(f"[none:{type_colour}:nk]"),
-                                                       274)])]),
+                                                       254)])]),
     ]
     return Page("3", views, content, "D3 Footer", params=["p_snapshot", "p_threshold", "p_category_type"])
 
@@ -1188,11 +1241,16 @@ def page_4(ctx: Context) -> Page:
         month = s.raw("month_start", "None", "qk")
         actual, forecast = s.raw(actual_col, "Attribute", "qk"), s.raw(forecast_col, "Attribute", "qk")
         s.measures([actual, forecast])
-        measure_colours(m, [(actual, "Actual", NAVY), (forecast, "Forecast", TEAL)])
+        if sel:     # Tableau keeps one alias per label in a data source: the second chart uses field captions
+            m.fmt(sheet, actual_col, caption="Actual")
+            m.fmt(sheet, forecast_col, caption="Forecast")
+            m.palettes.setdefault("[:Measure Names]", {}).update({actual: NAVY, forecast: TEAL})
+        else:
+            measure_colours(m, [(actual, "Actual", NAVY), (forecast, "Forecast", TEAL)])
         method = s.param("p_method")
         if sel:
             heading = param_title("Forecast for ", s.param("p_forecast_category"), "", "One of the 60 categories with "
-                                  "30+ shoppers in every month (p_forecast_category); method from p_method. "
+                                  "30+ shoppers in every month, chosen under Forecast category; method from Forecast method. "
                                   + label_line(m.by_sheet[sheet]))
         else:
             heading = param_title("Panel forecast: ", method, "", "Monthly purchase-days in the panel categories. "
@@ -1598,7 +1656,7 @@ def page_6(ctx: Context) -> Page:
     observed, predicted = s.raw("observed_rate", "Attribute", "qk"), s.raw("mean_predicted", "Attribute", "qk")
     measure_colours(m, [(observed, "Observed", LIGHT_NAVY), (predicted, "Mean predicted", NAVY)])
     views.append(View(s, title("Observed vs predicted by decile", "Bars: observed 12-month return rate by decile of "
-                               "predicted probability; line: mean predicted (p_model, p_objective, p_version). "
+                               "predicted probability; line: mean predicted (the selected model, objective and version). "
                                + label_line(m.by_sheet[LD])), f"({observed} + {predicted})", decile,
                       [Pane("Bar", encodings=[("color", names)]),
                        Pane("Bar", "1", observed, encodings=[("color", names)]),
@@ -1898,6 +1956,15 @@ def check(content: bytes, ctx: Context, pages: list[Page]) -> dict[str, list[str
     problems: dict[str, list[str]] = {page_name(k): [] for k in PAGE_KEYS}
     problems["workbook"] = []
     root = ET.fromstring(content)
+
+    # Dashboard 1 findings: the README's tagged findings, every number traced to docs/public_figures.csv
+    problems[page_name("1")] += findings_problems(ctx.cfg)
+    shown = "".join(r.text or "" for d in root.iter("dashboard") if d.get("name") == page_name("1")
+                    for z in d.iter("zone") if z.get("type-v2") == "text" for r in z.iter("run"))
+    note, items = readme_findings()
+    for _, body in items:
+        if TAG.sub("", body) not in shown:
+            problems[page_name("1")].append(f"findings panel does not quote the README: {body[:50]!r}")
     sources = {d.get("name"): d for d in root.find("datasources")}
     mappings = {name: {x.get("key")[1:-1]: x.get("value") for x in d.findall("connection/cols/map")}
                 for name, d in sources.items()}
