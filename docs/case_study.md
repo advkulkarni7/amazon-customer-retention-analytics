@@ -1,6 +1,6 @@
 # Case study: when is an "inactive" customer actually lapsing?
 
-> Provisional: based on the Kaggle mirror of doi:10.7910/DVN/YGLYDY, which matches the published totals; the comparison with the Harvard Dataverse original is pending (D-031). Merged gift-card labels. Dashboards are a placeholder until they are built and approved.
+> Provisional: based on the Kaggle mirror of doi:10.7910/DVN/YGLYDY, which matches the published totals; the comparison with the Harvard Dataverse original is pending (D-031). Merged gift-card labels.
 
 ## The business problem
 
@@ -69,4 +69,4 @@ Retire the universal 90-day rule in favour of category-aware rules; keep seasona
 
 ## Dashboards
 
-> **Placeholder.** Six Tableau dashboards are specified in the [build guide](tableau_build_guide.md), with validated, suppression-checked exports. Screenshots and the link will be added after they are built and approved.
+Seven Tableau pages (six dashboards and a methodology page), built in Tableau Desktop from the validated, suppression-checked exports ([build guide](tableau_build_guide.md)). They are shown on the [project page](https://advkulkarni7.github.io/amazon-customer-retention-analytics/#dashboards) as full-page images, and the packaged workbook, [amazon_customer_retention_dashboards.twbx](../dashboards/tableau/amazon_customer_retention_dashboards.twbx), carries its data and opens in Tableau Desktop.

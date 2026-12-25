@@ -42,9 +42,10 @@ def test_documents_quote_the_owner_required_figures(figures):
         assert f"<!--fig:{fid}-->" in bullets, fid
     readme = (PROJECT_ROOT / "README.md").read_text(encoding="utf-8")
     walkthrough = (PROJECT_ROOT / "docs" / "walkthrough_script.md").read_text(encoding="utf-8")
+    case_study = (PROJECT_ROOT / "docs" / "case_study.md").read_text(encoding="utf-8")
     for text in (bullets, readme):
         assert "71.2" not in text and "77.6" not in text       # the unrestricted comparison the spec rules out
-    for text in (bullets, readme, walkthrough):                 # the dashboards ship on GitHub only (D-065)
+    for text in (bullets, readme, walkthrough, case_study):     # the dashboards ship on GitHub only (D-065)
         assert "tableau public" not in text.lower() and "laceholder" not in text
     pages = ("01_overview", "02_retention", "03_churn", "04_seasonality", "05_segments", "06_targeting",
              "07_methodology")
