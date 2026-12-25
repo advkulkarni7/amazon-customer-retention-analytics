@@ -12,12 +12,14 @@ Documents quote a figure by writing its display text followed by an invisible ta
     98.1%<!--fig:h1_flagged_share-->
 `check_documents` verifies every tag against the file and that every other number in
 the document is either a configured parameter (config.yaml: a choice, not a finding)
-or structural (a year, a date, a decision ID, a section number).
+or structural (a year, a date, a decision ID, a section number). The project page
+(index.html) is checked on its visible text: markup, scripts and styles are removed first.
 """
 
 from __future__ import annotations
 
 import csv
+import html
 import io
 import re
 from dataclasses import dataclass
@@ -34,7 +36,7 @@ SENSITIVITY_PATH = PROJECT_ROOT / "reports" / "sensitivity_analysis.md"
 EVALUATION_PATH = PROJECT_ROOT / "reports" / "model_and_forecast_evaluation.md"
 PUBLIC_DOCUMENTS = ["README.md", "docs/executive_memo.md", "docs/case_study.md", "docs/resume_bullets.md",
                     "docs/methodology.md",
-                    "docs/recommendations.md", "docs/walkthrough_script.md"]
+                    "docs/recommendations.md", "docs/walkthrough_script.md", "index.html"]
 MERGED, ORIGINAL, NA = "merged gift-card labels", "original labels", "no category labels"
 PRESENCE = "label presence only (the same under both label versions)"
 A = "'analysis'"
@@ -321,6 +323,15 @@ def check_text(name: str, text: str, figures: list[dict], cfg: dict) -> list[str
     return problems
 
 
+def html_text(page: str) -> str:
+    """The visible text of an HTML page, keeping the figure tags: scripts, styles, the head and every other tag
+    (with its attributes) are removed and character references decoded."""
+    text = re.sub(r"<(script|style|head)\b.*?</\1\s*>", " ", page, flags=re.S | re.I)
+    text = re.sub(r"<!--(?!fig:).*?-->", " ", text, flags=re.S)
+    text = re.sub(r"<(?!!--fig:)[^>]*>", " ", text)
+    return html.unescape(text)
+
+
 def check_documents(figures: list[dict], cfg: dict, paths: list[Path]) -> list[str]:
     """check_text for each public document (also used for the dashboard findings, which quote the README)."""
     problems = []
@@ -328,7 +339,10 @@ def check_documents(figures: list[dict], cfg: dict, paths: list[Path]) -> list[s
         if not path.is_file():
             problems.append(f"{path.name}: missing")
             continue
-        problems += check_text(path.name, path.read_text(encoding="utf-8"), figures, cfg)
+        text = path.read_text(encoding="utf-8")
+        if path.suffix.lower() == ".html":
+            text = html_text(text)
+        problems += check_text(path.name, text, figures, cfg)
     return problems
 
 

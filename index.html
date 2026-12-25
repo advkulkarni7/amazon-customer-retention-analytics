@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amazon Customer Retention, Churn and Seasonality Analytics</title>
+<meta name="description" content="Customer retention, churn and seasonality analysis of crowdsourced Amazon purchase histories with SQL, Python, DuckDB, Tableau and Excel: does a fixed inactivity rule find disengaging customers, or normal purchase cycles?">
+<meta name="author" content="Advait Kulkarni">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Amazon Customer Retention, Churn and Seasonality Analytics">
+<meta property="og:description" content="Does a fixed inactivity rule find disengaging customers, or normal purchase cycles? SQL, Python, DuckDB, Tableau and Excel on crowdsourced Amazon purchase histories.">
+<meta property="og:url" content="https://advkulkarni7.github.io/amazon-customer-retention-analytics/">
+<meta property="og:image" content="https://advkulkarni7.github.io/amazon-customer-retention-analytics/dashboards/screenshots/01_overview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="assets/css/site.css">
+<script>document.documentElement.className += " js";</script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="./">Customer Retention Analytics</a>
+    <nav class="topnav" aria-label="Sections">
+      <a href="#findings">Findings</a>
+      <a href="#dashboards">Dashboards</a>
+      <a href="#how">How it works</a>
+      <a href="#caveats">Caveats</a>
+      <a href="#documents">Documents</a>
+      <a class="gh" href="https://github.com/advkulkarni7/amazon-customer-retention-analytics">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<section class="hero">
+  <div class="wrap">
+    <p class="eyebrow">Data analytics project · SQL · Python · DuckDB · Tableau · Excel</p>
+    <h1>Amazon Customer Retention, Churn and Seasonality Analytics</h1>
+    <p class="lede"><strong>How can an e-commerce retailer tell customers who are genuinely disengaging from customers who are following normal purchasing cycles, seasonal habits or one-time purchases?</strong> This project tests a hypothetical 90-day inactivity rule against five years of crowdsourced U.S. Amazon purchase histories, with a reproducible SQL and Python pipeline, seven Tableau dashboards and an Excel campaign calculator.</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="#dashboards">See the dashboards</a>
+      <a class="btn btn-light" href="docs/case_study.html">Read the case study</a>
+      <a class="btn btn-light" href="https://github.com/advkulkarni7/amazon-customer-retention-analytics">View the code on GitHub</a>
+    </div>
+    <p class="byline">Advait Kulkarni · <a href="https://github.com/advkulkarni7">github.com/advkulkarni7</a></p>
+  </div>
+</section>
+
+<section class="kpis" aria-label="Headline results">
+  <div class="wrap">
+    <div class="tiles">
+      <div class="tile">
+        <p class="tile-value">98.1%<!--fig:h1_flagged_share--></p>
+        <p class="tile-label">of eligible accounts flagged by a 90-day category inactivity rule</p>
+      </div>
+      <div class="tile">
+        <p class="tile-value">89.8%<!--fig:h1_active_elsewhere_share--></p>
+        <p class="tile-label">of those flagged accounts were still buying in another category in the same 90 days</p>
+      </div>
+      <div class="tile">
+        <p class="tile-value">88.2%<!--fig:tgt_rep_extended--> <span class="vs">vs</span> 72.1%<!--fig:tgt_rep_recency--></p>
+        <p class="tile-label">precision finding non-returning relationships: extended-history model against a recency rule, top 500 lapsed replenishable accounts</p>
+      </div>
+      <div class="tile">
+        <p class="tile-value">4.7<!--fig:calendar_adjusted_index-->×</p>
+        <p class="tile-label">calendar sales in November–December against their usual rate, relative to the panel</p>
+      </div>
+    </div>
+    <p class="tile-note">October 2021 snapshot unless stated. All figures are provisional: they come from the Kaggle copy of the dataset (see <a href="#caveats">caveats</a>).</p>
+  </div>
+</section>
+
+<section class="block" id="data" aria-labelledby="data-title">
+  <div class="wrap">
+    <h2 id="data-title">The data</h2>
+    <p class="section-intro">Open e-commerce 1.0 (Berke et al., Scientific Data): Amazon order histories that U.S. volunteers exported and shared, with survey answers on demographics. The pipeline audits every raw record before any analysis.</p>
+    <dl class="facts">
+      <div><dt>Analyzed purchase records</dt><dd>1,737,058<!--fig:analyzed_records--></dd></div>
+      <div><dt>Shoppers</dt><dd>5,015<!--fig:analyzed_shoppers--></dd></div>
+      <div><dt>Months analyzed</dt><dd>58<!--fig:analysis_months--></dd></div>
+      <div><dt>Spending analyzed</dt><dd>$41.26 million<!--fig:analyzed_spending--></dd></div>
+    </dl>
+    <p class="facts-note">Analyzed window: January 2018 – October 2022. Audited raw data, as published: 1,850,717<!--fig:raw_records--> records from 5,027<!--fig:raw_participants--> participants, 2018 to 2024. Raw data is never committed or published; only suppression-checked aggregates are.</p>
+  </div>
+</section>
+
+<section class="block" id="findings" aria-labelledby="findings-title">
+  <div class="wrap">
+    <h2 id="findings-title">What the analysis found</h2>
+    <p class="section-intro">Category-based figures use merged gift-card labels; account-level figures such as spending and account sharing use no category labels. Each finding links to the dashboard that shows it.</p>
+
+    <div class="findings">
+      <article class="finding">
+        <h3>A 90-day category rule fires almost everywhere</h3>
+        <p>It flags 98.1%<!--fig:h1_flagged_share--> of eligible accounts (4,713<!--fig:h1_flagged_accounts--> of 4,803<!--fig:h1_eligible_accounts-->), and 89.8%<!--fig:h1_active_elsewhere_share--> of those were buying in another category in the same 90 days, about the same as the 90.0%<!--fig:h1_active_overall_share--> of all eligible accounts active overall. A customer-level 90-day rule flags only 10.0%<!--fig:h1_customer_rule_share-->. Category inactivity mostly reflects purchase cycles, not disengagement.</p>
+        <a class="see" href="#dash-churn" data-tab="churn">See it in Churn and Inactivity Diagnostics →</a>
+      </article>
+      <article class="finding">
+        <h3>Seasonality changes what “inactive” means</h3>
+        <p>Calendars sell at 4.7<!--fig:calendar_adjusted_index--> times their usual rate in November–December relative to the panel. Of 84<!--fig:calendar_next_holiday_returners--> calendar holiday buyers who bought again the next holiday, 76<!--fig:calendar_skipped_jan_oct--> bought nothing in the category in between: a 90-day rule would have labelled them lost for most of the year.</p>
+        <a class="see" href="#dash-seasonality" data-tab="seasonality">See it in Seasonality and Demand Planning →</a>
+      </article>
+      <article class="finding">
+        <h3>Shared accounts dominate the top of the value distribution</h3>
+        <p>Shared accounts are 62.0%<!--fig:top_decile_shared_share--> of the latest top spending decile against 29.5%<!--fig:all_shared_share--> of all participants (2.1<!--fig:shared_over_representation--> times over-represented), partly because more people use them. Sharing was asked after the period it describes.</p>
+        <a class="see" href="#dash-segments" data-tab="segments">See it in Customer Segmentation and Value →</a>
+      </article>
+      <article class="finding">
+        <h3>Older history matters descriptively, less predictively</h3>
+        <p>Lapsed relationships with one recent purchase-day return within 12 months at 39.1%<!--fig:history_return_with--> when there is earlier category history and 20.2%<!--fig:history_return_without--> when there is none (1.9<!--fig:history_return_ratio--> times), but adding that history to a model raises the AUC by only 0.0096<!--fig:extended_auc_gain-->.</p>
+        <a class="see" href="#dash-targeting" data-tab="targeting">See it in Predictive Targeting and Campaign Economics →</a>
+      </article>
+      <article class="finding wide">
+        <h3>Returning shoppers mostly buy something different</h3>
+        <p>Only 14.8%<!--fig:exact_product_share--> of returners rebought a product from their history, which shapes the proposed test of product reminders against category recommendations.</p>
+        <a class="see" href="#dash-churn" data-tab="churn">See it in Churn and Inactivity Diagnostics →</a>
+      </article>
+    </div>
+
+    <div class="applied">
+      <div class="card">
+        <h3>Targeting</h3>
+        <p>Among accounts with a lapsed replenishable category, picking each account's category least likely to return and taking the top 500 accounts, an extended-history model identifies non-returning relationships with 88.2%<!--fig:tgt_rep_extended--> precision against 72.1%<!--fig:tgt_rep_recency--> for a recency rule and a 64.9%<!--fig:tgt_rep_population--> population average. That identifies lapsed relationships; it does not show that contacting them would change anything.</p>
+        <a class="see" href="#dash-targeting" data-tab="targeting">Targeting dashboard →</a>
+      </div>
+      <div class="card">
+        <h3>Campaign economics (simulated)</h3>
+        <p>At the observed $16.91<!--fig:purchase_value--> per purchase and an assumed 30% margin, a reminder without a discount breaks even with a lift of +0.99 pts<!--fig:be_reminder--> in the purchase rate, a $2 coupon needs +3.81 pts<!--fig:be_coupon2-->, and a $5 coupon takes 99%<!--fig:coupon5_share--> of a purchase's contribution, so it cannot break even. A three-arm test sized for 10% vs 12% needs 3,841<!--fig:experiment_per_arm--> accounts per arm.</p>
+        <a class="see" href="reports/experiment_design.html">Experiment design →</a>
+      </div>
+      <div class="card">
+        <h3>Forecasting</h3>
+        <p>Across 315<!--fig:forecast_categories--> categories, an equal blend of the previous-year month and a 3-month moving average reaches 15.2%<!--fig:forecast_blend_wape--> WAPE for January–October 2022; choosing a method per category type on 2021 brings it to 14.4%<!--fig:forecast_type_wape-->.</p>
+        <a class="see" href="#dash-seasonality" data-tab="seasonality">Seasonality dashboard →</a>
+      </div>
+    </div>
+
+    <div class="not-held">
+      <h3>Hypotheses that did not hold</h3>
+      <ul>
+        <li>The customer behavioral model did not beat a simple category repeat-rate baseline (AUC 0.651<!--fig:auc_behavioral--> against 0.660<!--fig:auc_repeat_rate-->): which category it is matters more than the customer's own history.</li>
+        <li>The blended forecast was not the most accurate in 2020: the previous month reached 21.2%<!--fig:forecast_prev_month_wape_2020--> WAPE against the blend's 25.0%<!--fig:forecast_blend_wape_2020-->, because the pandemic shifted the level.</li>
+        <li>A discount large enough to look attractive does not pay at the observed purchase value: a $5 coupon cannot break even at any lift.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="dashboards" aria-labelledby="dashboards-title">
+  <div class="wrap">
+    <h2 id="dashboards-title">Seven Tableau dashboards</h2>
+    <p class="section-intro">Built in Tableau Desktop from the suppression-checked exports. Each image is a full-page export of the dashboard at its default settings; select it to open it at full size. The packaged workbook carries its data, so every filter and parameter works offline in Tableau Desktop (the free edition is enough).</p>
+
+    <div class="dash-bar">
+      <div class="tabs" role="tablist" aria-label="Dashboards">
+        <button class="tab" role="tab" id="tab-overview" aria-controls="dash-overview" data-tab="overview">Overview</button>
+        <button class="tab" role="tab" id="tab-retention" aria-controls="dash-retention" data-tab="retention">Retention</button>
+        <button class="tab" role="tab" id="tab-churn" aria-controls="dash-churn" data-tab="churn">Churn</button>
+        <button class="tab" role="tab" id="tab-seasonality" aria-controls="dash-seasonality" data-tab="seasonality">Seasonality</button>
+        <button class="tab" role="tab" id="tab-segments" aria-controls="dash-segments" data-tab="segments">Segments</button>
+        <button class="tab" role="tab" id="tab-targeting" aria-controls="dash-targeting" data-tab="targeting">Targeting</button>
+        <button class="tab" role="tab" id="tab-methodology" aria-controls="dash-methodology" data-tab="methodology">Methodology</button>
+      </div>
+      <a class="btn btn-outline" href="dashboards/tableau/amazon_customer_retention_dashboards.twbx" download>Download the Tableau workbook (.twbx)</a>
+    </div>
+
+    <figure class="dash" id="dash-overview" role="tabpanel" aria-labelledby="tab-overview">
+      <figcaption><strong>Executive Overview</strong><span>How much did this panel buy, how did it change, and what are the headline findings?</span></figcaption>
+      <a class="frame" href="dashboards/screenshots/01_overview.png"><img src="dashboards/screenshots/01_overview.png" width="1400" height="1600" alt="Executive Overview dashboard: headline tiles, monthly spending and active accounts, what changed spending, department contribution, spending concentration and the findings panel"></a>
+    </figure>
+    <figure class="dash" id="dash-retention" role="tabpanel" aria-labelledby="tab-retention">
+      <figcaption><strong>Customer Retention and Purchase Cycles</strong><span>How long do shoppers take to come back to a category, and how does that differ by type?</span></figcaption>
+      <a class="frame" href="dashboards/screenshots/02_retention.png"><img src="dashboards/screenshots/02_retention.png" width="1400" height="1600" loading="lazy" alt="Customer Retention and Purchase Cycles dashboard: retention heatmap, repeat-rate and Kaplan–Meier curves, purchase-cycle distributions and customer cohorts"></a>
+    </figure>
+    <figure class="dash" id="dash-churn" role="tabpanel" aria-labelledby="tab-churn">
+      <figcaption><strong>Churn and Inactivity Diagnostics</strong><span>How broadly does a fixed inactivity rule fire, and what does it get right?</span></figcaption>
+      <a class="frame" href="dashboards/screenshots/03_churn.png"><img src="dashboards/screenshots/03_churn.png" width="1400" height="1600" loading="lazy" alt="Churn and Inactivity Diagnostics dashboard: headline band, precision and recall by inactivity threshold, overdue rules, what returning shoppers rebuy and return curves by category type"></a>
+    </figure>
+    <figure class="dash" id="dash-seasonality" role="tabpanel" aria-labelledby="tab-seasonality">
+      <figcaption><strong>Seasonality and Demand Planning</strong><span>Which categories are seasonal, how does seasonality interact with purchase cycles, and how well do simple forecasts do?</span></figcaption>
+      <a class="frame" href="dashboards/screenshots/04_seasonality.png"><img src="dashboards/screenshots/04_seasonality.png" width="1400" height="1800" loading="lazy" alt="Seasonality and Demand Planning dashboard: seasonal heatmap, cycle against seasonality, signature curves, holiday cohorts and forecast accuracy"></a>
+    </figure>
+    <figure class="dash" id="dash-segments" role="tabpanel" aria-labelledby="tab-segments">
+      <figcaption><strong>Customer Segmentation and Value</strong><span>Who are the valuable accounts, do they stay valuable, and how do survey groups differ?</span></figcaption>
+      <a class="frame" href="dashboards/screenshots/05_segments.png"><img src="dashboards/screenshots/05_segments.png" width="1400" height="1600" loading="lazy" alt="Customer Segmentation and Value dashboard: RFM mix and migration, value persistence, account sharing in the top decile and survey groups"></a>
+    </figure>
+    <figure class="dash" id="dash-targeting" role="tabpanel" aria-labelledby="tab-targeting">
+      <figcaption><strong>Predictive Targeting and Campaign Economics</strong><span>Can the models rank who will lapse, and what would a win-back campaign need to achieve to pay?</span></figcaption>
+      <a class="frame" href="dashboards/screenshots/06_targeting.png"><img src="dashboards/screenshots/06_targeting.png" width="1400" height="1600" loading="lazy" alt="Predictive Targeting and Campaign Economics dashboard: break-even lift, targeting precision, model comparison, lift by decile and the campaign simulator"></a>
+    </figure>
+    <figure class="dash" id="dash-methodology" role="tabpanel" aria-labelledby="tab-methodology">
+      <figcaption><strong>Methodology and Data Quality</strong><span>Where the figures come from, what was excluded, and what was withheld.</span></figcaption>
+      <a class="frame" href="dashboards/screenshots/07_methodology.png"><img src="dashboards/screenshots/07_methodology.png" width="1400" height="1600" loading="lazy" alt="Methodology and Data Quality dashboard: data lineage, missing categories and the suppression record"></a>
+    </figure>
+  </div>
+</section>
+
+<section class="block" id="how" aria-labelledby="how-title">
+  <div class="wrap">
+    <h2 id="how-title">How it works</h2>
+    <p class="section-intro">One command rebuilds everything from the raw files: a DuckDB database built in layers by plain SQL, analysis in Python, and checks at every stage that stop the run if a number does not reconcile.</p>
+    <ol class="pipeline">
+      <li><strong>Raw → staging</strong>Loads the source files unchanged, profiles them, flags repeated rows, gift cards and extreme values (flags never delete rows)</li>
+      <li><strong>Core model</strong>Purchase-day facts at customer, category and product grain; complete monthly grids; a frozen category typology</li>
+      <li><strong>Snapshots</strong>History and outcome tables physically separated, so no feature can see the future</li>
+      <li><strong>Marts</strong>Retention and Kaplan–Meier curves, inactivity rules, seasonality indices, RFM, return models, forecasts, campaign economics</li>
+      <li><strong>Exports</strong>Suppression-checked aggregates: no group under 30 accounts, complementary suppression, total rows for distinct counts</li>
+      <li><strong>Tableau and Excel</strong>Seven dashboards from the exports; an Excel calculator with live formulas, checked against Python to the cent</li>
+    </ol>
+    <div class="stack">
+      <div>
+        <h3>Tools</h3>
+        <p>SQL on DuckDB; Python with pandas, scikit-learn, statsmodels and lifelines; Tableau Desktop; Excel; pytest and GitHub Actions.</p>
+      </div>
+      <div>
+        <h3>Methods</h3>
+        <p>Cohort retention, Kaplan–Meier survival, purchase-cycle and seasonality indices, RFM segmentation, logistic return models with bootstrap intervals, baseline forecasts scored by WAPE, break-even and sample-size calculations.</p>
+      </div>
+      <div>
+        <h3>Checks</h3>
+        <ul>
+          <li>Every number on this page, in the README, the memo and the case study comes from the pipeline's figures file, and a test checks each one.</li>
+          <li>Tests run on every push, on synthetic fixtures; the real data is never committed.</li>
+          <li>Unsuccessful hypotheses are reported, not dropped.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="caveats" id="caveats" aria-labelledby="caveats-title">
+  <div class="wrap">
+    <h2 id="caveats-title">Read the figures with these limits</h2>
+    <ul class="caveat-grid">
+      <li><strong>Provisional source.</strong> The analysis uses the Kaggle mirror of the dataset, which matches the published totals and reproduces the 121<!--fig:paper_values_checked--> published values checked; the row-by-row comparison with the Harvard Dataverse original is pending. <a href="docs/data_sources.html">Data sources</a></li>
+      <li><strong>Selection bias.</strong> Participants volunteered their histories and had to hold an active account when the data were collected, so results describe this sample, not Amazon's customers.</li>
+      <li><strong>Inactivity is not churn.</strong> Permanent churn is never observed; a flag means a gap in purchases, nothing more.</li>
+      <li><strong>Ranking is not persuasion.</strong> A predicted probability of lapsing is not evidence that a campaign would work; the experiment design is how that would be measured.</li>
+      <li><strong>Simulated economics.</strong> Campaign results use labelled assumptions and are not savings.</li>
+      <li><strong>Retrospective benchmark.</strong> The 2021 model results were seen while the specification was written, so they are not a blind holdout.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="block" id="documents" aria-labelledby="documents-title">
+  <div class="wrap">
+    <h2 id="documents-title">Documents and files</h2>
+    <div class="docs">
+      <a href="docs/case_study.html"><strong>Case study</strong><span>The full story: question, data, method, findings and limits</span></a>
+      <a href="docs/executive_memo.html"><strong>Executive memo</strong><span>Findings, recommendation and caveats for a decision-maker</span></a>
+      <a href="docs/recommendations.html"><strong>Recommendations</strong><span>From category-aware rules to the three-arm experiment</span></a>
+      <a href="reports/experiment_design.html"><strong>Experiment design</strong><span>Proposed three-arm test of reminders and coupons (no outcomes)</span></a>
+      <a href="docs/methodology.html"><strong>Methodology</strong><span>Windows, snapshots, models, targeting and forecasts</span></a>
+      <a href="reports/model_and_forecast_evaluation.html"><strong>Model and forecast evaluation</strong><span>Models, baselines and forecast accuracy</span></a>
+      <a href="reports/sensitivity_analysis.html"><strong>Sensitivity analysis</strong><span>How results change with labels, thresholds, snapshots and populations</span></a>
+      <a href="excel/campaign_economics.xlsx" download><strong>Excel campaign calculator</strong><span>Live formulas: scenarios, break-even, sensitivity and sample size</span></a>
+      <a href="docs/progress_and_decisions_log.html"><strong>Decisions log</strong><span>Every decision, check and known limitation, phase by phase</span></a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Data:</strong> Berke, A., et al. (2024). <em>Open e-commerce 1.0, five years of crowdsourced U.S. Amazon purchase histories with user demographics.</em> Scientific Data. Dataset: Harvard Dataverse, <a href="https://doi.org/10.7910/DVN/YGLYDY">doi:10.7910/DVN/YGLYDY</a>. The authors publish the data “for research purposes only; the data may not be used to re-identify study participants.” This project publishes aggregates only, and the dataset's licence is still to be recorded (<a href="docs/data_sources.html">data sources</a>).</p>
+    <p>Advait Kulkarni · <a href="https://github.com/advkulkarni7/amazon-customer-retention-analytics">Source code and full documentation on GitHub</a></p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var tabs = Array.prototype.slice.call(document.querySelectorAll(".tab"));
+  var panels = Array.prototype.slice.call(document.querySelectorAll(".dash"));
+  function show(name, focus) {
+    var found = false;
+    tabs.forEach(function (t) {
+      var on = t.getAttribute("data-tab") === name;
+      found = found || on;
+      t.setAttribute("aria-selected", on ? "true" : "false");
+      t.tabIndex = on ? 0 : -1;
+      if (on && focus) { t.focus(); }
+    });
+    if (!found) { return false; }
+    panels.forEach(function (p) { p.hidden = p.id !== "dash-" + name; });
+    return true;
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener("click", function () { show(t.getAttribute("data-tab")); });
+    t.addEventListener("keydown", function (e) {
+      var step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!step) { return; }
+      e.preventDefault();
+      show(tabs[(i + step + tabs.length) % tabs.length].getAttribute("data-tab"), true);
+    });
+  });
+  document.querySelectorAll("a[data-tab]").forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      e.preventDefault();
+      show(a.getAttribute("data-tab"));
+      document.getElementById("dashboards").scrollIntoView();
+      history.replaceState(null, "", "#dash-" + a.getAttribute("data-tab"));
+    });
+  });
+  var deep = location.hash.indexOf("#dash-") === 0;
+  if (!show(deep ? location.hash.slice(6) : "overview")) { show("overview"); }
+  if (deep) {
+    window.addEventListener("load", function () {
+      document.getElementById("dashboards").scrollIntoView({ behavior: "instant" });
+    });
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% if page.title and page.title != site.title %}{{ page.title }} · {% endif %}{{ site.title }}</title>
+<meta name="description" content="{{ site.description }}">
+<link rel="stylesheet" href="{{ '/assets/css/site.css' | relative_url }}">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="{{ '/' | relative_url }}">← Customer Retention Analytics</a>
+    <nav class="topnav" aria-label="Project page">
+      <a href="{{ '/' | relative_url }}#findings">Findings</a>
+      <a href="{{ '/' | relative_url }}#dashboards">Dashboards</a>
+      <a href="{{ '/' | relative_url }}#documents">Documents</a>
+      <a class="gh" href="{{ site.repository_url }}">GitHub</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap doc-main">
+  <article class="prose">
+    {% if page.path %}<p class="doc-source"><a href="{{ site.repository_url }}/blob/main/{{ page.path }}">View this document on GitHub</a></p>{% endif %}
+    {{ content }}
+  </article>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p><a href="{{ '/' | relative_url }}">Project page</a> · <a href="{{ site.repository_url }}">Source code on GitHub</a> · Advait Kulkarni</p>
+  </div>
+</footer>
+</body>
+</html>
