@@ -258,6 +258,7 @@ class Model:
         self.ds = tableau_name("federated", seed)
         self.connection = tableau_name("excel-direct", seed)
         self.caption, self.file_path = caption, file_path
+        self.data_path: str | None = None               # relative path used inside a packaged workbook (.twbx)
         self.owner = {t.field(c): (t.sheet, c) for t in tables for c, _ in t.columns}
         self.calcs: dict[str, Calc] = {}
         self.formats: dict[str, dict] = {}                 # field -> attributes overriding the defaults
@@ -505,7 +506,8 @@ def write_datasource(parent: ET.Element, model: Model) -> None:
     named = el(el(conn, "named-connections"), "named-connection",
                {"caption": model.file_path.stem, "name": model.connection})
     el(named, "connection", {"class": "excel-direct", "cleaning": "no", "compat": "no", "dataRefreshTime": "",
-                             "filename": model.file_path.as_posix(), "interpretationMode": "0", "password": "",
+                             "filename": model.data_path or model.file_path.as_posix(), "interpretationMode": "0",
+                             "password": "",
                              "server": "", "validate": "no"})
     collection = el(conn, "relation", {"type": "collection"})
     for t in model.tables:

@@ -1,2 +1,5 @@
 # Tableau's official workbook schema is kept byte-for-byte as published (D-064), so its SHA-256 stays checkable.
 dashboards/tableau/schema/** -text
+# The packaged Tableau workbook and the dashboard images are binary
+*.twbx binary
+*.png binary

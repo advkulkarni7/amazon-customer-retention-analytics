@@ -40,9 +40,16 @@ def test_documents_quote_the_owner_required_figures(figures):
     for fid in ("raw_records", "raw_participants", "analyzed_records", "analyzed_shoppers", "analysis_months",
                 "tgt_rep_extended", "tgt_rep_recency", "tgt_rep_population"):
         assert f"<!--fig:{fid}-->" in bullets, fid
-    for text in (bullets, (PROJECT_ROOT / "README.md").read_text(encoding="utf-8")):
+    readme = (PROJECT_ROOT / "README.md").read_text(encoding="utf-8")
+    walkthrough = (PROJECT_ROOT / "docs" / "walkthrough_script.md").read_text(encoding="utf-8")
+    for text in (bullets, readme):
         assert "71.2" not in text and "77.6" not in text       # the unrestricted comparison the spec rules out
-        assert "laceholder" in text                              # dashboards are marked as placeholders
+    for text in (bullets, readme, walkthrough):                 # the dashboards ship on GitHub only (D-065)
+        assert "tableau public" not in text.lower() and "laceholder" not in text
+    pages = ("01_overview", "02_retention", "03_churn", "04_seasonality", "05_segments", "06_targeting",
+             "07_methodology")
+    assert all(f"](dashboards/screenshots/{p}.png)" in readme for p in pages)
+    assert "](dashboards/tableau/amazon_customer_retention_dashboards.twbx)" in readme and "Tableau Desktop" in readme
 
 
 def test_checker_catches_a_wrong_or_untraced_number(tmp_path, figures):

@@ -8,7 +8,9 @@ Checks every object reachable from any ref or the reflog (not only the current f
   - blobs that look like the raw purchase file (its header) outside the synthetic test fixtures;
   - customer identifiers: the survey response ID pattern, and, when the raw survey file or the local database is
     available, the actual identifiers.
-Excel files (.xlsx) are zip archives, so their parts are unpacked before the content checks.
+Excel files (.xlsx) are zip archives, so their parts are unpacked before the content checks. So are packaged Tableau
+workbooks (.twbx): the one allowed package (D-065) is unpacked, the Excel files inside it too, and it may hold only the
+workbook and Data/public_exports/*.xlsx, with no local path or e-mail address in the workbook.
 Prints a summary and exits with status 1 if anything is found.
 """
 
@@ -26,6 +28,10 @@ ROOT = Path(__file__).resolve().parents[1]
 FORBIDDEN = [r"^data/raw/(?!\.gitkeep$)", r"^data/processed/(?!\.gitkeep$)", r"^database/(?!\.gitkeep$)",
              r"\.duckdb(\.wal)?$", r"\.zip$", r"(^|/)kaggle\.json$", r"(^|/)\.env$", r"\.parquet$", r"\.twbx?$",
              r"^local/"]
+ALLOWED = {"dashboards/tableau/amazon_customer_retention_dashboards.twbx"}    # the packaged workbook (D-065)
+PACKAGE_MEMBER = re.compile(r"^[^/]+\.twb$|^Data/public_exports/[^/]+\.xlsx$")
+LOCAL_TRACE = re.compile(rb"\b[A-Za-z]:[\\/]|/(?:Users|home)/|AppData|My Tableau Repository|TableauTemp"
+                         rb"|[\w.+-]+@[\w-]+\.[a-z]{2,}", re.I)
 SIZE_LIMIT = 20 * 1024 * 1024
 RAW_HEADER = b"Order Date,Purchase Price Per Unit,Quantity"
 ID_PATTERN = re.compile(rb"\bR_[0-9A-Za-z]{15}\b")
@@ -58,15 +64,40 @@ def known_identifiers() -> set[bytes]:
     return set()
 
 
-def _searchable(content: bytes, names: set[str]) -> bytes:
-    """The bytes to search: an Excel file's unpacked parts (its cells are compressed inside a zip), else the blob."""
-    if not any(n.lower().endswith((".xlsx", ".xlsm")) for n in names):
-        return content
+def _unzip(content: bytes) -> dict[str, bytes] | None:
     try:
         with zipfile.ZipFile(io.BytesIO(content)) as archive:
-            return b"\n".join(archive.read(n) for n in archive.namelist())
+            return {n: archive.read(n) for n in archive.namelist()}
     except zipfile.BadZipFile:
+        return None
+
+
+def _searchable(content: bytes, names: set[str]) -> bytes:
+    """The bytes to search: an Excel file's unpacked parts (its cells are compressed inside a zip), a packaged
+    workbook's members with any Excel file inside unpacked too, else the blob."""
+    if not any(n.lower().endswith((".xlsx", ".xlsm", ".twbx")) for n in names):
         return content
+    members = _unzip(content)
+    if members is None:
+        return content
+    parts = []
+    for name, data in members.items():
+        inner = _unzip(data) if name.lower().endswith((".xlsx", ".xlsm")) else None
+        parts += list(inner.values()) if inner else [data]
+    return b"\n".join(parts)
+
+
+def package_findings(content: bytes, names: set[str]) -> list[str]:
+    """A packaged workbook may hold only the workbook and the public upload files, and no local path or account."""
+    label = ", ".join(sorted(names))
+    members = _unzip(content)
+    if members is None:
+        return [f"unreadable packaged workbook: {label}"]
+    found = [f"unexpected file {m} in {label}" for m in sorted(members) if not PACKAGE_MEMBER.match(m)]
+    for m, data in members.items():
+        if m.endswith(".twb"):
+            found += [f"local path or account detail {x.group(0)!r} in {label}" for x in LOCAL_TRACE.finditer(data)]
+    return found
 
 
 def scan() -> dict:
@@ -79,7 +110,7 @@ def scan() -> dict:
             paths.setdefault(sha, set()).add(path)
     ids = known_identifiers()
     findings: list[str] = []
-    blobs = workbooks = 0
+    blobs = workbooks = packages = 0
     batch = subprocess.Popen(["git", "-C", str(ROOT), "cat-file", "--batch"], stdin=subprocess.PIPE,
                              stdout=subprocess.PIPE)
     assert batch.stdin and batch.stdout
@@ -96,13 +127,16 @@ def scan() -> dict:
             continue
         blobs += 1
         for name in sorted(names):
-            if any(re.search(p, name) for p in FORBIDDEN):
+            if name not in ALLOWED and any(re.search(p, name) for p in FORBIDDEN):
                 findings.append(f"forbidden path in history: {name}")
+        if any(n.lower().endswith(".twbx") for n in names):
+            packages += 1
+            findings += package_findings(content, names)
         if size > SIZE_LIMIT:
             findings.append(f"large file in history ({size / 1e6:.1f} MB): {', '.join(sorted(names))}")
         unpacked = _searchable(content, names)
         is_workbook = unpacked is not content
-        workbooks += is_workbook
+        workbooks += is_workbook and not any(n.lower().endswith(".twbx") for n in names)
         raw_like = (all(h in unpacked for h in RAW_HEADER.split(b",")) if is_workbook   # one header per cell
                     else RAW_HEADER in content[:500])
         if raw_like and not all(n.startswith(FIXTURES) for n in names):
@@ -113,14 +147,17 @@ def scan() -> dict:
             findings.append(f"{len(real)} customer identifier(s) in: {', '.join(sorted(names))}")
     batch.stdin.close()
     batch.wait()
-    return {"commits": commits, "blobs": blobs, "workbooks": workbooks, "paths": sum(len(v) for v in paths.values()),
+    return {"commits": commits, "blobs": blobs, "workbooks": workbooks, "packages": packages,
+            "paths": sum(len(v) for v in paths.values()),
             "identifiers_known": len(ids), "findings": findings}
 
 
 def main() -> int:
     result = scan()
     print(f"Scanned {result['commits']} commits, {result['blobs']} blobs ({result['paths']} paths; "
-          f"{result['workbooks']} Excel files unpacked) across all refs and the reflog; checked against {result['identifiers_known']:,} known customer identifiers and the ID pattern.")
+          f"{result['workbooks']} Excel files and {result['packages']} packaged workbook(s) unpacked) across all refs "
+          f"and the reflog; checked against {result['identifiers_known']:,} known customer identifiers and the ID "
+          "pattern.")
     if result["findings"]:
         print(f"{len(result['findings'])} finding(s):")
         for f in result["findings"]:

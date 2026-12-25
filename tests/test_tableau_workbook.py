@@ -3,8 +3,10 @@ published 2026.3 schema, consistent with the upload files, the build guide's cha
 kept out of git. The check against the schema inside the installed Tableau is a local, git-ignored script (local/),
 never part of these tests."""
 
+import io
 import os
 import re
+import zipfile
 import subprocess
 import xml.etree.ElementTree as ET
 from datetime import datetime
@@ -14,13 +16,15 @@ import pytest
 
 from src.config import load_config
 from src.dashboard_exports import upload_file_name
-from src.history_scan import FORBIDDEN
+from src.history_scan import ALLOWED, FORBIDDEN
 from src.tableau_workbook import (CONTROL_TITLES, HEIGHT, HEIGHT_D4, ORANGE, PAGE_KEYS, PURPLE, SHORT, TEAL, WIDTH, build,
-                                  check, findings_problems, page_name, readme_findings, simulate, upload_folder)
+                                  check, findings_problems, package_bytes, package_problems, page_name,
+                                  readme_findings, simulate, upload_folder)
 from src.tableau_xml import (FEATURES, SCHEMA, USER_SCHEMA, Box, Table, assign_fields, place, schema_intact,
                              tableau_type, validate)
 
 ROOT = Path(__file__).resolve().parents[1]
+ALLOWED_PACKAGE = "dashboards/tableau/amazon_customer_retention_dashboards.twbx"
 windows_only = pytest.mark.skipif(os.name != "nt", reason="schema validation uses the .NET validator in Windows")
 
 
@@ -243,14 +247,43 @@ def test_validator_reports_schema_errors(built, tmp_path):
     assert issues and "not-a-tableau-element" in issues[0]
 
 
-def test_tableau_workbooks_and_local_checks_stay_out_of_git():
+def test_tableau_working_files_and_local_checks_stay_out_of_git():
+    """Only the packaged workbook is committed (D-065); the .twb, other packages and local/ stay out."""
     patterns = {line.strip() for line in (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()}
-    assert {"*.twb", "*.twbx", "local/"} <= patterns
-    for path in ("dashboards/tableau/x.twb", "local/tableau_load_check.py"):
+    assert {"*.twb", "*.twbx", "local/", "!" + ALLOWED_PACKAGE} <= patterns
+    for path in ("dashboards/tableau/x.twb", "dashboards/tableau/x.twbx", "local/tableau_load_check.py"):
         assert any(re.search(p, path) for p in FORBIDDEN), path
+    assert ALLOWED == {ALLOWED_PACKAGE}
     tracked = subprocess.run(["git", "-C", str(ROOT), "ls-files"], capture_output=True, text=True,
                              check=True).stdout.split()
-    assert not [p for p in tracked if p.endswith((".twb", ".twbx")) or p.startswith("local/")]
+    assert not [p for p in tracked if (p.endswith((".twb", ".twbx")) and p != ALLOWED_PACKAGE)
+                or p.startswith("local/")]
+
+
+def test_package_holds_the_workbook_and_the_public_files_only(built):
+    cfg = built[0]
+    data, _, _ = package_bytes(cfg)
+    assert package_problems(data, cfg) == []
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        names = sorted(z.namelist())
+        twb = z.read(names[-1] if names[-1].endswith(".twb") else "amazon_customer_retention_dashboards.twb")
+    assert len(names) == 8 and sum(n.startswith("Data/public_exports/") for n in names) == 7
+    assert b'filename="Data/public_exports/dashboard_1_executive_overview.xlsx"' in twb
+    assert package_bytes(cfg)[0] == data                          # repeatable bytes
+    # the check catches a local path, a stray file and a changed upload file
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        members = {n: z.read(n) for n in z.namelist()}
+    members["amazon_customer_retention_dashboards.twb"] = members["amazon_customer_retention_dashboards.twb"].replace(
+        b'filename="Data/public_exports/', b'filename="C:/Users/someone/', 1)
+    members["notes.txt"] = b"x"
+    first_xlsx = next(n for n in members if n.endswith(".xlsx"))
+    members[first_xlsx] = members[first_xlsx] + b"!"
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as z:
+        for n, d in members.items():
+            z.writestr(n, d)
+    problems = " | ".join(package_problems(buffer.getvalue(), cfg))
+    assert "C:/" in problems and "notes.txt" in problems and "differs from the committed upload file" in problems
 
 
 def test_no_tracked_file_reads_tableaus_program_files():

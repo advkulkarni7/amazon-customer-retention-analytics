@@ -25,9 +25,12 @@ dashboard_exports first; the workbook takes its sheet and column names from the 
 
 from __future__ import annotations
 
+import getpass
+import io
 import re
 import sys
 import xml.etree.ElementTree as ET
+import zipfile
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -43,6 +46,8 @@ from src.tableau_xml import (FEATURES, NEWLINE, SCHEMA, SOURCE_BUILD, VERSION, B
 
 OUT_DIR = PROJECT_ROOT / "dashboards" / "tableau"
 OUTPUT_NAME = "amazon_customer_retention_dashboards.twb"
+PACKAGE_NAME = "amazon_customer_retention_dashboards.twbx"     # committed (D-065): the workbook with its data
+PACKAGE_DATA_DIR = "Data/public_exports"                         # where a .twbx holds the upload files
 WIDTH, HEIGHT = 1400, 1600                                # fixed; taller than the guide's 900 px (owner, D-064)
 NAV_H, QUESTION_H, FOOTER_H, LEGEND_H = 40, 26, 64, 34
 HEIGHT_D4 = 1800                                         # Dashboard 4 has the most charts (owner, D-064)
@@ -1899,9 +1904,71 @@ def output_path() -> Path:
     return OUT_DIR / OUTPUT_NAME
 
 
-def build(cfg: dict, folder: Path | None = None, first: str | None = None) -> tuple[bytes, Context, list[Page]]:
-    """The workbook as UTF-8 bytes; `first` names the page it opens on (default: the Executive Overview)."""
+def package_path() -> Path:
+    return OUT_DIR / PACKAGE_NAME
+
+
+def package_bytes(cfg: dict, first: str | None = None) -> tuple[bytes, Context, list[Page]]:
+    """The packaged workbook (.twbx): the workbook, with data paths relative to the package, and the seven public
+    upload files under Data/public_exports/. Fixed timestamps, so an unchanged build gives identical bytes."""
+    content, ctx, pages = build(cfg, upload_folder(cfg), first, packaged=True)
+    members = [(OUTPUT_NAME, content)] + [(m.data_path, m.file_path.read_bytes()) for m in ctx.models.values()]
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as z:
+        for name, data in members:
+            info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+            info.compress_type, info.external_attr = zipfile.ZIP_DEFLATED, 0o644 << 16
+            z.writestr(info, data)
+    return buffer.getvalue(), ctx, pages
+
+
+# Signs of this computer or an account in a workbook: drive or home paths, Tableau's local folders, e-mail addresses
+LOCAL_TRACES = re.compile(r"\b[A-Za-z]:[\\/]|\\\\[\w.-]+\\|/(?:Users|home)/|AppData|My Tableau Repository|TableauTemp"
+                          r"|[\w.+-]+@[\w-]+\.[\w.-]+", re.I)
+
+
+def package_problems(data: bytes, cfg: dict) -> list[str]:
+    """What a .twbx may hold (D-065): the workbook and the seven public upload files, byte for byte as committed,
+    with no local path, server, user name, password or e-mail address."""
+    folder = upload_folder(cfg)
+    want = {OUTPUT_NAME} | {f"{PACKAGE_DATA_DIR}/{upload_file_name(k)}" for k in PAGE_KEYS}
+    problems = []
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        names = set(z.namelist())
+        if names != want:
+            problems.append(f"package members differ: extra {sorted(names - want)}, missing {sorted(want - names)}")
+        for name in sorted(names & want - {OUTPUT_NAME}):
+            if z.read(name) != (folder / Path(name).name).read_bytes():
+                problems.append(f"{name} differs from the committed upload file")
+        if OUTPUT_NAME not in names:
+            return problems
+        text = z.read(OUTPUT_NAME).decode("utf-8")
+    root = ET.fromstring(text)
+    for c in root.iter("connection"):
+        if c.get("filename") is not None and not c.get("filename").startswith(PACKAGE_DATA_DIR + "/"):
+            problems.append(f"data path not inside the package: {c.get('filename')}")
+        for attr in ("server", "username", "password", "directory", "workgroup", "site"):
+            if c.get(attr):
+                problems.append(f"connection {attr} is set")
+    if root.find(".//repository-location") is not None:
+        problems.append("the workbook records a server or Tableau Public location")
+    for m in LOCAL_TRACES.finditer(text):
+        problems.append(f"local path or account detail: {m.group(0)!r}")
+    user = getpass.getuser()
+    if user and len(user) > 2 and re.search(rf"\b{re.escape(user)}\b", text, re.I):
+        problems.append("the workbook names this computer's user")
+    return problems
+
+
+def build(cfg: dict, folder: Path | None = None, first: str | None = None,
+          packaged: bool = False) -> tuple[bytes, Context, list[Page]]:
+    """The workbook as UTF-8 bytes; `first` names the page it opens on (default: the Executive Overview).
+    `packaged`: the data sources name their files relative to a .twbx (Data/public_exports/...), as Tableau's own
+    packaged workbooks do, instead of by their path on this computer."""
     ctx = Context(cfg, folder or upload_folder(cfg))
+    if packaged:
+        for m in ctx.models.values():
+            m.data_path = f"{PACKAGE_DATA_DIR}/{m.file_path.name}"
     define_parameters(ctx)
     pages = [page_1(ctx), page_2(ctx), page_3(ctx), page_4(ctx), page_5(ctx), page_6(ctx), page_m(ctx)]
     names = [v.sheet.name for p in pages for v in p.views]
@@ -2173,6 +2240,11 @@ def main() -> int:
         print(f"{SCHEMA.relative_to(PROJECT_ROOT)} differs from Tableau's published schema (SHA-256).")
         return 1
     content, ctx, pages = build(cfg, folder)
+    packed, _, _ = package_bytes(cfg)
+    pkg = package_path()
+    if not pkg.is_file() or pkg.read_bytes() != packed:
+        pkg.write_bytes(packed)
+    pkg_problems = package_problems(packed, cfg)
     out = output_path()
     out.parent.mkdir(parents=True, exist_ok=True)
     changed = not out.is_file() or out.read_bytes() != content
@@ -2191,7 +2263,11 @@ def main() -> int:
         print(f"  {name}: " + ("pass" if not found else "FAIL"))
         for p in found:
             print(f"    {p}")
-    return 0 if not issues and not any(problems.values()) else 1
+    print(f"{pkg.relative_to(PROJECT_ROOT).as_posix()}: {len(packed):,} bytes; workbook and the seven upload files, "
+          "no local paths or account details: " + ("pass" if not pkg_problems else "FAIL"))
+    for p in pkg_problems:
+        print(f"    {p}")
+    return 0 if not issues and not any(problems.values()) and not pkg_problems else 1
 
 
 if __name__ == "__main__":
