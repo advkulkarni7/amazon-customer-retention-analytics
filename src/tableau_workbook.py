@@ -1954,9 +1954,9 @@ def package_problems(data: bytes, cfg: dict) -> list[str]:
         problems.append("the workbook records a server or Tableau Public location")
     for m in LOCAL_TRACES.finditer(text):
         problems.append(f"local path or account detail: {m.group(0)!r}")
-    user = getpass.getuser()
-    if user and len(user) > 2 and re.search(rf"\b{re.escape(user)}\b", text, re.I):
-        problems.append("the workbook names this computer's user")
+    user = getpass.getuser()          # as a folder in a path (C:\Users\<user>\...); a bare word can be a category
+    if user and re.search(rf"[\\/]{re.escape(user)}[\\/]", text, re.I):
+        problems.append("the workbook names this computer's user in a path")
     return problems
 
 
